@@ -1,6 +1,17 @@
 WAVE for Android  -  your phone's music, found automatically  (version 2)
 ==============================================================
 
+NEW IN VERSION 13 - SETTINGS, PRESS-AND-HOLD, ARTIST NAMES
+- Settings is rebuilt: Profile, Appearance, Library and Artist names, with a Smart artists switch.
+- Press and hold a song, artist or playlist to get a menu:
+    song: Play, Play next, Add to queue, Add to playlist, Like, Change artist, Hide from Wave
+    artist: Play, Shuffle, Rename, Merge into..., Delete artist
+    playlist: Play, Shuffle, Add songs, Edit, Merge into..., Delete
+- Songs with no artist tag: Wave reads the title ("Artist - Song", "Song - Artist", "A x B - Song", "(feat. A)")
+  and uses a built-in list of 469 artist names. Typos like "Sabr Rebai" are matched too.
+  Names that are not known stay as "Unknown artist" - add them in Settings > Artist names (one per line).
+- "Hide from Wave" hides a song in the app only. The file stays on the phone. Bring songs back in Settings.
+
 NEW IN VERSION 12 - SMOOTHNESS
 - Opening a screen is one quick fade (0.2 s) instead of dozens of staggered animations that took ~1 second.
 - Coming back to the app no longer rebuilds the screen or loses your place unless your music really changed.
