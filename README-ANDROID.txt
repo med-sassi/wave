@@ -1,6 +1,15 @@
 WAVE for Android  -  your phone's music, found automatically  (version 2)
 ==============================================================
 
+NEW IN VERSION 14 - BIGGER, SMARTER ARTIST LIST
+- The built-in list now has 1,231 artist names (duplicates removed).
+- "joujma 4real" and "joujma" are treated as ONE artist: a known name plus one or two extra words is the same
+  artist. This also works for artists in your own library that are not in the list. Two names that are BOTH in the
+  list stay separate (for example Luciano and Luciano Pavarotti).
+- Same artist with two names is joined: Maitre Gims = Gims, RedStar = RedStar Radi, Yusuf Islam = Cat Stevens,
+  Florence Welch = Florence + The Machine.
+- If a misspelled name could be two different artists, Wave does not guess.
+
 NEW IN VERSION 13 - SETTINGS, PRESS-AND-HOLD, ARTIST NAMES
 - Settings is rebuilt: Profile, Appearance, Library and Artist names, with a Smart artists switch.
 - Press and hold a song, artist or playlist to get a menu:

@@ -1968,7 +1968,8 @@ function splitArtists(raw, solo) {
   return out;
 }
 /* ---------- known artist names (used to find the artist of songs that have none) ---------- */
-const KNOWN_BASE = `Samara
+const KNOWN_BASE = `Cigarettes After Sex
+Samara
 A.L.A
 Balti
 Sanfara
@@ -2436,12 +2437,774 @@ Damso
 Niska
 Werenoi
 SDM
-Tiakola`.split('\n');
+Tiakola
+Elyanna
+Saint Levant
+Al Shami
+Nassif Zeytoun
+Adham Nabulsi
+Aziz Maraka
+Issam Alnajjar
+BiGSaM
+Bu Kolthoum
+Shabjdeed
+Bashar Murad
+Dana Salah
+Zeyne
+MarSim
+El Far3i
+El Rass
+Yazan Haifawi
+Hiba Tawaji
+Wael Jassar
+Melhem Zein
+Fadel Chaker
+Joseph Attieh
+Ziad Bourji
+Tony Qattan
+Omar Al-Abdallat
+Diana Karazon
+Hani Mitwasi
+Naji Osta
+Rami Ayach
+Maritta Hallani
+Muslim
+Ahmed Saad
+Bahaa Sultan
+Mohamed Fouad
+Mohamed Mounir
+Ali El Haggar
+Mahmoud El Esseily
+Amir Eid
+Sharmoofers
+Massar Egbari
+Abyusif
+Lege-Cy
+Marwan Younis
+Afroto
+L5VAV
+Double Zuksh
+Shahyn
+Dalia
+Rabeh Saqer
+Talal Salamah
+Abdulkarim Abdulqader
+Ayed Yousef
+Rakan
+Mutref Al Mutref
+Mishaal Tamer
+Daffy
+Flipperachi
+El Morabba3
+Dizzy DROS
+Don Bigg
+7liwa
+Lbenj
+Tagne
+Stormy
+Madd
+Lacrim
+Heuss L'Enfoiré
+Danyl
+Zamdane
+L'Algérino
+Rim'K
+Rachid Taha
+Idir
+Takfarinas
+Souad Massi
+Cheb Hasni
+Cheb Sahraoui
+Cheba Zahouania
+Cheba Warda
+Cheb Akil
+Britney Spears
+Christina Aguilera
+Gwen Stefani
+Fergie
+Avril Lavigne
+P!nk
+Kelly Clarkson
+Kesha
+Lorde
+Florence Welch
+Florence + The Machine
+Ellie Goulding
+Jessie J
+Leona Lewis
+Joss Stone
+Duffy
+Natasha Bedingfield
+Nelly Furtado
+Vanessa Carlton
+Norah Jones
+Feist
+Regina Spektor
+Tori Amos
+Fiona Apple
+Mitski
+FKA twigs
+Jorja Smith
+RAYE
+Mahalia
+Ella Mai
+Summer Walker
+Kehlani
+H.E.R.
+Coco Jones
+Victoria Monét
+Tinashe
+Normani
+Frank Ocean
+Miguel
+Bryson Tiller
+PARTYNEXTDOOR
+Giveon
+Daniel Caesar
+Leon Bridges
+Anderson .Paak
+Lucky Daye
+Steve Lacy
+Omar Apollo
+The Kid LAROI
+Mac Miller
+Logic
+NF
+Kid Cudi
+Chance the Rapper
+Big Sean
+Wiz Khalifa
+Rick Ross
+Meek Mill
+Pusha T
+Busta Rhymes
+Missy Elliott
+Eve
+Remy Ma
+Lil' Kim
+Queen Latifah
+MC Lyte
+Redman
+Method Man
+Ghostface Killah
+Raekwon
+GZA
+RZA
+Inspectah Deck
+MF DOOM
+Mos Def
+Talib Kweli
+Common
+Lupe Fiasco
+Joey Bada$$
+Freddie Gibbs
+Westside Gunn
+Benny the Butcher
+Conway the Machine
+Earl Sweatshirt
+Vince Staples
+ScHoolboy Q
+Isaiah Rashad
+Ab-Soul
+Cordae
+Polo G
+NLE Choppa
+Lil Durk
+Chief Keef
+Kodak Black
+Moneybagg Yo
+6ix9ine
+French Montana
+Fivio Foreign
+Ice Spice
+Latto
+GloRilla
+Flo Milli
+Coi Leray
+2Baba
+D'banj
+P-Square
+Rudeboy
+Mr P
+Flavour
+Phyno
+Olamide
+Fireboy DML
+Joeboy
+CKay
+Oxlade
+Kizz Daniel
+Tekno
+Chike
+Johnny Drille
+Simi
+Niniola
+Fave
+Qing Madi
+Shallipopi
+BNXN
+Lojay
+Victony
+Young Jonn
+Portable
+Odumodublvck
+Blaqbonez
+Ladipoe
+Falz
+AKA
+Cassper Nyovest
+Nasty C
+Kwesta
+K.O
+A-Reece
+Blxckie
+Big Zulu
+Kabza De Small
+DJ Maphorisa
+Musa Keys
+Focalistic
+Makhadzi
+Shekhinah
+Elaine
+Ami Faku
+Lloyiso
+Nkosazana Daughter
+King Promise
+KiDi
+Kuami Eugene
+Wendy Shay
+Gyakie
+Black Coffee
+Sauti Sol
+Bien
+Sjava
+Daliwonga
+Zuchu
+Rayvanny
+Mbosso
+Marioo
+Jux
+Zakes Bantwini
+Mafikizolo
+Brenda Fassie
+Oliver Mtukudzi
+Salif Keita
+Oumou Sangaré
+Fatoumata Diawara
+Tiken Jah Fakoly
+Naira Marley
+Maître Gims
+Kaaris
+Kery James
+Rohff
+La Fouine
+Lomepal
+Disiz
+Vald
+Alpha Wann
+Freeze Corleone
+Hamza
+PLK
+Dinos
+Zola
+Kerchak
+La Zarra
+Louane
+Vitaa
+Slimane
+Amel Bent
+Zaho
+Christophe Maé
+Kendji Girac
+Claudio Capéo
+Vianney
+Pierre Garnier
+Santa
+M. Pokora
+Patrick Bruel
+Véronique Sanson
+Alain Souchon
+Serge Gainsbourg
+Dalida
+Léo Ferré
+Renaud
+Alain Bashung
+Robbie Williams
+Lewis Capaldi
+James Arthur
+Tom Odell
+George Ezra
+Rag'n'Bone Man
+Calum Scott
+Olly Murs
+Mika
+Craig David
+Dizzee Rascal
+Tinie Tempah
+AJ Tracey
+J Hus
+Little Simz
+Headie One
+Giggs
+Loyle Carner
+Aitch
+ArrDee
+Mabel
+Rina Sawayama
+Jessie Ware
+Birdy
+Dido
+Lily Allen
+Kate Bush
+Annie Lennox
+Dusty Springfield
+Vera Lynn
+Rammstein
+Till Lindemann
+Peter Fox
+Cro
+Apache 207
+Capital Bra
+RAF Camora
+Luciano
+Udo Lindenberg
+Herbert Grönemeyer
+Nena
+Tokio Hotel
+Helene Fischer
+Andreas Gabalier
+Nina Chuba
+Zartmann
+Ski Aggu
+Beatrice Egli
+Falco
+DJ Ötzi
+Eros Ramazzotti
+Andrea Bocelli
+Laura Pausini
+Tiziano Ferro
+Mahmood
+Blanco
+Annalisa
+Elodie
+Giorgia
+Elisa
+Marco Mengoni
+Ultimo
+Sfera Ebbasta
+Lazza
+Geolier
+Marracash
+Fabri Fibra
+Capo Plaza
+Tedua
+Ghali
+Pinguini Tattici Nucleari
+Måneskin
+Mina
+Adriano Celentano
+Toto Cutugno
+Lucio Dalla
+Domenico Modugno
+Raffaella Carrà
+Alejandro Sanz
+David Bisbal
+Pablo Alborán
+Pablo López
+Melendi
+C. Tangana
+Quevedo
+Aitana
+Lola Índigo
+Bad Gyal
+Nathy Peluso
+Cazzu
+Belinda
+Enrique Bunbury
+Joaquín Sabina
+Raphael
+Julio Iglesias
+Rocío Dúrcal
+Salvador Sobral
+Mariza
+Ana Moura
+António Variações
+Måns Zelmerlöw
+Robyn
+Tove Lo
+Lykke Li
+Benjamin Ingrosso
+Loreen
+Sigrid
+AURORA
+Kygo
+Alan Walker
+Sondre Lerche
+MØ
+Mads Langer
+Alexander Rybak
+Tarkan
+Sezen Aksu
+Sertab Erener
+Edis
+Simge
+Murda
+Ezhel
+Gülşen
+Ajda Pekkan
+Hadise
+İbrahim Tatlıses
+Barış Manço
+Zeynep Bastık
+Anitta
+Ludmilla
+Pabllo Vittar
+MC Kevin o Chris
+MC Cabelinho
+Matuê
+Veigh
+Teto
+L7NNON
+Xamã
+Djonga
+Emicida
+Racionais MC's
+Seu Jorge
+Caetano Veloso
+Gilberto Gil
+Elis Regina
+Marília Mendonça
+Henrique & Juliano
+Gusttavo Lima
+Simone Mendes
+Ivete Sangalo
+Luan Santana
+Jorge & Mateus
+Duki
+Trueno
+Wos
+Nicki Nicole
+Tiago PZK
+Paulo Londra
+Bizarrap
+YSY A
+Milo J
+María Becerra
+Emilia Mernes
+Tini
+Lali
+Mon Laferte
+Natalia Lafourcade
+Carla Morrison
+Christian Nodal
+Carín León
+Alejandro Fernández
+Vicente Fernández
+José José
+Juan Gabriel
+Marco Antonio Solís
+Chayanne
+Thalía
+Paulina Rubio
+Gloria Trevi
+Ana Gabriel
+Carlos Vives
+Fonseca
+Ryan Castro
+Blessd
+Mora
+Dei V
+Young Miko
+Arcángel
+De La Ghetto
+Ñengo Flow
+Ivy Queen
+Tego Calderón
+Zion & Lennox
+R.K.M & Ken-Y
+Ado
+Kenshi Yonezu
+Yoasobi
+Ayase
+Ikura
+Fujii Kaze
+Aimyon
+Hikaru Utada
+Kyary Pamyu Pamyu
+Namie Amuro
+Ayumi Hamasaki
+Gackt
+Miyavi
+Hyde
+Taka
+Vaundy
+King Gnu
+Official HIGE DANdism
+Mrs. GREEN APPLE
+RADWIMPS
+Aimer
+Reol
+Chanmina
+Creepy Nuts
+BIBI
+Taemin
+Jonghyun
+Onew
+Key
+Minho
+Sunmi
+HyunA
+CL
+Zico
+Jay Park
+DEAN
+Crush
+Zion.T
+Heize
+Lee Hi
+B.I
+Bobby
+Mino
+Taeyang
+Daesung
+Choi Yena
+Somi
+Chungha
+Hwasa
+Solar
+Moonbyul
+Wheein
+Hwang Chi-yeul
+Rain
+BoA
+Jay Chou
+JJ Lin
+Joker Xue
+Hua Chenyu
+Jackson Wang
+Lay Zhang
+Kris Wu
+G.E.M.
+Eason Chan
+Faye Wong
+Teresa Teng
+A-Mei
+Jolin Tsai
+Wang Leehom
+Eric Chou
+Zhou Shen
+Liu Yuning
+Tia Ray
+Silence Wang
+Karen Mok
+Shalmali Kholgade
+Armaan Malik
+Darshan Raval
+Prateek Kuhad
+Amit Trivedi
+Mohit Chauhan
+Shaan
+Sukhwinder Singh
+Daler Mehndi
+Sidhu Moose Wala
+Karan Aujla
+AP Dhillon
+Shubh
+Ikka
+Raftaar
+Divine
+Yuvan Shankar Raja
+Harris Jayaraj
+Chinmayi
+Shankar Mahadevan
+Lucky Ali
+Rahat Fateh Ali Khan
+Nusrat Fateh Ali Khan
+Ali Zafar
+Asim Azhar
+Young Stunners
+Bohemia
+Momina Mustehsan
+Abida Parveen
+Enya
+Luciano Pavarotti
+Placido Domingo
+Jose Carreras
+Maria Callas
+Renee Fleming
+Mireille Mathieu
+Charles Trenet
+Serge Lama
+Nana Mouskouri
+Demis Roussos
+Vangelis
+Cat Stevens
+Yusuf Islam
+Leonard Cohen
+Gordon Lightfoot
+Joni Mitchell
+Carole King
+Carly Simon
+James Taylor
+Paul Simon
+Art Garfunkel
+Van Morrison
+Tom Jones
+Engelbert Humperdinck
+Barry Manilow
+Kenny Loggins
+Michael Bolton
+Richard Marx
+Bryan Adams
+Meat Loaf
+Phil Ochs
+Patti Smith
+Joan Baez
+Janis Joplin
+Grace Slick
+Patti LaBelle
+Dionne Warwick
+Smokey Robinson
+Wilson Pickett
+Percy Sledge
+Jackie Wilson
+Little Richard
+Chuck Berry
+Fats Domino
+Buddy Holly
+Eddie Cochran
+Roy Ayers
+Curtis Mayfield
+Isaac Hayes
+George Benson
+Al Jarreau
+Queen
+The Beatles
+The Rolling Stones
+Pink Floyd
+Led Zeppelin
+The Doors
+Nirvana
+Metallica
+Linkin Park
+Coldplay
+Radiohead
+Oasis
+Blur
+Arctic Monkeys
+Imagine Dragons
+Maroon 5
+OneRepublic
+The Killers
+The Strokes
+Red Hot Chili Peppers
+Green Day
+My Chemical Romance
+Fall Out Boy
+Paramore
+Evanescence
+System of a Down
+Slipknot
+Iron Maiden
+Black Sabbath
+Deep Purple
+AC/DC
+Guns N' Roses
+Bon Jovi
+Aerosmith
+Fleetwood Mac
+The Beach Boys
+The Eagles
+Journey
+Toto
+Foreigner
+Scorpions
+The Cure
+Depeche Mode
+Duran Duran
+Pet Shop Boys
+a-ha
+R.E.M.
+The Smiths
+Gorillaz
+Daft Punk
+Justice
+The Chemical Brothers
+Massive Attack
+Portishead
+Disclosure
+Swedish House Mafia
+Major Lazer
+Clean Bandit
+Black Eyed Peas
+Destiny's Child
+TLC
+Boyz II Men
+Backstreet Boys
+NSYNC
+Westlife
+Take That
+Spice Girls
+Girls Aloud
+Little Mix
+Fifth Harmony
+One Direction
+Jonas Brothers
+The Pussycat Dolls
+En Vogue
+New Edition
+Earth, Wind & Fire
+Kool & The Gang
+The Temptations
+The Supremes
+The Jackson 5
+Wu-Tang Clan
+Migos
+Run-DMC
+Cypress Hill
+Outkast
+Three 6 Mafia
+Bone Thugs-N-Harmony
+N.W.A
+Brockhampton
+Red Velvet
+ITZY
+NMIXX
+BABYMONSTER
+TXT
+ATEEZ
+MONSTA X
+SHINee
+NCT
+RIIZE
+ZEROBASEONE
+KATSEYE
+MEOVV
+Ghoula
+Amine Mraihi
+Zied Gharsa
+Khemaies Tarnane
+Mohamed Jamoussi
+Fawzi Chekili
+Yasser Jradi
+Wajdi Riahi
+Mohamed Ali Kammoun
+Hedi Guella
+Aymen Lessi
+Mohamed Jebali
+Hichem Riahi
+Emino
+Bilel Tacchini
+Tiga
+KTYB
+Medusa
+Boubaker`.split('\n');
 const KNOWN_KEY = 'wave.known';
 let knownUser = [];                                         // names you added in Settings
 try { const a = JSON.parse(localStorage.getItem(KNOWN_KEY) || '[]'); if (Array.isArray(a)) knownUser = a.filter(x => typeof x === 'string' && x.trim()).slice(0, 5000); } catch (e) {}
 const saveKnown = () => { try { localStorage.setItem(KNOWN_KEY, JSON.stringify(knownUser)); } catch (e) {} };
 const COMMON_WORDS = new Set(['future', 'winter', 'prince', 'persona', 'karina']);   // too ordinary to find inside a title
+const KNOWN_ALIASES = [['Maître Gims', 'Gims'], ['RedStar', 'RedStar Radi'], ['Florence Welch', 'Florence + The Machine'], ['Yusuf Islam', 'Cat Stevens']];   // same artist, two names
 let KNOWN = new Map(), knownByLetter = new Map(), longKnown = [], knownCache = new Map();
 function rebuildKnown() {                                   // key -> nice spelling. Same name twice = kept once.
   KNOWN = new Map(); knownByLetter = new Map(); knownCache = new Map();
@@ -2451,6 +3214,7 @@ function rebuildKnown() {                                   // key -> nice spell
     KNOWN.set(k, n);
     const c = k[0]; if (!knownByLetter.has(c)) knownByLetter.set(c, []); knownByLetter.get(c).push(k);
   });
+  KNOWN_ALIASES.forEach(([alias, main]) => { const mk = nameKey(main); if (KNOWN.has(mk)) KNOWN.set(nameKey(alias), KNOWN.get(mk)); });   // alias -> main spelling
   longKnown = Array.from(KNOWN.keys()).filter(k => k.includes(' ') || k.length >= 8 || (k.length >= 6 && !COMMON_WORDS.has(k))).sort((a, b) => b.length - a.length);
 }
 rebuildKnown();
@@ -2458,17 +3222,35 @@ rebuildKnown();
 function knownFuzzy(k) {
   if (k.length < 6) return null;
   const list = knownByLetter.get(k[0]); if (!list) return null;
+  let found = null;
   for (const x of list) {
     if (x.length < 6 || Math.abs(x.length - k.length) > 2) continue;
     const d = osa(k, x);
-    if (d === 1 || (d === 2 && Math.min(k.length, x.length) >= 12)) return x;
+    if (d === 1 || (d === 2 && Math.min(k.length, x.length) >= 12)) {
+      if (found && KNOWN.get(found) !== KNOWN.get(x)) return null;      // could be two different artists: do not guess
+      found = found || x;
+    }
+  }
+  return found;
+}
+/* "joujma 4real" = "joujma": a known name plus one or two extra words is the same artist.
+   (If the longer name is itself in the list it is a different artist, e.g. Luciano / Luciano Pavarotti.) */
+function knownPrefix(k) {
+  const w = k.split(' ');
+  for (let n = w.length - 1; n >= 1 && w.length - n <= 2; n--) {
+    const base = w.slice(0, n).join(' ');
+    if (base.length >= 6 && !COMMON_WORDS.has(base) && KNOWN.has(base)) return base;
   }
   return null;
+}
+function prefixSame(a, b) {                                  // two names from your library, one is the other plus 1-2 words
+  if (a.length > b.length) { const t = a; a = b; b = t; }
+  return a.length >= 6 && !COMMON_WORDS.has(a) && b.startsWith(a + ' ') && b.slice(a.length + 1).split(' ').length <= 2 && !(KNOWN.has(a) && KNOWN.has(b));
 }
 function knownFor(piece) {                                  // the known spelling of this name, or null
   const k = nameKey(piece); if (!k) return null;
   if (knownCache.has(k)) return knownCache.get(k);
-  const hit = KNOWN.has(k) ? k : knownFuzzy(k), r = hit ? KNOWN.get(hit) : null;
+  const hit = KNOWN.has(k) ? k : (knownFuzzy(k) || knownPrefix(k)), r = hit ? KNOWN.get(hit) : null;
   knownCache.set(k, r); return r;
 }
 /* Looks for artists inside a song title: "Artist - Song", "Song - Artist", "Artist x Artist - Song",
@@ -2536,7 +3318,7 @@ function fixLibrary(list) {
   const keys = Array.from(spell.keys()).sort((x, y) => { const cx = Array.from(spell.get(x).values()).reduce((p, q) => p + q, 0), cy = Array.from(spell.get(y).values()).reduce((p, q) => p + q, 0); return cy - cx; });
   const clusters = [];
   keys.forEach(k => {
-    const c = clusters.find(c => (smart ? sameArtist(k, c.rep) : k === c.rep) && !c.keys.some(ck => together.has(ck + '|' + k)));
+    const c = clusters.find(c => (smart ? (sameArtist(k, c.rep) || prefixSame(k, c.rep)) : k === c.rep) && !c.keys.some(ck => together.has(ck + '|' + k)));
     if (c) c.keys.push(k); else clusters.push({ rep: k, keys: [k] });
   });
   const canon = new Map();
@@ -4089,7 +4871,7 @@ function renderSettings() {
     <button class="btn primary small" data-act="known-add" style="margin-top:10px">${ico('plus')}Add names</button>
     ${knownUser.length ? `<p class="set-label" style="margin-top:16px">Added by you</p><div class="kn-list">${knownUser.map(n => `<span class="kn-chip" dir="auto">${esc(n)}<button data-act="known-del" data-name="${esc(n)}" aria-label="Remove ${esc(n)}">${ico('close')}</button></span>`).join('')}</div>` : ''}
   </div></section>
-  <p class="set-foot">Wave 1.3 · ${plural(tracks.length, 'song')} · ${plural(artistList().length, 'artist')} · ${plural(playlists.length, 'playlist')}</p>`;
+  <p class="set-foot">Wave 1.4 · ${plural(tracks.length, 'song')} · ${plural(artistList().length, 'artist')} · ${plural(playlists.length, 'playlist')}</p>`;
   if (typed) $('#knownIn').value = typed;
   body.scrollTop = keepY;
 }
@@ -4101,7 +4883,7 @@ function addKnownFromBox() {
   lines.forEach(n => {
     const k = nameKey(n); if (!k) return;
     if (KNOWN.has(k)) { same++; return; }
-    const near = knownFuzzy(k);
+    const near = knownFuzzy(k) || knownPrefix(k);
     if (near) { close.push(`“${n}” is like “${KNOWN.get(near)}”`); return; }
     knownUser.push(n); KNOWN.set(k, n); added++;
   });
