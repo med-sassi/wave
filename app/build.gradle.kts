@@ -11,8 +11,17 @@ android {
         applicationId = "com.wave.music"
         minSdk = 26
         targetSdk = 34
-        versionCode = 14
-        versionName = "1.4"
+        versionCode = 15
+        versionName = "1.5"
+    }
+    // Same signing key on every build, so a new APK installs over the old one.
+    signingConfigs {
+        getByName("debug") {
+            storeFile = file("wave-debug.keystore")
+            storePassword = "wavepass123"
+            keyAlias = "wave"
+            keyPassword = "wavepass123"
+        }
     }
     buildTypes {
         release { isMinifyEnabled = false }

@@ -48,6 +48,8 @@ class PlaybackService : Service() {
         private var artKey = ""
         private var stopTask: Runnable? = null
 
+        fun isPlaying(): Boolean = playing
+
         private fun downloadBitmap(url: String): Bitmap? {
             val conn = URL(url).openConnection() as HttpURLConnection
             conn.connectTimeout = 8000
@@ -183,10 +185,13 @@ class PlaybackService : Service() {
     }
 
     override fun onTaskRemoved(rootIntent: Intent?) {
+        // "Keep playing when closed" is on and music is playing: stay alive. Otherwise stop everything.
+        if (MainActivity.keepBg && playing) return
         stopSelf()
     }
 
     override fun onDestroy() {
+        MainActivity.releaseKept()
         instance = null
         try {
             session.isActive = false

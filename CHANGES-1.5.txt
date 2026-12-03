@@ -1,0 +1,6 @@
+Wave 1.5
+- Hold menu: removed the blue tap-highlight box, smoother press, slide-up/fade menu.
+- Settings > Playback > "Keep playing when closed" (on: music keeps playing after you swipe the app
+  away from recent apps; off: closing the app stops the music and the app).
+- Files changed: app/src/main/assets/index.html, MainActivity.kt, PlaybackService.kt, app/build.gradle.kts
+- app/wave-debug.keystore: fixed signing key (the first install with it needs the old app uninstalled once).

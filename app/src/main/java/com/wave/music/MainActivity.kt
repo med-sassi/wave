@@ -3,6 +3,8 @@ package com.wave.music
 import android.Manifest
 import android.annotation.SuppressLint
 import android.content.ContentUris
+import android.content.Context
+import android.content.MutableContextWrapper
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
@@ -10,6 +12,7 @@ import android.os.Build
 import android.os.Bundle
 import android.provider.MediaStore
 import android.provider.Settings
+import android.view.ViewGroup
 import android.webkit.JavascriptInterface
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
@@ -43,6 +46,27 @@ class MainActivity : AppCompatActivity() {
         const val HOST = "appassets.androidplatform.net"
         @Volatile private var webRef: WeakReference<WebView>? = null
 
+        // ---- "Keep playing when closed" ----
+        /** Setting from the app: keep the music going after the app is swiped away from recent apps. */
+        @Volatile var keepBg = false
+        /** The live WebView, kept alive after its Activity is gone (only while music is playing). */
+        private var keptWeb: WebView? = null
+        private var webCtx: MutableContextWrapper? = null
+        private var bridge: Bridge? = null
+        @Volatile private var current: MainActivity? = null
+        @Volatile private var appContext: Context? = null
+
+        fun saveKeep(ctx: Context, on: Boolean) {
+            keepBg = on
+            ctx.getSharedPreferences("wave_native", Context.MODE_PRIVATE).edit().putBoolean("keep_bg", on).apply()
+        }
+
+        /** Called when the playback service stops: free the WebView that was kept alive. */
+        fun releaseKept() {
+            keptWeb?.destroy()
+            keptWeb = null; webCtx = null; bridge = null
+        }
+
         /** Sends play / pause / toggle / next / prev from the notification or lock screen to the player. */
         fun control(cmd: String) {
             val w = webRef?.get() ?: return
@@ -71,13 +95,27 @@ class MainActivity : AppCompatActivity() {
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        appContext = applicationContext
+        keepBg = getSharedPreferences("wave_native", MODE_PRIVATE).getBoolean("keep_bg", false)
+        current = this
 
         loader = WebViewAssetLoader.Builder()
             .setDomain(HOST)
             .addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(this))
             .build()
 
-        web = WebView(this)
+        // Reuse the WebView that kept playing after the app was closed (if any), otherwise make a new one.
+        val kept = keptWeb
+        val reuse = kept != null && webCtx != null
+        if (reuse) {
+            keptWeb = null
+            webCtx!!.setBaseContext(this)
+            web = kept!!
+        } else {
+            val ctx = MutableContextWrapper(this)
+            webCtx = ctx
+            web = WebView(ctx)
+        }
         webRef = WeakReference(web)
         setContentView(web)
         web.setBackgroundColor(0xFF0C0C0E.toInt())
@@ -95,7 +133,10 @@ class MainActivity : AppCompatActivity() {
             allowFileAccess = false
             allowContentAccess = false
         }
-        web.addJavascriptInterface(Bridge(), "WaveNative")
+        if (!reuse) {
+            bridge = Bridge()
+            web.addJavascriptInterface(bridge!!, "WaveNative")
+        }
         // lets the page open the picture chooser (playlist pictures)
         web.webChromeClient = object : WebChromeClient() {
             override fun onShowFileChooser(
@@ -126,7 +167,7 @@ class MainActivity : AppCompatActivity() {
 
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean = true
         }
-        web.loadUrl("https://$HOST/assets/index.html")
+        if (!reuse) web.loadUrl("https://$HOST/assets/index.html")
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
@@ -161,7 +202,16 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
-        web.destroy()
+        if (current === this) current = null
+        if (keepBg && PlaybackService.isPlaying()) {
+            // keep the page (and the music) running; it is re-attached when the app is opened again
+            (web.parent as? ViewGroup)?.removeView(web)
+            webCtx?.setBaseContext(applicationContext)
+            keptWeb = web
+        } else {
+            web.destroy()
+            keptWeb = null; webCtx = null; bridge = null
+        }
         super.onDestroy()
     }
 
@@ -194,28 +244,37 @@ class MainActivity : AppCompatActivity() {
 
     // ---------- bridge used by the interface ----------
 
-    inner class Bridge {
+    class Bridge {
         @JavascriptInterface
-        fun hasPermission(): Boolean = hasAudioPermission()
+        fun hasPermission(): Boolean = current?.hasAudioPermission() ?: false
 
         @JavascriptInterface
-        fun requestPermission() { runOnUiThread { askPermission() } }
+        fun requestPermission() { current?.let { a -> a.runOnUiThread { a.askPermission() } } }
 
         @JavascriptInterface
-        fun getAudioList(): String = MusicLibrary.listJson(this@MainActivity)
+        fun getAudioList(): String = MusicLibrary.listJson(appContext ?: current!!.applicationContext)
 
         @JavascriptInterface
         fun setNowPlaying(playing: Boolean, title: String, artist: String, mediaId: Double, positionMs: Double, durationMs: Double, coverUrl: String) {
-            PlaybackService.update(applicationContext, playing, title, artist, mediaId.toLong(), positionMs.toLong(), durationMs.toLong(), coverUrl)
+            val ctx = appContext ?: return
+            PlaybackService.update(ctx, playing, title, artist, mediaId.toLong(), positionMs.toLong(), durationMs.toLong(), coverUrl)
         }
 
         /** Opens a web page (for example a YouTube search) in the phone's browser or app. */
         @JavascriptInterface
         fun openExternal(url: String) {
             if (!url.startsWith("https://")) return
-            runOnUiThread {
-                try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) } catch (e: Exception) { }
+            val a = current ?: return
+            a.runOnUiThread {
+                try { a.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) } catch (e: Exception) { }
             }
+        }
+
+        /** Settings switch "Keep playing when closed". */
+        @JavascriptInterface
+        fun setKeepBackground(on: Boolean) {
+            val ctx = appContext ?: return
+            saveKeep(ctx, on)
         }
     }
 
