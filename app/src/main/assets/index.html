@@ -1249,6 +1249,17 @@ textarea.text-in{height:auto;min-height:84px;padding:12px 14px;resize:none;line-
   .menu button:hover{background:none}
   .menu button:active{background:rgba(255,255,255,.1)}
 }
+
+/* Discover artist finder and YTMP3s shortcut */
+.artist-discover{margin:18px 0 12px}
+.artist-discover-title{font-size:14px;font-weight:750;margin:0 0 9px;color:var(--text)}
+.artist-search{height:46px!important;margin-bottom:8px}
+.artist-search-results{display:flex;flex-wrap:wrap;gap:7px}
+.artist-suggestion{padding:8px 13px;border-radius:999px;background:rgba(255,255,255,.08);font-size:13px;font-weight:650}
+.artist-suggestion:hover{background:rgba(255,255,255,.15)}
+.discover-site{display:flex;align-items:center;gap:12px;padding:14px 16px;margin:14px 0 18px;border:1px solid var(--line);border-radius:16px;background:var(--raised);font-size:14px;font-weight:750;color:var(--text);text-decoration:none;width:100%;text-align:left;cursor:pointer;font-family:inherit}
+.discover-site span{flex:1;color:var(--muted);font-size:12px;font-weight:500}
+.discover-site svg{width:18px;height:18px;color:var(--muted)}
 </style>
 </head>
 <body>
@@ -3951,11 +3962,30 @@ function homeView() {
 /* ---------- Discover (online) ---------- */
 const dState = { q: '', src: 'deezer', loading: false, error: '' };
 let dToken = 0, dTimer = null;
+function discoverArtistNames() {
+  const names = new Set(String(KNOWN_BASE || '').split(/\r?\n/).map(x => x.trim()).filter(Boolean));
+  tracks.forEach(t => String(t.artist || '').split(/\s*(?:,|;|\/|\s+feat\.?\s+|\s+ft\.?\s+|\s+featuring\s+)\s*/i).forEach(x => { if (x.trim()) names.add(x.trim()); }));
+  return Array.from(names).sort((a, b) => a.localeCompare(b));
+}
+function paintArtistSearch() {
+  const input = $('#artistSearchInput'), box = $('#artistSearchResults');
+  if (!input || !box) return;
+  const q = input.value.trim().toLocaleLowerCase();
+  if (!q) { box.innerHTML = ''; return; }
+  const matches = discoverArtistNames().filter(n => n.toLocaleLowerCase().includes(q)).slice(0, 12);
+  box.innerHTML = matches.map(n => `<button type="button" class="artist-suggestion" data-act="ds-artist-query" data-name="${esc(n)}">${esc(n)}</button>`).join('') || `<span class="note">No matching artists found</span>`;
+}
 function discoverView() {
   const s = dState;
   setTimeout(loadDiscover, 0);
   return `<header class="page-head"><h1>Discover</h1><p class="sub">Search any song online, listen, and add it to your playlists.</p></header>
   <form class="searchbar ds-search" id="dsForm" role="search">${ico('search')}<input id="dsInput" type="search" value="${esc(s.q)}" placeholder="Song or artist name" aria-label="Search online" autocomplete="off" enterkeyhint="search"></form>
+  <div class="artist-discover">
+    <div class="artist-discover-title">Find an artist</div>
+    <form class="searchbar artist-search" id="artistSearchForm" role="search">${ico('search')}<input id="artistSearchInput" type="search" placeholder="Search artists..." aria-label="Search artists" autocomplete="off"></form>
+    <div id="artistSearchResults" class="artist-search-results"></div>
+  </div>
+  <button class="discover-site" type="button" data-act="ytmp3">YouTube to MP3 <span>Paste a YouTube link and download MP3 inside Wave</span>${ico('download')}</button>
   <div class="chips" role="radiogroup" aria-label="Music source"><button class="chip${s.src === 'deezer' ? ' on' : ''}" role="radio" aria-checked="${s.src === 'deezer'}" data-act="ds-src" data-v="deezer">Songs · 30-second previews</button><button class="chip${s.src === 'audius' ? ' on' : ''}" role="radio" aria-checked="${s.src === 'audius'}" data-act="ds-src" data-v="audius">Free full songs</button></div>
   <p class="note">${s.src === 'deezer' ? 'Popular songs play as 30-second previews. To hear the whole song, open the ⋯ menu on a song and choose “Find full song on YouTube”.' : 'Complete songs from independent artists on Audius, free to stream.'}</p>
   <div id="dsResults"></div>`;
@@ -4363,6 +4393,19 @@ function act(a, el) {
   switch (a) {
     case 'ds-src': dState.src = el.dataset.v; renderView(); break;
     case 'ds-retry': loadDiscover(); break;
+    case 'ds-artist-query': {
+      const name = el.dataset.name || '';
+      const input = $('#dsInput');
+      if (input) input.value = name;
+      dState.q = name; dState.src = 'deezer';
+      loadDiscover();
+      break;
+    }
+    case 'ytmp3': {
+      if (window.WaveNative && window.WaveNative.openDownloader) window.WaveNative.openDownloader();
+      else toast('The in-app downloader is available in the Android app.');
+      break;
+    }
     case 'back': goBack(); break;
     case 'home-tab': homeTab = el.dataset.v; renderView(true); break;
     case 'pick-len': pickState.len = el.dataset.v; renderPick(); break;
@@ -4504,7 +4547,8 @@ document.addEventListener('input', e => {
     paintSeek(el.value / 1000, pos, dur, true);
     pendingSeek = pos;   // applied once, when you let go
   } else if (el.classList.contains('vol')) setVolume(+el.value);
-  else if (el.id === 'dsInput') {
+  else if (el.id === 'artistSearchInput') { paintArtistSearch();
+  } else if (el.id === 'dsInput') {
     clearTimeout(dTimer);
     dTimer = setTimeout(() => { dState.q = el.value.trim(); loadDiscover(); }, 450);
   }

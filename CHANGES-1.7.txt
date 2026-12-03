@@ -1,0 +1,9 @@
+Wave Music Android 1.7
+
+- Replaced the external YTMP3 shortcut in Discover with an in-app YouTube-to-MP3 entry.
+- Opens ytmp3s.pl inside the app WebView instead of launching the phone browser.
+- Added Android DownloadManager handling for MP3 downloads, saved under Music/Wave.
+- Keeps the Wave JavaScript bridge detached while the third-party downloader is open.
+- Use the website only for content you own or are authorized to download.
+
+Build note: APK compilation was not verified in this environment because Gradle 8.7 could not be downloaded (network DNS unavailable). Test on an Android device; the third-party website may restrict embedded WebViews or use download methods Android WebView cannot intercept.

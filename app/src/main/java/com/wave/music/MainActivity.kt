@@ -6,20 +6,25 @@ import android.content.ContentUris
 import android.content.Context
 import android.content.MutableContextWrapper
 import android.content.Intent
+import android.app.DownloadManager
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.Environment
 import android.provider.MediaStore
 import android.provider.Settings
 import android.view.ViewGroup
 import android.webkit.JavascriptInterface
+import android.webkit.CookieManager
+import android.webkit.URLUtil
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
@@ -54,6 +59,7 @@ class MainActivity : AppCompatActivity() {
         private var webCtx: MutableContextWrapper? = null
         private var bridge: Bridge? = null
         @Volatile private var current: MainActivity? = null
+        @Volatile private var isDownloaderPage = false
         @Volatile private var appContext: Context? = null
 
         fun saveKeep(ctx: Context, on: Boolean) {
@@ -86,6 +92,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private lateinit var web: WebView
+    private var downloaderMode = false
     private lateinit var loader: WebViewAssetLoader
     private val prefs by lazy { getSharedPreferences("wave", MODE_PRIVATE) }
 
@@ -111,6 +118,7 @@ class MainActivity : AppCompatActivity() {
             keptWeb = null
             webCtx!!.setBaseContext(this)
             web = kept!!
+            downloaderMode = isDownloaderPage
         } else {
             val ctx = MutableContextWrapper(this)
             webCtx = ctx
@@ -121,6 +129,8 @@ class MainActivity : AppCompatActivity() {
         web.setBackgroundColor(0xFF0C0C0E.toInt())
         web.isVerticalScrollBarEnabled = false
         web.isHorizontalScrollBarEnabled = false
+        CookieManager.getInstance().setAcceptCookie(true)
+        CookieManager.getInstance().setAcceptThirdPartyCookies(web, true)
         requestHighRefreshRate()                               // 90 / 120 Hz phones scroll at full speed
         web.settings.apply {
             setSupportZoom(false)
@@ -130,14 +140,42 @@ class MainActivity : AppCompatActivity() {
             javaScriptEnabled = true
             domStorageEnabled = true
             mediaPlaybackRequiresUserGesture = false
+            javaScriptCanOpenWindowsAutomatically = true
+            setSupportMultipleWindows(false)
             allowFileAccess = false
             allowContentAccess = false
         }
-        if (!reuse) {
-            bridge = Bridge()
-            web.addJavascriptInterface(bridge!!, "WaveNative")
-        }
+        if (!reuse) bridge = Bridge()
+        if (downloaderMode) web.removeJavascriptInterface("WaveNative")
+        else web.addJavascriptInterface(bridge!!, "WaveNative")
         // lets the page open the picture chooser (playlist pictures)
+        web.setDownloadListener { url, userAgent, contentDisposition, mimeType, _ ->
+            if (!downloaderMode || !url.startsWith("https://")) {
+                Toast.makeText(this, "Download blocked", Toast.LENGTH_SHORT).show()
+                return@setDownloadListener
+            }
+            val fileName = URLUtil.guessFileName(url, contentDisposition, mimeType)
+            val isMp3 = fileName.endsWith(".mp3", true) || mimeType.equals("audio/mpeg", true) || mimeType.equals("audio/mp3", true)
+            if (!isMp3) {
+                Toast.makeText(this, "Wave accepts MP3 downloads only", Toast.LENGTH_LONG).show()
+                return@setDownloadListener
+            }
+            try {
+                val request = DownloadManager.Request(Uri.parse(url))
+                    .setTitle(fileName)
+                    .setDescription("Downloading MP3 to Music/Wave")
+                    .setMimeType("audio/mpeg")
+                    .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+                    .setDestinationInExternalPublicDir(Environment.DIRECTORY_MUSIC, "Wave/$fileName")
+                    .addRequestHeader("User-Agent", userAgent)
+                CookieManager.getInstance().getCookie(url)?.let { request.addRequestHeader("Cookie", it) }
+                val manager = getSystemService(DOWNLOAD_SERVICE) as DownloadManager
+                manager.enqueue(request)
+                Toast.makeText(this, "MP3 download started", Toast.LENGTH_SHORT).show()
+            } catch (_: Exception) {
+                Toast.makeText(this, "Could not start the MP3 download", Toast.LENGTH_LONG).show()
+            }
+        }
         web.webChromeClient = object : WebChromeClient() {
             override fun onShowFileChooser(
                 webView: WebView,
@@ -153,6 +191,9 @@ class MainActivity : AppCompatActivity() {
         web.webViewClient = object : WebViewClient() {
             override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
                 val uri = request.url
+                if (downloaderMode) {
+                    return if (uri.scheme == "https" || uri.scheme == "data" || uri.scheme == "blob") null else status(403, "Forbidden")
+                }
                 if (uri.host != HOST) {
                     return if (uri.scheme == "data" || uri.scheme == "blob") null else status(403, "Forbidden")
                 }
@@ -165,12 +206,23 @@ class MainActivity : AppCompatActivity() {
                 }
             }
 
-            override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean = true
+            override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
+                if (downloaderMode && request.url.scheme == "https") return false
+                return true
+            }
         }
         if (!reuse) web.loadUrl("https://$HOST/assets/index.html")
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
+                if (downloaderMode) {
+                    downloaderMode = false
+                    isDownloaderPage = false
+                    web.stopLoading()
+                    web.addJavascriptInterface(bridge!!, "WaveNative")
+                    web.loadUrl("https://$HOST/assets/index.html")
+                    return
+                }
                 web.evaluateJavascript("window.__waveBack ? window.__waveBack() : false") { result ->
                     if (result != "true") moveTaskToBack(true)
                 }
@@ -261,6 +313,17 @@ class MainActivity : AppCompatActivity() {
         }
 
         /** Opens a web page (for example a YouTube search) in the phone's browser or app. */
+        @JavascriptInterface
+        fun openDownloader() {
+            val a = current ?: return
+            a.runOnUiThread {
+                a.downloaderMode = true
+                isDownloaderPage = true
+                a.web.removeJavascriptInterface("WaveNative")
+                a.web.loadUrl("https://ytmp3s.pl/")
+            }
+        }
+
         @JavascriptInterface
         fun openExternal(url: String) {
             if (!url.startsWith("https://")) return
