@@ -334,7 +334,7 @@ class MainActivity : AppCompatActivity() {
         fun downloadYoutubeMp3(url: String) {
             val ctx = appContext ?: return
             if (!DownloadFeatureFlag.isEnabled(ctx)) {
-                current?.runOnUiThread { current?.sendJsStatus("__waveYtDone", "false", "YouTube downloads are currently disabled.") }
+                current?.runOnUiThread { current?.sendYtStatus("__waveYtDone", "false", "YouTube downloads are currently disabled.") }
                 return
             }
             val activity = current ?: return
