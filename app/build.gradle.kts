@@ -11,8 +11,8 @@ android {
         applicationId = "com.wave.music"
         minSdk = 26
         targetSdk = 34
-        versionCode = 19
-        versionName = "1.9"
+        versionCode = 20
+        versionName = "2.0"
     }
     // Same signing key on every build, so a new APK installs over the old one.
     signingConfigs {
@@ -24,7 +24,10 @@ android {
         }
     }
     buildTypes {
-        release { isMinifyEnabled = false }
+        release {
+            isMinifyEnabled = false
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+        }
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

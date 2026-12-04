@@ -7,10 +7,3 @@ Wave 1.8
 - The app uses the public Maven Central release dev.ffmpegkit-maintained:yt-dlp-android:2.0.2.
 
 Notes: The yt-dlp Android AAR embeds Python and is approximately 60–80 MB for yt-dlp, plus the FFmpeg audio runtime. The library supports arm64-v8a and x86_64 only. Build requires Gradle dependency resolution. Download only material you own or are authorized to save, and follow the source site's terms.
-
-
-Wave 1.9
-- Removed the separate Find an artist search section from Discover.
-- Updated the YouTube yt-dlp request to prefer the Android player client and allow bestaudio/best fallback.
-- Improved the user-facing explanation for YouTube HTTP 403 responses.
-- Note: YouTube may still reject some requests; the free Android library does not include curl-cffi TLS fingerprint support.

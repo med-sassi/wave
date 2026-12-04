@@ -1250,6 +1250,13 @@ textarea.text-in{height:auto;min-height:84px;padding:12px 14px;resize:none;line-
   .menu button:active{background:rgba(255,255,255,.1)}
 }
 
+/* Discover artist finder and YTMP3s shortcut */
+.artist-discover{margin:18px 0 12px}
+.artist-discover-title{font-size:14px;font-weight:750;margin:0 0 9px;color:var(--text)}
+.artist-search{height:46px!important;margin-bottom:8px}
+.artist-search-results{display:flex;flex-wrap:wrap;gap:7px}
+.artist-suggestion{padding:8px 13px;border-radius:999px;background:rgba(255,255,255,.08);font-size:13px;font-weight:650}
+.artist-suggestion:hover{background:rgba(255,255,255,.15)}
 .discover-site{display:flex;align-items:center;gap:12px;padding:14px 16px;margin:14px 0 18px;border:1px solid var(--line);border-radius:16px;background:var(--raised);font-size:14px;font-weight:750;color:var(--text);text-decoration:none;width:100%;text-align:left;cursor:pointer;font-family:inherit}
 .discover-site span{flex:1;color:var(--muted);font-size:12px;font-weight:500}
 .discover-site svg{width:18px;height:18px;color:var(--muted)}
@@ -1259,6 +1266,13 @@ textarea.text-in{height:auto;min-height:84px;padding:12px 14px;resize:none;line-
 .yt-dlp-actions{display:flex;gap:10px;margin-top:10px}
 .yt-dlp-actions button{flex:1;padding:12px;border:0;border-radius:12px;background:var(--accent);color:#101010;font:inherit;font-weight:750;cursor:pointer}
 .yt-dlp-status{display:block;margin-top:10px;color:var(--muted);font-size:12px;min-height:16px}
+.yt-dlp-metadata{display:flex;align-items:center;gap:10px;margin-top:12px;min-width:0}
+.yt-dlp-metadata[hidden]{display:none!important}
+.yt-dlp-metadata img{width:52px;height:52px;object-fit:cover;border-radius:9px}
+.yt-dlp-metadata div{display:flex;flex-direction:column;min-width:0;gap:3px}
+.yt-dlp-metadata strong,.yt-dlp-metadata span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.yt-dlp-metadata strong{font-size:13px;color:var(--text)}
+.yt-dlp-metadata span{font-size:12px;color:var(--muted)}
 .yt-dlp-track{height:5px;margin-top:9px;border-radius:10px;background:var(--line);overflow:hidden}
 .yt-dlp-fill{height:100%;width:0;background:var(--accent);transition:width .2s ease}
 </style>
@@ -3966,14 +3980,19 @@ let dToken = 0, dTimer = null;
 function discoverView() {
   const s = dState;
   setTimeout(loadDiscover, 0);
+  setTimeout(() => { try { if (window.WaveNative?.getDownloadState) window.__waveYtRestore?.(JSON.parse(window.WaveNative.getDownloadState())); } catch (e) {} }, 0);
   return `<header class="page-head"><h1>Discover</h1><p class="sub">Search any song online, listen, and add it to your playlists.</p></header>
   <form class="searchbar ds-search" id="dsForm" role="search">${ico('search')}<input id="dsInput" type="search" value="${esc(s.q)}" placeholder="Song or artist name" aria-label="Search online" autocomplete="off" enterkeyhint="search"></form>
   <button class="discover-site" type="button" data-act="ytmp3">YouTube to MP3 <span>Download audio directly with yt-dlp</span>${ico('download')}</button>
   <div class="yt-dlp-panel" id="ytDlpPanel" hidden>
     <input id="ytDlpUrl" type="url" inputmode="url" placeholder="Paste YouTube link here" aria-label="YouTube URL">
     <div class="yt-dlp-actions"><button type="button" data-act="yt-dlp-start">Download MP3</button></div>
+    <div class="yt-dlp-metadata" id="ytDlpMetadata" hidden>
+      <img id="ytDlpThumbnail" alt="" hidden>
+      <div><strong id="ytDlpTitle"></strong><span id="ytDlpArtist"></span></div>
+    </div>
     <div class="yt-dlp-track"><div class="yt-dlp-fill" id="ytDlpFill"></div></div>
-    <span class="yt-dlp-status" id="ytDlpStatus">Only download audio you own or are authorized to save.</span>
+    <span class="yt-dlp-status" id="ytDlpStatus">Only download audio you own or are authorized to save. Downloads continue in the background.</span>
   </div>
   <div class="chips" role="radiogroup" aria-label="Music source"><button class="chip${s.src === 'deezer' ? ' on' : ''}" role="radio" aria-checked="${s.src === 'deezer'}" data-act="ds-src" data-v="deezer">Songs · 30-second previews</button><button class="chip${s.src === 'audius' ? ' on' : ''}" role="radio" aria-checked="${s.src === 'audius'}" data-act="ds-src" data-v="audius">Free full songs</button></div>
   <p class="note">${s.src === 'deezer' ? 'Popular songs play as 30-second previews. To hear the whole song, open the ⋯ menu on a song and choose “Find full song on YouTube”.' : 'Complete songs from independent artists on Audius, free to stream.'}</p>
@@ -4382,11 +4401,28 @@ window.__waveYtProgress = function(percent, detail) {
   if (fill) fill.style.width = Math.max(0, Math.min(100, Number(percent) || 0)) + '%';
   if (status) status.textContent = (Number(percent) > 0 ? Math.round(Number(percent)) + '% · ' : '') + (detail || 'Downloading…');
 };
+window.__waveYtMetadata = function(title, artist, thumbnail) {
+  const box = $('#ytDlpMetadata'), t = $('#ytDlpTitle'), a = $('#ytDlpArtist'), img = $('#ytDlpThumbnail');
+  if (t) t.textContent = title || '';
+  if (a) a.textContent = artist || 'Unknown artist';
+  if (img) { img.hidden = !thumbnail; if (thumbnail) img.src = 'https://appassets.androidplatform.net/proxy?u=' + encodeURIComponent(thumbnail); else img.removeAttribute('src'); }
+  if (box) box.hidden = false;
+};
 window.__waveYtDone = function(ok, message) {
   const status = $('#ytDlpStatus'), fill = $('#ytDlpFill');
   if (status) status.textContent = message || (ok === 'true' ? 'Download complete.' : 'Download failed.');
   if (fill && ok === 'true') fill.style.width = '100%';
   if (ok === 'true') { toast('MP3 saved to Music/Wave'); if (window.WaveNative?.getAudioList) window.__waveSync?.(); }
+};
+window.__waveYtRestore = function(state) {
+  if (!state) return;
+  if (state.title) window.__waveYtMetadata(state.title, state.artist, state.thumbnail);
+  if (state.active) window.__waveYtProgress(state.percent, state.detail);
+  else if (state.message) {
+    const status = $('#ytDlpStatus'), fill = $('#ytDlpFill');
+    if (status) status.textContent = state.message;
+    if (fill && state.ok) fill.style.width = '100%';
+  }
 };
 function act(a, el) {
   const row = el.closest('.track');
@@ -4403,7 +4439,8 @@ function act(a, el) {
       const url = input?.value.trim() || '';
       if (!url) { if (status) status.textContent = 'Paste a YouTube link first.'; break; }
       if (!window.WaveNative || !window.WaveNative.downloadYoutubeMp3) { if (status) status.textContent = 'Native yt-dlp is available in the Android app.'; break; }
-      if (status) status.textContent = 'Starting yt-dlp…';
+      if (window.WaveNative.isDownloadFeatureEnabled && !window.WaveNative.isDownloadFeatureEnabled()) { if (status) status.textContent = 'YouTube downloads are currently disabled.'; break; }
+      if (status) status.textContent = 'Starting background download…';
       if (fill) fill.style.width = '0%';
       window.WaveNative.downloadYoutubeMp3(url);
       break;

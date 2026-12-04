@@ -3,30 +3,26 @@ package com.wave.music
 import android.Manifest
 import android.annotation.SuppressLint
 import android.content.ContentUris
-import android.content.ContentValues
 import android.content.Context
 import android.content.MutableContextWrapper
 import android.content.Intent
-import android.app.DownloadManager
+import android.content.BroadcastReceiver
+import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
-import android.os.Environment
-import android.provider.MediaStore
-import android.media.MediaScannerConnection
 import android.provider.Settings
+import android.provider.MediaStore
 import android.view.ViewGroup
 import android.webkit.JavascriptInterface
 import android.webkit.CookieManager
-import android.webkit.URLUtil
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
-import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
@@ -40,14 +36,7 @@ import java.io.InputStream
 import java.lang.ref.WeakReference
 import java.net.HttpURLConnection
 import java.net.URL
-import java.io.File
-import java.util.concurrent.Executors
 import org.json.JSONObject
-import dev.ffmpegkit_maintained.ytdlp.YtDlp
-import dev.ffmpegkit_maintained.ytdlp.YtDlpRequest
-import dev.ffmpegkit_maintained.ytdlp.YtDlpException
-import com.arthenica.ffmpegkit.FFmpegKit
-import com.arthenica.ffmpegkit.ReturnCode
 
 /**
  * Hosts the Wave interface (assets/index.html) in a WebView and gives it:
@@ -69,7 +58,6 @@ class MainActivity : AppCompatActivity() {
         private var webCtx: MutableContextWrapper? = null
         private var bridge: Bridge? = null
         @Volatile private var current: MainActivity? = null
-        @Volatile private var ytDlpReady = false
         @Volatile private var appContext: Context? = null
 
         fun saveKeep(ctx: Context, on: Boolean) {
@@ -103,10 +91,39 @@ class MainActivity : AppCompatActivity() {
 
     private lateinit var web: WebView
     private lateinit var loader: WebViewAssetLoader
+    private var downloadReceiverRegistered = false
+    private val downloadReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            if (intent?.action != DownloadForegroundService.ACTION_PROGRESS) return
+            val percent = intent.getIntExtra(DownloadForegroundService.EXTRA_PERCENT, 0).toString()
+            val detail = intent.getStringExtra(DownloadForegroundService.EXTRA_DETAIL).orEmpty()
+            val title = intent.getStringExtra(DownloadForegroundService.EXTRA_TITLE).orEmpty()
+            val artist = intent.getStringExtra(DownloadForegroundService.EXTRA_ARTIST).orEmpty()
+            val thumbnail = intent.getStringExtra(DownloadForegroundService.EXTRA_THUMBNAIL).orEmpty()
+            val ok = intent.getBooleanExtra(DownloadForegroundService.EXTRA_OK, false)
+            val message = intent.getStringExtra(DownloadForegroundService.EXTRA_MESSAGE).orEmpty()
+            sendYtStatus("__waveYtProgress", percent, detail)
+            if (title.isNotBlank()) sendYtMetadata(title, artist, thumbnail)
+            val state = DownloadForegroundService.savedState(applicationContext)
+            if (!state.optBoolean("active", false)) {
+                sendYtStatus("__waveYtDone", ok.toString(), message)
+                if (ok) syncLibrary()
+            }
+        }
+    }
     private val prefs by lazy { getSharedPreferences("wave", MODE_PRIVATE) }
 
     private val permissionLauncher =
         registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { syncLibrary() }
+    private val notificationPermissionLauncher =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { /* Downloads remain available if notifications are denied. */ }
+
+    private fun requestDownloadNotificationPermission() {
+        if (Build.VERSION.SDK_INT >= 33 &&
+            ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -114,15 +131,6 @@ class MainActivity : AppCompatActivity() {
         appContext = applicationContext
         keepBg = getSharedPreferences("wave_native", MODE_PRIVATE).getBoolean("keep_bg", false)
         current = this
-        try {
-            if (!ytDlpReady) {
-                YtDlp.init(applicationContext)
-                ytDlpReady = true
-            }
-        } catch (e: YtDlpException) {
-            android.util.Log.e("Wave", "yt-dlp initialization failed", e)
-        }
-
         loader = WebViewAssetLoader.Builder()
             .setDomain(HOST)
             .addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(this))
@@ -224,9 +232,35 @@ class MainActivity : AppCompatActivity() {
         } catch (e: Exception) { }
     }
 
+    override fun onStart() {
+        super.onStart()
+        if (!downloadReceiverRegistered) {
+            val filter = IntentFilter(DownloadForegroundService.ACTION_PROGRESS)
+            if (Build.VERSION.SDK_INT >= 33) {
+                registerReceiver(downloadReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
+            } else {
+                @Suppress("DEPRECATION")
+                registerReceiver(downloadReceiver, filter)
+            }
+            downloadReceiverRegistered = true
+        }
+    }
+
+    override fun onStop() {
+        if (downloadReceiverRegistered) {
+            unregisterReceiver(downloadReceiver)
+            downloadReceiverRegistered = false
+        }
+        super.onStop()
+    }
+
     override fun onResume() {
         super.onResume()
         syncLibrary() // pick up songs added while the app was in the background
+        if (::web.isInitialized) {
+            val state = DownloadForegroundService.savedState(applicationContext)
+            web.evaluateJavascript("window.__waveYtRestore && window.__waveYtRestore(${state})", null)
+        }
     }
 
     override fun onDestroy() {
@@ -295,11 +329,36 @@ class MainActivity : AppCompatActivity() {
             PlaybackService.update(ctx, playing, title, artist, mediaId.toLong(), positionMs.toLong(), durationMs.toLong(), coverUrl)
         }
 
-        /** Starts a local yt-dlp audio-only download for a URL the user is authorized to save. */
+        /** Starts a foreground download for content the user owns or is authorized to save. */
         @JavascriptInterface
         fun downloadYoutubeMp3(url: String) {
-            val a = current ?: return
-            a.runOnUiThread { a.downloadYoutubeMp3(url) }
+            val ctx = appContext ?: return
+            if (!DownloadFeatureFlag.isEnabled(ctx)) {
+                current?.runOnUiThread { it.sendYtStatus("__waveYtDone", "false", "YouTube downloads are currently disabled.") }
+                return
+            }
+            val activity = current ?: return
+            activity.runOnUiThread {
+                activity.requestDownloadNotificationPermission()
+                try {
+                    YtDlpAudioDownloadService(ctx).start(url)
+                } catch (e: Exception) {
+                    activity.sendYtStatus("__waveYtDone", "false", e.message ?: "Could not start download.")
+                }
+            }
+        }
+
+        @JavascriptInterface
+        fun getDownloadState(): String = DownloadForegroundService.savedState(appContext ?: current!!.applicationContext).toString()
+
+        @JavascriptInterface
+        fun isDownloadFeatureEnabled(): Boolean = DownloadFeatureFlag.isEnabled(appContext ?: current!!.applicationContext)
+
+        /** Local emergency feature switch; this can disable future download starts immediately. */
+        @JavascriptInterface
+        fun setDownloadFeatureEnabled(enabled: Boolean) {
+            val ctx = appContext ?: return
+            DownloadFeatureFlag.setEnabled(ctx, enabled)
         }
 
         @JavascriptInterface
@@ -340,117 +399,10 @@ class MainActivity : AppCompatActivity() {
         web.post { web.evaluateJavascript("window.$function && window.$function($jsArgs)", null) }
     }
 
-    private fun downloadYoutubeMp3(rawUrl: String) {
-        val uri = try { Uri.parse(rawUrl.trim()) } catch (_: Exception) { null }
-        val host = uri?.host?.lowercase().orEmpty()
-        val isYoutube = host == "youtu.be" || host == "youtube.com" || host.endsWith(".youtube.com")
-        if (uri == null || uri.scheme != "https" || !isYoutube) {
-            sendYtStatus("__waveYtDone", "false", "Paste a valid YouTube link.")
-            return
-        }
-        if (!ytDlpReady) {
-            sendYtStatus("__waveYtDone", "false", "yt-dlp could not initialize. Reopen Wave and try again.")
-            return
-        }
-        val base = getExternalFilesDir(Environment.DIRECTORY_MUSIC) ?: filesDir
-        val jobDir = File(base, "yt-dlp-${System.currentTimeMillis()}")
-        if (!jobDir.mkdirs() && !jobDir.isDirectory) {
-            sendYtStatus("__waveYtDone", "false", "Could not create a download folder.")
-            return
-        }
-        sendYtStatus("__waveYtProgress", "0", "Preparing download…")
-        Thread {
-            try {
-                val request = YtDlpRequest(rawUrl.trim())
-                    .setOutputTemplate(File(jobDir, "%(title)s.%(ext)s").absolutePath)
-                    .addOption("--no-playlist")
-                    // Prefer YouTube's Android player endpoint; this can avoid some 403/SABR cases.
-                    // Availability varies by video and YouTube may still reject the request.
-                    .addOption("--extractor-args", "youtube:player_client=android")
-                    .addOption("-f", "bestaudio/best")
-                val future = YtDlp.executeAsync(request) { progress, eta, line ->
-                    val pct = (progress * 0.85f).toInt().coerceIn(0, 85).toString()
-                    val detail = if (eta > 0) "Downloading · ${eta}s left" else line.take(100)
-                    sendYtStatus("__waveYtProgress", pct, detail)
-                }
-                val response = future.get()
-                if (!response.isSuccess()) {
-                    val rawDetail = response.getErrorOutput().takeLast(500).ifBlank { "yt-dlp could not download this link." }
-                    val detail = if (rawDetail.contains("HTTP Error 403", ignoreCase = true)) {
-                        "YouTube refused this request (403). This free Android yt-dlp build does not include browser TLS fingerprint support; some YouTube videos may remain unavailable. Try again later or use an authorized source file."
-                    } else rawDetail.take(350)
-                    runOnUiThread { sendYtStatus("__waveYtDone", "false", detail) }
-                    return@Thread
-                }
-                val sourceAudio = jobDir.listFiles()?.filter { it.isFile && !it.name.endsWith(".part", true) && !it.extension.equals("mp3", true) }?.maxByOrNull { it.lastModified() }
-                    ?: jobDir.listFiles()?.filter { it.isFile && it.extension.equals("mp3", true) }?.maxByOrNull { it.lastModified() }
-                if (sourceAudio == null) {
-                    runOnUiThread { sendYtStatus("__waveYtDone", "false", "yt-dlp finished but no audio file was found.") }
-                    return@Thread
-                }
-                val mp3 = if (sourceAudio.extension.equals("mp3", true)) sourceAudio
-                    else File(jobDir, sourceAudio.nameWithoutExtension + ".mp3")
-                if (mp3 != sourceAudio) {
-                    val quote = { value: String -> "'" + value.replace("'", "'\\''") + "'" }
-                    val command = "-y -i ${quote(sourceAudio.absolutePath)} -vn -codec:a libmp3lame -q:a 0 ${quote(mp3.absolutePath)}"
-                    runOnUiThread { sendYtStatus("__waveYtProgress", "88", "Converting to MP3…") }
-                    val latch = java.util.concurrent.CountDownLatch(1)
-                    var conversionOk = false
-                    var conversionError = "MP3 conversion failed."
-                    FFmpegKit.executeAsync(command) { session ->
-                        conversionOk = ReturnCode.isSuccess(session.returnCode)
-                        if (!conversionOk) conversionError = session.failStackTrace ?: "MP3 conversion failed."
-                        latch.countDown()
-                    }
-                    latch.await()
-                    if (!conversionOk || !mp3.exists() || mp3.length() == 0L) {
-                        runOnUiThread { sendYtStatus("__waveYtDone", "false", conversionError.take(300)) }
-                        return@Thread
-                    }
-                }
-                sendYtStatus("__waveYtProgress", "96", "Saving to Music/Wave…")
-                saveMp3ToMusic(mp3)
-                runOnUiThread {
-                    syncLibrary()
-                    sendYtStatus("__waveYtDone", "true", "Saved to Music/Wave")
-                }
-                jobDir.deleteRecursively()
-            } catch (e: Exception) {
-                val message = (e.cause?.message ?: e.message ?: "Download failed").take(300)
-                runOnUiThread { sendYtStatus("__waveYtDone", "false", message) }
-            }
-        }.start()
-    }
-
-    private fun saveMp3ToMusic(source: File): Uri {
-        val values = ContentValues().apply {
-            put(MediaStore.Audio.Media.DISPLAY_NAME, source.name)
-            put(MediaStore.Audio.Media.MIME_TYPE, "audio/mpeg")
-            if (Build.VERSION.SDK_INT >= 29) {
-                put(MediaStore.Audio.Media.RELATIVE_PATH, "${Environment.DIRECTORY_MUSIC}/Wave")
-                put(MediaStore.Audio.Media.IS_PENDING, 1)
-            } else {
-                val folder = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MUSIC), "Wave")
-                if (!folder.exists()) folder.mkdirs()
-                put(MediaStore.Audio.Media.DATA, File(folder, source.name).absolutePath)
-            }
-        }
-        val uri = contentResolver.insert(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, values)
-            ?: throw IllegalStateException("Android could not create the MP3 file")
-        try {
-            contentResolver.openOutputStream(uri, "w")?.use { out -> source.inputStream().use { it.copyTo(out) } }
-                ?: throw IllegalStateException("Could not write the MP3 file")
-            if (Build.VERSION.SDK_INT >= 29) {
-                val ready = ContentValues().apply { put(MediaStore.Audio.Media.IS_PENDING, 0) }
-                contentResolver.update(uri, ready, null, null)
-            } else {
-                MediaScannerConnection.scanFile(this, arrayOf(uri.path ?: ""), arrayOf("audio/mpeg"), null)
-            }
-            return uri
-        } catch (e: Exception) {
-            contentResolver.delete(uri, null, null)
-            throw e
-        }
+    private fun sendYtMetadata(title: String, artist: String, thumbnail: String) {
+        if (!::web.isInitialized) return
+        val args = listOf(title, artist, thumbnail).joinToString(",") { JSONObject.quote(it) }
+        web.post { web.evaluateJavascript("window.__waveYtMetadata && window.__waveYtMetadata($args)", null) }
     }
 
     /**

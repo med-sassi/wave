@@ -1,0 +1,18 @@
+WAVE 2.0 — BACKGROUND MP3 DOWNLOAD FOUNDATION
+
+- Removed the separate artist-search widget from Discover and removed its JavaScript handlers.
+- Moved yt-dlp and FFmpeg work out of MainActivity into a dedicated foreground service.
+- Added AudioDownloadService as the UI-to-download abstraction; YtDlpAudioDownloadService is the current implementation.
+- Added a persistent low-priority notification with download progress and a partial wake lock for screen-off downloads.
+- Added a local DownloadFeatureFlag; call DownloadFeatureFlag.setEnabled(context, false) to block new downloads and prevent the current job from proceeding at its next stage check.
+- Reads title, artist/uploader and thumbnail URL from yt-dlp info JSON. Displays metadata in Discover and writes title/artist to MediaStore.
+- Saves MP3 files to Music/Wave using MediaStore on Android 10+; no broad storage permission is requested for saving.
+- Requests POST_NOTIFICATIONS on Android 13+ when a download is started. A denied notification permission does not block the foreground service; Android may show it only in the system task manager.
+- Existing PlaybackService and music library implementation remain separate and unchanged.
+
+IMPORTANT LIMITATIONS
+- This source update has not been compiled into an APK in this environment because Gradle 8.7 could not be downloaded (network DNS unavailable).
+- yt-dlp can still receive HTTP 403 or other YouTube-side errors. A foreground service does not bypass YouTube access restrictions.
+- The partial wake lock is time-limited to three hours. Android vendor battery managers may still restrict background work.
+- Android 14+ requires the declared dataSync foreground-service type and permission; newer Android versions can apply platform time limits to dataSync services.
+- Downloads are intended only for content the user owns or is authorized to save.
