@@ -1,0 +1,9 @@
+Wave 2.1
+- Discover removed (tab, search, YouTube-to-MP3 screen). The native download code is still in the project but nothing opens it.
+- Artists: new design (search, sort, top-artist spotlight, glowing cards with a quick play button, initials when there is no cover),
+  new artist page, and you can set your own picture (camera button on the artist page, or press and hold an artist card).
+- Mini player: swipe it left, a red X appears, tap it (or swipe far) to close the player. The notification is removed too.
+- Smart artists: "Assala" finds "Assala Nasri", Arabic names (e.g. أصالة) match, "A, B - Song" works when one name is known,
+  names that start 2+ untagged songs are learned, and Settings > Artist names lists possible artists to add with one tap.
+- Fixed a stray "No songs" message under artist / liked lists that have songs.
+Files: assets/index.html, PlaybackService.kt, app/build.gradle.kts

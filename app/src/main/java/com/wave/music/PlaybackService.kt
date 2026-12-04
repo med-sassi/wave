@@ -79,6 +79,9 @@ class PlaybackService : Service() {
                     if (svc == null) {
                         try { ContextCompat.startForegroundService(app, Intent(app, PlaybackService::class.java)) } catch (e: Exception) { }
                     } else svc.refresh()
+                } else if (newTitle.isEmpty()) {
+                    // the player was closed from the app (swipe the mini player away): remove the notification now
+                    app.stopService(Intent(app, PlaybackService::class.java))
                 } else {
                     svc?.refresh()
                     val task = Runnable { app.stopService(Intent(app, PlaybackService::class.java)) }
