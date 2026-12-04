@@ -364,7 +364,10 @@ class MainActivity : AppCompatActivity() {
                 val request = YtDlpRequest(rawUrl.trim())
                     .setOutputTemplate(File(jobDir, "%(title)s.%(ext)s").absolutePath)
                     .addOption("--no-playlist")
-                    .addOption("-f", "bestaudio")
+                    // Prefer YouTube's Android player endpoint; this can avoid some 403/SABR cases.
+                    // Availability varies by video and YouTube may still reject the request.
+                    .addOption("--extractor-args", "youtube:player_client=android")
+                    .addOption("-f", "bestaudio/best")
                 val future = YtDlp.executeAsync(request) { progress, eta, line ->
                     val pct = (progress * 0.85f).toInt().coerceIn(0, 85).toString()
                     val detail = if (eta > 0) "Downloading · ${eta}s left" else line.take(100)
@@ -372,7 +375,10 @@ class MainActivity : AppCompatActivity() {
                 }
                 val response = future.get()
                 if (!response.isSuccess()) {
-                    val detail = response.getErrorOutput().takeLast(350).ifBlank { "yt-dlp could not download this link." }
+                    val rawDetail = response.getErrorOutput().takeLast(500).ifBlank { "yt-dlp could not download this link." }
+                    val detail = if (rawDetail.contains("HTTP Error 403", ignoreCase = true)) {
+                        "YouTube refused this request (403). This free Android yt-dlp build does not include browser TLS fingerprint support; some YouTube videos may remain unavailable. Try again later or use an authorized source file."
+                    } else rawDetail.take(350)
                     runOnUiThread { sendYtStatus("__waveYtDone", "false", detail) }
                     return@Thread
                 }
