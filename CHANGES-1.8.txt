@@ -1,0 +1,9 @@
+Wave 1.8
+
+- Replaced the YTMP3 website shortcut with the yt-dlp Android library.
+- YouTube URL field and MP3-only download action are built into Discover.
+- yt-dlp downloads the audio locally; the maintained FFmpegKit audio library encodes it to MP3 and saves it to Music/Wave.
+- Added progress/status reporting and automatic music-library refresh.
+- The app uses the public Maven Central release dev.ffmpegkit-maintained:yt-dlp-android:2.0.2.
+
+Notes: The yt-dlp Android AAR embeds Python and is approximately 60–80 MB for yt-dlp, plus the FFmpeg audio runtime. The library supports arm64-v8a and x86_64 only. Build requires Gradle dependency resolution. Download only material you own or are authorized to save, and follow the source site's terms.

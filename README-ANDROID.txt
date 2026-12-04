@@ -174,3 +174,5 @@ Notes
   app/src/main/assets/index.html if you want to edit it.
 - Only songs Android has indexed as music are listed (the same list other music apps see).
 - This is a debug-signed APK for personal use (not for the Play Store).
+
+Wave 1.8 adds local yt-dlp MP3 downloads in Discover. The Android libraries embed Python/yt-dlp and FFmpeg audio encoding; no Termux or external conversion website is required.
