@@ -1,0 +1,4 @@
+Wave 2.6
+- Mini player swipe ring rebuilt: nothing happens for the first ~46px, then the ring follows your finger 1:1 (no lag), the bar slides with a soft resistance; let go early and it glides back. Full ring (about 60% of the bar width) shows a red X and closes the player.
+- New + button in the bottom bar: create a playlist. (Add music, web only, now uses the upload icon.)
+Files: assets/index.html, app/build.gradle.kts
