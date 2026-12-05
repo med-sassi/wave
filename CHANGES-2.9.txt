@@ -1,0 +1,5 @@
+Wave 2.9
+- Now playing page redesigned: blurred cover backdrop, bigger rounded cover, 2-line title, accent artist name, softer controls and volume pill, thinner seek bar.
+- Add songs: selected songs under each other join into one block.
+- Glass mode: removed the white line at the top of the full-screen Create playlist and Add songs pages.
+Files: assets/index.html, app/build.gradle.kts
