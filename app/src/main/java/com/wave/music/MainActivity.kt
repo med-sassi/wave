@@ -260,6 +260,13 @@ class MainActivity : AppCompatActivity() {
             PlaybackService.update(ctx, playing, title, artist, mediaId.toLong(), positionMs.toLong(), durationMs.toLong(), coverUrl)
         }
 
+        /** The mini player was swiped away: remove the notification and stop the service. */
+        @JavascriptInterface
+        fun clearNowPlaying() {
+            val ctx = appContext ?: return
+            PlaybackService.clear(ctx)
+        }
+
         /** Opens a web page (for example a YouTube search) in the phone's browser or app. */
         @JavascriptInterface
         fun openExternal(url: String) {

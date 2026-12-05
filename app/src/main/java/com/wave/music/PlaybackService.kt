@@ -57,6 +57,17 @@ class PlaybackService : Service() {
             return try { conn.inputStream.use { BitmapFactory.decodeStream(it) } } finally { conn.disconnect() }
         }
 
+        /** The player was closed in the app (swipe + red X): stop playback service and remove the notification. */
+        fun clear(ctx: Context) {
+            val app = ctx.applicationContext
+            handler.post {
+                stopTask?.let { handler.removeCallbacks(it) }
+                stopTask = null
+                title = ""; artist = ""; playing = false; posMs = 0L; durMs = 0L; art = null; artKey = ""
+                app.stopService(Intent(app, PlaybackService::class.java))
+            }
+        }
+
         fun update(ctx: Context, isPlaying: Boolean, newTitle: String, newArtist: String, id: Long, pos: Long, dur: Long, coverUrl: String) {
             val app = ctx.applicationContext
             var bmp: Bitmap? = null
