@@ -1,0 +1,5 @@
+Wave 2.5
+- Mini player swipe is now a heavy pull with a progress ring: swipe the bar right to left, the bar slides a little (with lag) and a ring fills up.
+  When the ring is a full circle the song closes. The ring fills at a limited speed, so a fast swipe cannot close it.
+  Let go early and the ring unwinds slowly while the bar comes back.
+Files: assets/index.html, app/build.gradle.kts
