@@ -1302,18 +1302,23 @@ textarea.text-in{height:auto;min-height:84px;padding:12px 14px;resize:none;line-
 @keyframes aIn{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){.a-card,.a-spot{animation:none}}
 
-/* mini player: swipe left and the bar fills with red from the right; the X sits inside the bar */
-.dock{--rw:0px;--xp:0}
+/* mini player: swipe left, a soft coral glow slides in from the right and a close button appears inside the bar */
+.dock{--rw:0px;--xp:0;transition:transform .3s cubic-bezier(.4,0,.6,1),opacity .26s,scale .3s}
 .dock .dock-red{position:absolute;z-index:5;top:0;bottom:0;right:0;width:var(--rw);display:flex;align-items:center;justify-content:flex-end;overflow:hidden;pointer-events:none;
-  background:linear-gradient(90deg,rgba(224,53,69,.35),#e03545 34px,#ef4a5a);transition:width .34s cubic-bezier(.2,1,.3,1)}
+  background:linear-gradient(90deg,rgba(255,92,120,0),rgba(255,92,120,.9) 20px,#f43f5e 44px,#e11d48);
+  transition:width .5s cubic-bezier(.34,1.45,.5,1)}
+.dock .dock-red::before{content:"";position:absolute;inset:0;background:radial-gradient(120% 90% at 100% 50%,rgba(255,255,255,.28),transparent 62%);pointer-events:none}
 .dock.dragging .dock-red,.dock.no-anim .dock-red{transition:none}
-.dock.closing .dock-red{transition:width .26s cubic-bezier(.5,0,.9,.5)}
-.dock .dock-x{flex:none;width:var(--rwx,104px);height:100%;display:grid;place-items:center;color:#fff;opacity:var(--xp);transform:scale(calc(.4 + .6 * var(--xp)));pointer-events:none;transition:transform .2s}
-.dock .dock-x svg{width:26px;height:26px;stroke-width:2.4}
-.dock.armed .dock-red{pointer-events:auto}
-.dock.armed .dock-x{pointer-events:auto}
-.dock.armed .dock-x:active{transform:scale(.85)}
-.dock.closing .dock-x{transform:scale(1.25)}
+.dock .dock-x{position:relative;flex:none;width:100px;height:100%;display:grid;place-items:center;color:#fff;opacity:var(--xp);pointer-events:none}
+.dock .dock-x::before{content:"";position:absolute;width:46px;height:46px;left:50%;top:50%;margin:-23px 0 0 -23px;border-radius:50%;
+  background:rgba(255,255,255,.2);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.55),0 6px 18px rgba(120,0,30,.35);backdrop-filter:blur(6px);
+  transform:scale(calc(.5 + .5 * var(--xp)))}
+.dock .dock-x svg{position:relative;width:22px;height:22px;stroke-width:2.6;transform:scale(calc(.4 + .6 * var(--xp))) rotate(calc((1 - var(--xp)) * -80deg))}
+.dock.armed .dock-red,.dock.armed .dock-x{pointer-events:auto}
+.dock.armed .dock-x svg{animation:xPop .55s cubic-bezier(.3,1.5,.5,1)}
+.dock.armed .dock-x:active::before{transform:scale(.88);background:rgba(255,255,255,.32)}
+@keyframes xPop{0%{transform:scale(.5) rotate(-90deg)}60%{transform:scale(1.25) rotate(8deg)}100%{transform:scale(1) rotate(0)}}
+.dock.closing{opacity:0;transform:translateY(16px) scale(.94)}
 @media(min-width:900px){.dock .dock-red{display:none}}
 /* ===== Wave 2.1b: songs + playlists in the library ===== */
 .sg-top{display:flex;flex-direction:column;gap:12px;margin-bottom:14px}
@@ -4010,9 +4015,14 @@ function closePlayer() {
   toast('Player closed');
 }
 let dockSwiped = 0;
+function dismissPlayer() {
+  const d = $('#dock'); if (d.classList.contains('closing')) return;
+  try { if (navigator.vibrate) navigator.vibrate(12); } catch (e) {}
+  d.classList.add('closing'); setTimeout(closePlayer, 260);
+}
 function resetDockSwipe(instant) {
   const d = $('#dock');
-  d.classList.remove('armed', 'dragging');
+  d.classList.remove('armed', 'dragging', 'closing');
   d.classList.toggle('no-anim', !!instant);
   d.style.setProperty('--rw', '0px'); d.style.setProperty('--xp', 0);
   if (instant) { void d.offsetWidth; d.classList.remove('no-anim'); }
@@ -4048,17 +4058,17 @@ function resetDockSwipe(instant) {
     if (dy > 130 || fast) closeNp();
   };
   np.addEventListener('touchend', end); np.addEventListener('touchcancel', end);
-  let ds = null, dxs = 0, dmode = null, w0 = 0, curW = 0, t0d = 0, dW = 0;
-  const ARM = 104;                               // width of the red area once it is parked with the X in it
+  let ds = null, dxs = 0, dmode = null, w0 = 0, curW = 0, dW = 0, crossed = false;
+  const ARM = 100;                               // width of the red area once the X is showing
   const paint = w => {                           // red grows from the right edge towards the left while you swipe
     curW = w;
     dock.style.setProperty('--rw', w + 'px');
-    dock.style.setProperty('--xp', Math.min(1, w / (ARM * .8)).toFixed(3));
+    dock.style.setProperty('--xp', Math.min(1, w / (ARM * .85)).toFixed(3));
   };
   dock.addEventListener('touchstart', e => {
     if (e.touches.length !== 1 || e.target.closest('input[type=range]')) { ds = null; dmode = null; return; }
-    ds = e.touches[0].clientY; dxs = e.touches[0].clientX; t0d = Date.now(); dW = dock.offsetWidth;
-    w0 = dock.classList.contains('armed') ? ARM : 0; dmode = 'pending';
+    ds = e.touches[0].clientY; dxs = e.touches[0].clientX; dW = dock.offsetWidth;
+    w0 = dock.classList.contains('armed') ? ARM : 0; crossed = w0 > 0; dmode = 'pending';
   }, { passive: true });
   dock.addEventListener('touchmove', e => {
     if (!dmode || dmode === 'skip' || !e.touches[0]) return;
@@ -4068,28 +4078,30 @@ function resetDockSwipe(instant) {
       if (Math.abs(x) > Math.abs(y) * 1.2) { dmode = 'drag'; dock.classList.add('dragging'); }
       else { dmode = 'skip'; return; }
     }
-    paint(Math.max(0, Math.min(dW, w0 - x)));
+    let w = w0 - x;
+    if (w > ARM) w = ARM + Math.min(46, (w - ARM) * .35);             // past the limit it gets heavier, like a rubber band
+    w = Math.max(0, w);
+    paint(w);
+    const now = w >= ARM * .78;                                       // little tick when it will stay open if you let go
+    if (now !== crossed) { crossed = now; try { if (navigator.vibrate) navigator.vibrate(8); } catch (er) {} }
     e.preventDefault();
   }, { passive: false });
   dock.addEventListener('touchend', e => {
     const t = e.changedTouches[0], mode = dmode; dmode = null;
     if (mode === 'drag') {
       dockSwiped = Date.now(); dock.classList.remove('dragging');
-      const v = (t.clientX - dxs) / Math.max(1, Date.now() - t0d);       // px per ms, negative = leftwards
-      if (curW > dW * .62 || (v < -.8 && curW > ARM * .6)) {            // swiped all the way: red fills the bar, then it closes
-        paint(dW); dock.classList.add('closing'); setTimeout(() => { dock.classList.remove('closing'); closePlayer(); }, 260);
-      } else if (curW >= ARM * .6 && !(w0 && t.clientX > dxs && curW < ARM * .9)) {   // far enough: park it, the X is now inside the bar
-        dock.classList.add('armed'); paint(ARM);
-      } else { dock.classList.remove('armed'); paint(0); }               // not far enough, or swiped back: cancel
+      const dx = t.clientX - dxs;
+      const open = w0 ? dx < 24 : curW >= ARM * .78;                  // open: swipe far enough. already open: only a swipe back to the right closes it
+      dock.classList.toggle('armed', open); paint(open ? ARM : 0);    // the bar itself never goes away, only the red part moves
       ds = null; return;
     }
-    if (mode === 'pending' && dock.classList.contains('armed') && !e.target.closest('.dock-x')) {   // tapped the bar while armed: cancel
+    if (mode === 'pending' && dock.classList.contains('armed') && !e.target.closest('.dock-x')) {   // tap on the bar while the X is showing: put it back
       dockSwiped = Date.now(); dock.classList.remove('armed'); paint(0); ds = null; return;
     }
     if (ds != null && t && ds - t.clientY > 36 && !dock.classList.contains('armed')) openNp();
     ds = null;
   });
-  dock.addEventListener('touchcancel', () => { if (dmode === 'drag') { dock.classList.remove('dragging'); dock.classList.contains('armed') ? paint(ARM) : paint(0); } ds = null; dmode = null; });
+  dock.addEventListener('touchcancel', () => { if (dmode === 'drag') { dock.classList.remove('dragging'); const o = dock.classList.contains('armed'); paint(o ? ARM : 0); } ds = null; dmode = null; });
   document.addEventListener('click', e => { if (dockSwiped && Date.now() - dockSwiped < 450 && dock.contains(e.target) && !e.target.closest('.dock-x')) { e.preventDefault(); e.stopPropagation(); } }, true);
   new MutationObserver(() => { if (dock.hidden) resetDockSwipe(true); }).observe(dock, { attributes: true, attributeFilter: ['hidden'] });
 })();
@@ -4590,7 +4602,7 @@ function ctl(k) {
     case 'open-np': openNp(); break;
     case 'np-add': if (curId) playlistPicker(curId, document.querySelector('.np-add')); break;
     case 'close-np': closeNp(); break;
-    case 'close-player': closePlayer(); break;
+    case 'close-player': dismissPlayer(); break;
   }
 }
 function act(a, el) {
