@@ -1302,20 +1302,39 @@ textarea.text-in{height:auto;min-height:84px;padding:12px 14px;resize:none;line-
 @keyframes aIn{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){.a-card,.a-spot{animation:none}}
 
-/* mini player: swipe left, a dark panel slides in (only a GPU transform moves) with a red close button */
-.dock .dock-red{position:absolute;z-index:5;top:0;bottom:0;left:0;width:100%;display:flex;align-items:center;justify-content:flex-start;pointer-events:none;
-  border-radius:999px 0 0 999px;background:linear-gradient(90deg,#2a0d14,#3a1119 70%,#4d1420);box-shadow:inset 1px 0 0 rgba(255,105,92,.5),-12px 0 26px rgba(0,0,0,.35);
+/* mini player: swipe left. The bar slides away, a red panel grows from the right and a close button springs in */
+.dock{--p:0;--dx:0px}
+.dock>.now{transform:translate3d(calc(var(--dx) * -.3),0,0);opacity:calc(1 - var(--p) * .45)}
+.dock>.dock-center,.dock>.dock-right{transform:translate3d(calc(var(--dx) * -1),0,0) scale(calc(1 - var(--p) * .06));opacity:calc(1 - var(--p) * .7)}
+.dock.settle>.now,.dock.settle>.dock-center,.dock.settle>.dock-right{transition:transform .5s cubic-bezier(.22,1,.36,1),opacity .35s ease}
+.dock .dock-red{position:absolute;z-index:5;top:0;bottom:0;left:0;width:100%;display:flex;align-items:center;justify-content:flex-start;pointer-events:none;overflow:hidden;
+  border-radius:999px 0 0 999px;background:linear-gradient(90deg,#2a0d14,#3d1119 60%,#52151f);
+  box-shadow:inset 1px 0 0 rgba(255,120,105,.55),-16px 0 30px rgba(0,0,0,.4);
   transform:translate3d(100%,0,0);will-change:transform;backface-visibility:hidden}
-.dock .dock-red.settling{transition:transform .42s cubic-bezier(.22,1,.36,1)}
-.dock .dock-x{position:relative;flex:none;width:100px;height:100%;display:grid;place-items:center;color:#fff;pointer-events:none;opacity:0;transform:scale(.55);will-change:transform,opacity}
-.dock .dock-red.settling .dock-x{transition:opacity .3s ease,transform .42s cubic-bezier(.22,1,.36,1)}
+.dock .dock-red::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#d62e2e,#ff4d3f);opacity:calc(var(--p) * .92);pointer-events:none}
+.dock .dock-red::after{content:"";position:absolute;top:0;bottom:0;left:0;width:60%;background:linear-gradient(90deg,rgba(255,255,255,.3),transparent);opacity:calc(var(--p) * .5);pointer-events:none}
+.dock.settle .dock-red::before,.dock.settle .dock-red::after{transition:opacity .35s ease}
+.dock .dock-red.settling{transition:transform .5s cubic-bezier(.22,1,.36,1)}
+.dock .dock-x{position:relative;z-index:1;flex:none;width:100px;height:100%;display:grid;place-items:center;color:#fff;pointer-events:none;opacity:0;transform:scale(.4);will-change:transform,opacity}
+.dock .dock-red.settling .dock-x{transition:opacity .25s ease,transform .55s cubic-bezier(.34,1.56,.64,1)}
 .dock .dock-x::before{content:"";position:absolute;width:50px;height:50px;left:50%;top:50%;margin:-25px 0 0 -25px;border-radius:50%;
-  background:linear-gradient(160deg,#ff6b60,#ff453a 55%,#e5352c);box-shadow:0 8px 20px rgba(255,69,58,.45),inset 0 1px 0 rgba(255,255,255,.4);transition:transform .15s}
-.dock .dock-x svg{position:relative;width:22px;height:22px;stroke-width:3}
+  background:linear-gradient(160deg,#ff7a6e,#ff453a 55%,#e5352c);box-shadow:0 8px 22px rgba(255,69,58,.5),inset 0 1px 0 rgba(255,255,255,.45);transition:transform .2s cubic-bezier(.3,1.5,.5,1),background .2s}
+.dock .dock-x::after{content:"";position:absolute;width:50px;height:50px;left:50%;top:50%;margin:-25px 0 0 -25px;border-radius:50%;border:2px solid rgba(255,255,255,.75);opacity:0;pointer-events:none}
+.dock .dock-x svg{position:relative;width:22px;height:22px;stroke-width:3;transform:rotate(calc((1 - var(--p)) * -140deg));transition:color .2s}
+.dock .dock-red.settling .dock-x svg{transition:transform .55s cubic-bezier(.34,1.56,.64,1),color .2s}
 .dock.armed .dock-red,.dock.armed .dock-x{pointer-events:auto}
-.dock.armed .dock-x:active::before{transform:scale(.88)}
-.dock.closing{opacity:0;transform:translateY(14px) scale(.96);transition:transform .26s ease,opacity .26s ease}
+.dock.armed .dock-x::after{animation:xRing 1.7s ease-out .5s infinite}
+@keyframes xRing{0%{transform:scale(1);opacity:.65}100%{transform:scale(1.95);opacity:0}}
+.dock.armed .dock-x:active::before{transform:scale(.86)}
+.dock .dock-x.tick::before{animation:xTick .34s cubic-bezier(.3,1.6,.5,1)}
+@keyframes xTick{0%{transform:scale(1)}45%{transform:scale(1.25)}100%{transform:scale(1)}}
+.dock.full .dock-x::before{background:#fff;transform:scale(1.2);box-shadow:0 10px 26px rgba(0,0,0,.35)}
+.dock.full .dock-x svg{color:#e5352c}
+.dock.pop .dock-x::before{animation:xPop .3s cubic-bezier(.4,0,1,1) forwards}
+@keyframes xPop{to{transform:scale(2);opacity:0}}
+.dock.closing{opacity:0;transform:translate3d(-10%,12px,0) scale(.94);transition:transform .32s cubic-bezier(.4,0,1,1),opacity .3s ease}
 @media(min-width:900px){.dock .dock-red{display:none}}
+@media(prefers-reduced-motion:reduce){.dock .dock-x::after{animation:none!important}}
 /* ===== Wave 2.1b: songs + playlists in the library ===== */
 .sg-top{display:flex;flex-direction:column;gap:12px;margin-bottom:14px}
 .sg-top .chips{padding-bottom:0;margin-bottom:0}
@@ -1462,6 +1481,70 @@ body.glass .pk-row{background:linear-gradient(135deg,rgba(255,255,255,.075),rgba
 .lib-songs.edit .grip{width:44px;height:100%;min-height:56px;border-radius:16px;background:rgba(255,255,255,.07);color:var(--text)}
 .lib-songs.edit .grip:active{background:color-mix(in srgb,var(--acc) 30%,transparent);color:var(--acc)}
 .lib-songs.edit .track.dragging,.lib-songs.edit .track.is-dragging{box-shadow:0 18px 40px rgba(0,0,0,.55),0 0 0 2px var(--acc);background:color-mix(in srgb,var(--acc) 16%,#1a1b22)}
+
+/* ---- v2.2: chip glow is no longer cut into a hard line ---- */
+.pill-chips{padding:14px var(--pad,18px) 46px!important;margin:-10px calc(var(--pad,18px) * -1) -8px!important;scroll-padding:0 var(--pad,18px)}
+.chips.tabs{padding:12px var(--pad,18px) 40px!important;margin:-10px calc(var(--pad,18px) * -1) -20px!important;scroll-padding:0 var(--pad,18px)}
+.chip.hc.on,body.glass .chip.hc.on{box-shadow:0 8px 22px color-mix(in srgb,var(--acc) 30%,transparent)}
+
+/* ---- v2.2: playlist edit mode ---- */
+.lib-songs.edit .track{scale:1;transition:scale .22s cubic-bezier(.2,.9,.3,1.3),box-shadow .25s,background .25s}
+.track.dragging{transition:scale .22s cubic-bezier(.2,.9,.3,1.3),box-shadow .25s ease!important;scale:1.035;box-shadow:0 24px 48px rgba(0,0,0,.62),0 0 0 2px var(--acc)!important;background:color-mix(in srgb,var(--acc) 14%,#1b1c24)!important}
+.track.dragging::before{display:none!important}
+.lib-songs.edit .track.dragging .num-btn{background:var(--acc);color:var(--on-acc);box-shadow:0 6px 16px color-mix(in srgb,var(--acc) 50%,transparent)}
+.lib-songs.edit .track.dragging .grip{background:color-mix(in srgb,var(--acc) 30%,transparent);color:var(--acc)}
+.num-btn.bump{animation:numBump .34s cubic-bezier(.3,1.6,.5,1)}
+@keyframes numBump{0%{transform:scale(1)}40%{transform:scale(1.28)}100%{transform:scale(1)}}
+.drop-slot{border:1.5px solid color-mix(in srgb,var(--acc) 60%,transparent)!important;background:color-mix(in srgb,var(--acc) 9%,transparent)!important;animation:slotIn .22s ease-out,slotPulse 1.5s ease-in-out .22s infinite;transition:transform .36s cubic-bezier(.2,.9,.25,1.1)}
+@keyframes slotPulse{50%{box-shadow:0 0 38px color-mix(in srgb,var(--acc) 50%,transparent),inset 0 0 26px color-mix(in srgb,var(--acc) 16%,transparent)}}
+.lib-songs.fresh .num-btn,.lib-songs.fresh .mv-stack,.lib-songs.fresh .grip{animation:ctlIn .5s cubic-bezier(.2,.9,.25,1.15) both;animation-delay:calc(var(--n,0) * 38ms + 40ms)}
+@keyframes ctlIn{from{opacity:0;transform:translateX(16px) scale(.72)}to{opacity:1;transform:none}}
+.edit-hint.fresh{animation:hintIn .5s cubic-bezier(.2,.9,.25,1) both}
+@keyframes hintIn{from{opacity:0;transform:translateY(-10px) scale(.98)}to{opacity:1;transform:none}}
+.track.moved{animation:moved 1.1s ease-out}
+@keyframes moved{0%{scale:1.03;box-shadow:inset 0 0 0 2px var(--acc),0 0 30px color-mix(in srgb,var(--acc) 65%,transparent)}35%{scale:1}100%{box-shadow:inset 0 0 0 0 transparent,0 0 0 transparent}}
+.mv{transition:transform .15s cubic-bezier(.3,1.5,.5,1),background .2s,color .2s}
+.mv-stack .mv:active{transform:scale(.86)}
+.grip{transition:background .2s,color .2s,transform .15s}
+.grip:active{transform:scale(.94)}
+.edit-btn svg{transition:transform .4s cubic-bezier(.3,1.6,.5,1)}
+.edit-btn.on svg{transform:rotate(360deg) scale(1.05)}
+@media(prefers-reduced-motion:reduce){.lib-songs.fresh .num-btn,.lib-songs.fresh .mv-stack,.lib-songs.fresh .grip,.drop-slot{animation:none}}
+
+/* ---- v2.2: home ---- */
+.hi{margin-bottom:4px}
+.hi-sub{margin:0 0 18px;color:var(--muted);font-size:13.5px;font-weight:600}
+.resume{position:relative;overflow:hidden;isolation:isolate;display:flex;align-items:center;gap:14px;padding:14px 14px 20px;margin:0 0 22px;border-radius:28px;background:hsl(var(--rh) 40% 17%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.1),0 18px 44px rgba(0,0,0,.32)}
+.rs-bg{position:absolute;inset:-30%;z-index:-2;opacity:.55;filter:blur(30px) saturate(1.7);pointer-events:none}
+.rs-bg .art{width:100%;height:100%;border-radius:0}
+.resume::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(90deg,rgba(8,8,12,.55),rgba(8,8,12,.15))}
+.rs-main{display:flex;align-items:center;gap:14px;flex:1;min-width:0;text-align:left}
+.rs-main .art{width:76px;border-radius:18px;box-shadow:0 12px 26px rgba(0,0,0,.45)}
+.rs-t{display:block;min-width:0}
+.rs-k{display:block;font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--acc)}
+.rs-k .k-now{display:none}
+body.playing .resume.cur .k-now{display:inline}
+body.playing .resume.cur .k-cont{display:none}
+.rs-t b{display:block;margin:4px 0 2px;font-size:17px;font-weight:780;letter-spacing:-.02em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rs-t small{display:block;color:rgba(255,255,255,.72);font-size:13px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rs-play{flex:none;width:54px;height:54px;border-radius:50%;display:grid;place-items:center;background:var(--acc);color:var(--on-acc);box-shadow:0 10px 24px color-mix(in srgb,var(--acc) 40%,transparent);transition:transform .15s cubic-bezier(.3,1.5,.5,1)}
+.rs-play:active{transform:scale(.9)}
+.rs-play svg{width:24px;height:24px}
+.rs-bar{position:absolute;left:14px;right:14px;bottom:9px;height:3px;border-radius:3px;background:rgba(255,255,255,.14);overflow:hidden}
+.rs-bar i{display:block;height:100%;width:100%;background:var(--acc);transform-origin:0 50%;transform:scaleX(var(--rp,0))}
+.qa{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:0 0 28px}
+.qa-t{display:flex;align-items:center;gap:10px;min-width:0;padding:8px;border-radius:18px;background:rgba(255,255,255,.07);box-shadow:inset 0 0 0 1px rgba(255,255,255,.07);text-align:left;transition:background .15s,transform .15s}
+.qa-t:active{transform:scale(.97);background:rgba(255,255,255,.12)}
+.qa-t .art{width:48px;height:48px;border-radius:13px;flex:none}
+.qa-t .av{width:48px;height:48px;border-radius:50%;flex:none}
+.qa-t b{flex:1;min-width:0;font-size:13.5px;font-weight:720;line-height:1.2;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.qa-t.new .art{display:grid;place-items:center;background:rgba(255,255,255,.1)}
+.bubbles{display:flex;gap:16px;overflow-x:auto;padding:4px var(--pad,18px) 12px;margin:0 calc(var(--pad,18px) * -1);scrollbar-width:none;scroll-snap-type:x proximity}
+.bubbles::-webkit-scrollbar{display:none}
+.bub{flex:0 0 76px;scroll-snap-align:start;text-align:center;display:block}
+.bub .av{width:76px;height:76px;border-radius:50%;box-shadow:0 10px 22px rgba(0,0,0,.4),0 0 0 2px rgba(255,255,255,.1);transition:transform .2s cubic-bezier(.3,1.5,.5,1)}
+.bub:active .av{transform:scale(.93)}
+.bub b{display:block;margin-top:9px;font-size:12.5px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -2108,9 +2191,9 @@ let accNow = DEFAULT_ACC, uiAcc = { h: 141, s: 73, l: 50 };
 /* appearance: Glass or Classic dark, and a fixed accent colour (or follow the song) */
 const THEME_KEY = 'wave.theme';
 const ACCENTS = { green: [141, 73, 50], cyan: [188, 70, 58], blue: [215, 90, 64], purple: [265, 80, 70], pink: [330, 80, 64], orange: [24, 92, 58], song: null };
-let theme = { mode: 'glass', accent: 'green', name: '', smart: true, keepBg: false, names: {} };
+let theme = { mode: 'dark', dm: 1, accent: 'green', name: '', smart: true, keepBg: false, names: {} };
 function loadTheme() {
-  try { const t = JSON.parse(localStorage.getItem(THEME_KEY) || '{}'); if (t.mode === 'glass' || t.mode === 'dark') theme.mode = t.mode; if (t.accent in ACCENTS) theme.accent = t.accent; if (typeof t.name === 'string') theme.name = t.name.slice(0, 24); if (t.smart === false) theme.smart = false; if (t.keepBg === true) theme.keepBg = true; if (t.names && typeof t.names === 'object') theme.names = t.names; } catch (e) {}
+  try { const t = JSON.parse(localStorage.getItem(THEME_KEY) || '{}'); if (t.mode === 'glass' || t.mode === 'dark') theme.mode = t.dm === 1 ? t.mode : 'dark'; /* classic dark is the default (switched once for older installs) */ if (t.accent in ACCENTS) theme.accent = t.accent; if (typeof t.name === 'string') theme.name = t.name.slice(0, 24); if (t.smart === false) theme.smart = false; if (t.keepBg === true) theme.keepBg = true; if (t.names && typeof t.names === 'object') theme.names = t.names; } catch (e) {}
   document.body.classList.toggle('glass', theme.mode === 'glass');
 }
 function syncKeepBg() { try { if (NATIVE && WaveNative.setKeepBackground) WaveNative.setKeepBackground(!!theme.keepBg); } catch (e) {} }
@@ -3959,6 +4042,7 @@ function paintSeek(p, pos, dur, force) {
     lastPct = pct;
     seekEls.forEach(r => { r.value = Math.round(pct * 10); r.style.setProperty('--p', pct + '%'); });
     $('#dockBar').style.transform = `scaleX(${(pct / 100).toFixed(4)})`;
+    const rsm = document.querySelector('.resume.cur'); if (rsm) rsm.style.setProperty('--rp', (pct / 100).toFixed(4));
   }
   const ct = time(pos), dt = time(dur);
   if (ct !== lastCurTxt) { lastCurTxt = ct; curEls.forEach(e => e.textContent = ct); }
@@ -4167,22 +4251,33 @@ function autoHideX() {
 }
 function dismissPlayer() {
   clearTimeout(dockArmT);
-  const d = $('#dock'); if (d.classList.contains('closing')) return;
-  try { if (navigator.vibrate) navigator.vibrate(12); } catch (e) {}
-  d.classList.add('closing'); setTimeout(closePlayer, 260);
+  const d = $('#dock'); if (d.classList.contains('closing') || d.classList.contains('pop')) return;
+  try { if (navigator.vibrate) navigator.vibrate(14); } catch (e) {}
+  d.classList.add('pop');                                   // the button bursts…
+  setTimeout(() => d.classList.add('closing'), 110);        // …and the bar floats away
+  setTimeout(closePlayer, 430);
 }
-const ARM_W = 100;                                   // width of the dark panel once the X is showing
+const ARM_W = 100;                                   // width of the red panel once the X is showing
 function setRed(w, anim) {                           // w = how many px of the panel are visible, from the right edge
-  const red = $('#dockRed'), xb = red.firstElementChild;
-  red.classList.toggle('settling', !!anim);
+  const d = $('#dock'), red = $('#dockRed'), xb = red.firstElementChild;
+  red.classList.toggle('settling', !!anim); d.classList.toggle('settle', !!anim);
   red.style.transform = `translate3d(calc(100% - ${w}px),0,0)`;
   const p = Math.min(1, w / (ARM_W * .8));
-  xb.style.opacity = p.toFixed(3); xb.style.transform = `scale(${(.55 + .45 * p).toFixed(3)})`;
+  d.style.setProperty('--p', p.toFixed(3)); d.style.setProperty('--dx', (w * .34).toFixed(1) + 'px');   // the bar slides and fades while you pull
+  xb.style.opacity = p.toFixed(3); xb.style.transform = `scale(${(.4 + .6 * p).toFixed(3)})`;
 }
 function resetDockSwipe(instant) {
   const d = $('#dock'); clearTimeout(dockArmT);
-  d.classList.remove('armed', 'dragging', 'closing');
+  d.classList.remove('armed', 'dragging', 'closing', 'pop', 'full');
   setRed(0, !instant);
+}
+function peekDock() {                                // once, ever: the bar nudges left so you can see it can be swiped
+  try { if (localStorage.getItem('wave.peek')) return; } catch (e) {}
+  const d = $('#dock');
+  if (!matchMedia('(max-width:899px)').matches || d.hidden || d.classList.contains('armed') || d.classList.contains('dragging')) return;
+  try { localStorage.setItem('wave.peek', '1'); } catch (e) {}
+  setRed(46, true);
+  setTimeout(() => { if (!d.classList.contains('armed') && !d.classList.contains('dragging')) setRed(0, true); }, 800);
 }
 /* swipe down on the player to tuck it into the bottom bar; swipe up on the bar to open it; swipe the bar left to close it */
 (function gestures() {
@@ -4215,13 +4310,13 @@ function resetDockSwipe(instant) {
     if (dy > 130 || fast) closeNp();
   };
   np.addEventListener('touchend', end); np.addEventListener('touchcancel', end);
-  let ds = null, dxs = 0, dmode = null, w0 = 0, curW = 0, dW = 0, crossed = false;
+  let ds = null, dxs = 0, dmode = null, w0 = 0, curW = 0, dW = 0, crossed = false, full = false;
   const ARM = ARM_W;
   dock.addEventListener('touchstart', e => {
     if (e.touches.length !== 1 || e.target.closest('input[type=range]')) { ds = null; dmode = null; return; }
     ds = e.touches[0].clientY; dxs = e.touches[0].clientX; dW = dock.offsetWidth;
     clearTimeout(dockArmT);
-    w0 = dock.classList.contains('armed') ? ARM : 0; crossed = w0 > 0; dmode = 'pending';
+    w0 = dock.classList.contains('armed') ? ARM : 0; crossed = w0 > 0; full = false; dock.classList.remove('full'); dmode = 'pending';
   }, { passive: true });
   dock.addEventListener('touchmove', e => {
     if (!dmode || dmode === 'skip' || !e.touches[0]) return;
@@ -4231,12 +4326,15 @@ function resetDockSwipe(instant) {
       if (Math.abs(x) > Math.abs(y) * 1.2) { dmode = 'drag'; dock.classList.add('dragging'); }
       else { dmode = 'skip'; return; }
     }
-    let w = w0 - x;
-    if (w > ARM) w = ARM + Math.min(46, (w - ARM) * .35);             // past the limit it gets heavier, like a rubber band
-    w = Math.max(0, w); curW = w;
-    setRed(w, false);                                                 // only a transform changes: smooth even on slow phones
+    let w = w0 - x; w = Math.max(0, Math.min(dW, w)); curW = w;
+    setRed(w, false);                                                 // only transforms change: smooth even on slow phones
     const now = w >= ARM * .78;                                       // little tick when it will stay open if you let go
-    if (now !== crossed) { crossed = now; try { if (navigator.vibrate) navigator.vibrate(8); } catch (er) {} }
+    if (now !== crossed) {
+      crossed = now; try { if (navigator.vibrate) navigator.vibrate(8); } catch (er) {}
+      const xb = $('#dockRed').firstElementChild; xb.classList.remove('tick'); void xb.offsetWidth; xb.classList.add('tick');
+    }
+    const fl = w >= Math.max(ARM * 2.2, dW * .5);                     // pulled across half the bar: letting go closes the player
+    if (fl !== full) { full = fl; dock.classList.toggle('full', fl); try { if (navigator.vibrate) navigator.vibrate(fl ? 16 : 6); } catch (er) {} }
     e.preventDefault();
   }, { passive: false });
   dock.addEventListener('touchend', e => {
@@ -4244,6 +4342,8 @@ function resetDockSwipe(instant) {
     if (mode === 'drag') {
       dockSwiped = Date.now(); dock.classList.remove('dragging');
       const dx = t.clientX - dxs;
+      if (curW >= Math.max(ARM * 2.2, dW * .5)) { setRed(dW, true); dismissPlayer(); ds = null; return; }   // long swipe: close straight away
+      dock.classList.remove('full');
       const open = w0 ? dx < 24 : curW >= ARM * .78;                  // open: swipe far enough. already open: only a swipe back to the right closes it
       dock.classList.toggle('armed', open); setRed(open ? ARM : 0, true);
       if (open) dockArmT = setTimeout(autoHideX, 3000);               // the button goes away by itself after 3 seconds
@@ -4256,9 +4356,9 @@ function resetDockSwipe(instant) {
     if (ds != null && t && ds - t.clientY > 36 && !dock.classList.contains('armed')) openNp();
     ds = null;
   });
-  dock.addEventListener('touchcancel', () => { if (dmode === 'drag') { dock.classList.remove('dragging'); setRed(dock.classList.contains('armed') ? ARM : 0, true); } ds = null; dmode = null; });
+  dock.addEventListener('touchcancel', () => { if (dmode === 'drag') { dock.classList.remove('dragging', 'full'); setRed(dock.classList.contains('armed') ? ARM : 0, true); } ds = null; dmode = null; });
   document.addEventListener('click', e => { if (dockSwiped && Date.now() - dockSwiped < 450 && dock.contains(e.target) && !e.target.closest('.dock-x')) { e.preventDefault(); e.stopPropagation(); } }, true);
-  new MutationObserver(() => { if (dock.hidden) resetDockSwipe(true); }).observe(dock, { attributes: true, attributeFilter: ['hidden'] });
+  new MutationObserver(() => { if (dock.hidden) resetDockSwipe(true); else setTimeout(peekDock, 1800); }).observe(dock, { attributes: true, attributeFilter: ['hidden'] });
 })();
 
 /* ---------- screens ---------- */
@@ -4310,8 +4410,28 @@ function homeHeader() {
     <div class="hello-brand"><svg class="logo sm" aria-hidden="true"><use href="#i-logo"/></svg><b>wave.</b></div>
     <div class="hello-btns"><button class="round-btn" data-nav="search" aria-label="Search">${ico('search')}</button><button class="round-btn" data-act="open-col" data-kind="liked" aria-label="Liked songs">${ico('heart')}</button></div></header>
     <h1 class="hi">${nm ? `<small>${greeting()}</small>Hi, ${esc(nm)}` : greeting()}</h1>
+    <p class="hi-sub">${plural(tracks.length, 'song')} · ${longTime(totalDur(tracks.map(t => t.id)))} · ${plural(artistList().filter(a => a.name !== 'Unknown artist').length, 'artist')}</p>
     <div class="chips pill-chips" role="tablist" aria-label="Home sections">${HOME_TABS.map(([k, l]) => { const ic = { all: 'home', new: 'plus', playlists: 'list', artists: 'music', liked: 'heart' }[k], n = { playlists: playlists.length, artists: artistList().filter(a => a.name !== 'Unknown artist').length, liked: listIds('liked').length }[k]; return `<button class="chip hc${homeTab === k ? ' on' : ''}" role="tab" aria-selected="${homeTab === k}" data-act="home-tab" data-v="${k}">${ico(ic, k === 'liked' && homeTab === k ? 'solid' : '')}<span>${l}</span>${n ? `<b>${n}</b>` : ''}</button>`; }).join('')}</div>`;
 }
+function continueCard() {                                          // pick up where you left off
+  const id = curId && T(curId) ? curId : listIds('recent')[0], t = id && T(id); if (!t) return '';
+  const cur = id === curId, hue = trackAcc(t).h, dur = cur ? curDur() : 0, pct = dur ? Math.min(1, curPos() / dur) : 0;
+  const btn = cur ? `<button class="rs-play" data-ctl="play" aria-label="Play or pause">${ico(playing ? 'pause' : 'play', 'fillicon')}</button>`
+                  : `<button class="rs-play" data-act="play-card" data-list="recent" data-id="${esc(id)}" aria-label="Play ${esc(t.name)}">${ico('play', 'fillicon')}</button>`;
+  return `<section class="resume${cur ? ' cur' : ''}" style="--rh:${hue};--rp:${pct.toFixed(4)}"><span class="rs-bg" aria-hidden="true">${art(t)}</span>
+    <button class="rs-main" ${cur ? 'data-ctl="open-np"' : `data-act="play-card" data-list="recent" data-id="${esc(id)}"`} aria-label="${esc(t.name)}">${art(t)}<span class="rs-t"><span class="rs-k"><span class="k-cont">Continue listening</span><span class="k-now">Now playing</span></span><b dir="auto">${esc(t.name)}</b><small dir="auto">${esc(t.artist)}</small></span></button>${btn}
+    <span class="rs-bar" aria-hidden="true"><i></i></span></section>`;
+}
+function quickAccess() {                                           // your favourite spots, one tap away
+  const t = [['liked', '', 'Liked songs', specialArt('liked')]];
+  if (listIds('recent').length) t.push(['recent', '', 'Recently played', specialArt('recent')]);
+  playlists.slice(0, 6).forEach(p => t.push(['playlist', p.id, p.name, plArt(p)]));
+  artistList().filter(a => a.name !== 'Unknown artist').slice(0, 3).forEach(a => t.push(['artist', a.name, a.name, avatarHTML(a.name, a.ids)]));
+  const tiles = t.slice(0, 6).map(([k, id, nm, a]) => `<button class="qa-t" data-act="open-col" data-kind="${k}" data-id="${esc(id)}">${a}<b dir="auto">${esc(nm)}</b></button>`);
+  if (!playlists.length && tiles.length < 6) tiles.push(`<button class="qa-t new" data-act="new-playlist"><span class="art">${ico('plus')}</span><b>New playlist</b></button>`);
+  return `<div class="qa">${tiles.join('')}</div>`;
+}
+const artistBubbles = list => `<div class="bubbles">${list.map(a => `<button class="bub" data-act="open-col" data-kind="artist" data-id="${esc(a.name)}">${avatarHTML(a.name, a.ids)}<b dir="auto">${esc(a.name)}</b></button>`).join('')}</div>`;
 function featureCards() {
   const defs = [
     { kind: 'mix', id: 'daily', key: 'mix:daily', title: MIXES.daily.name, text: MIXES.daily.sub, h: 265 },
@@ -4350,12 +4470,12 @@ function homeView() {
   if (homeTab === 'playlists') return h + playlistsView();
   if (homeTab === 'artists') return h + artistsView();
   if (homeTab === 'liked') return h + songsPage('Liked songs', listIds('liked'), 'liked', ['No liked songs yet', 'Tap the heart next to a song to keep it here.']);
+  h += continueCard() + quickAccess();
   h += section('Curated for you', featureCards());
   const rc = listIds('recent').slice(0, 14);
   if (rc.length) h += section('Recently played', `<div class="rail">${rc.map(id => trackCard(id, 'recent')).join('')}</div>`, `<button class="link-btn" data-act="open-col" data-kind="recent">See all</button>`);
-  h += section('Top playlists', playlistRows(), `<button class="link-btn" data-act="tab" data-v="playlists" data-go="library">See all</button>`);
   const arts = artistList().filter(a => a.name !== 'Unknown artist').slice(0, 14);
-  if (arts.length) h += section('Your artists', `<div class="rail">${artistCards(arts)}</div>`, `<button class="link-btn" data-act="tab" data-v="artists" data-go="library">See all</button>`);
+  if (arts.length) h += section('Your artists', artistBubbles(arts), `<button class="link-btn" data-act="tab" data-v="artists" data-go="library">See all</button>`);
   const all = listIds('all');
   h += section('Your songs', rows(all, 'all', 8), all.length > 8 ? `<button class="link-btn" data-act="see-all">See all ${all.length}</button>` : '');
   return h;
@@ -4427,8 +4547,8 @@ function collectionView(kind, id) {
     : (kind === 'mix' || kind === 'liked') && ids.length ? `<button class="round-btn sm" data-act="save-list" data-list="${esc(key)}" data-name="${esc(name)}" aria-label="Save as playlist" title="Save as playlist">${ico('playlist-add')}</button>` : '');
   h += `<div class="col-meta"><p class="kind">${label}</p><h1 dir="auto">${esc(name)}</h1><div class="pills"><span>${plural(ids.length, 'song')}</span>${total ? `<span>${longTime(total)}</span>` : ''}</div>${icons ? `<div class="col-icons">${icons}</div>` : ''}</div></header>`;
   h += `<div class="col-bar"><button class="btn-wide play" data-act="play-list" data-list="${esc(key)}">${ico('play', 'fillicon')}Play</button><button class="btn-wide ghost" data-act="shuffle-list" data-list="${esc(key)}">${ico('shuffle')}Shuffle</button></div>`;
-  if (canEdit && plEdit && ids.length) h += `<p class="edit-hint">${ico('grip')}<span>Hold the handle and drag a song to move it. Or tap a number to send it to any spot. Press Done when you’re finished.</span></p>`;
-  if (ids.length) { const ed = canEdit && plEdit; h += `<div class="lib-songs numbered${ed ? ' edit' : ''}">${rows(ids, key, 0, true, ed)}</div>`; }
+  if (canEdit && plEdit && ids.length) h += `<p class="edit-hint${editFresh ? ' fresh' : ''}">${ico('grip')}<span>Hold the handle and drag a song to move it. Or tap a number to send it to any spot. Press Done when you’re finished.</span></p>`;
+  if (ids.length) { const ed = canEdit && plEdit; h += `<div class="lib-songs numbered${ed ? ' edit' : ''}${ed && editFresh ? ' fresh' : ''}">${rows(ids, key, 0, true, ed)}</div>`; }
   if (canEdit && ids.length && !plEdit) h += `<button class="add-row" data-act="add-songs" data-id="${p.id}">${ico('plus')}Add more songs</button>`;
   else if (!ids.length) h += `<div class="empty"><h3>${empty[0]}</h3><p>${empty[1]}</p>${canEdit ? `<button class="btn primary" data-act="add-songs" data-id="${p.id}">${ico('plus')}Add songs</button>` : ''}</div>`;
   return h;
@@ -4526,7 +4646,7 @@ window.addEventListener('resize', () => { colCache = null; placeTabPill(); });
 function render() { renderSidebar(); renderView(); setNavState(); }
 function updateSearchUI() { $('#searchbar').classList.toggle('has-text', !!$('#search').value); }
 const navStack = [];
-let plEdit = false;
+let plEdit = false, editFresh = false;
 function go(name, id = null, opts = {}) {
   plEdit = false;
   if (query && name !== 'search') { query = ''; $('#search').value = ''; updateSearchUI(); }
@@ -4782,7 +4902,7 @@ function act(a, el) {
     case 'settings': renderSettings(); $('#settingsDlg').showModal(); break;
     case 'set-theme': theme.mode = el.dataset.v; applyTheme(); renderSettings(); break;
     case 'set-accent': theme.accent = el.dataset.v; applyTheme(); renderSettings(); break;
-    case 'edit-order': plEdit = !plEdit; renderView(); break;
+    case 'edit-order': plEdit = !plEdit; editFresh = plEdit; renderView(); editFresh = false; break;
     case 'mv-up': case 'mv-down': if (row) { const id = row.dataset.id, dir = a === 'mv-up' ? -1 : 1; reorderPlaylist(arr => { const i = arr.indexOf(id), j = i + dir; if (i >= 0 && j >= 0 && j < arr.length) [arr[i], arr[j]] = [arr[j], arr[i]]; }, id); } break;
     case 'mv-to': if (row) {
       const id = row.dataset.id, p = playlists.find(x => x.id === view.id); if (!p) break;
@@ -5046,9 +5166,18 @@ function dragStart(row, e, grip) {
   wrap.appendChild(slot); drag.slot = slot; drag.wTop = wTop;
   row.setAttribute('data-pos', String(from + 1));
   row.classList.add('dragging'); wrap.classList.add('is-dragging'); document.body.classList.add('no-select');
-  rows.forEach(r => { if (r !== row) r.style.transition = 'transform .28s cubic-bezier(.2,.8,.2,1)'; });
+  rows.forEach(r => { if (r !== row) r.style.transition = 'transform .36s cubic-bezier(.2,.9,.25,1.08)'; });
   if (navigator.vibrate) navigator.vibrate(12);
   dragTick();
+}
+function dragNumbers(d) {            // while you drag, the numbers of the songs you pass change right away
+  const plain = d.wrap.classList.contains('plain');
+  d.rows.forEach((r, k) => {
+    const idx = k === d.from ? d.to : (d.from < d.to && k > d.from && k <= d.to) ? k - 1 : (d.from > d.to && k < d.from && k >= d.to) ? k + 1 : k;
+    const txt = plain ? String(idx + 1).padStart(2, '0') : String(idx + 1);
+    const nb = r.querySelector('.num-btn'), nm = r.querySelector('.num');
+    if (nb && nb.textContent !== txt) { nb.textContent = txt; if (nm) nm.textContent = txt; nb.classList.remove('bump'); void nb.offsetWidth; nb.classList.add('bump'); }
+  });
 }
 function dragUpdate(autoScroll) {
   const d = drag; if (!d) return;
@@ -5060,11 +5189,11 @@ function dragUpdate(autoScroll) {
     else if (d.y > zoneBottom) window.scrollBy(0, Math.min(16, (d.y - zoneBottom) / 5));
   }
   const dy = (d.y - d.startY) + (window.scrollY - d.startScroll);
-  d.row.style.transform = `translate3d(0,${dy}px,0) scale(1.025)`;
+  d.row.style.translate = `0 ${dy}px`;                 // the lift (scale) is done in CSS, so the row follows the finger exactly
   const center = d.tops[d.from] + d.h / 2 + dy;
   let to = d.from, best = Infinity;
   d.tops.forEach((t, k) => { const dist = Math.abs(center - (t + d.rows[k].offsetHeight / 2)); if (dist < best) { best = dist; to = k; } });
-  if (to !== d.to) { d.to = to; d.row.setAttribute('data-pos', String(to + 1)); if (d.slot) d.slot.style.transform = `translateY(${d.tops[to] - d.tops[d.from]}px)`; if (navigator.vibrate) navigator.vibrate(8); }
+  if (to !== d.to) { d.to = to; dragNumbers(d); d.row.setAttribute('data-pos', String(to + 1)); if (d.slot) d.slot.style.transform = `translateY(${d.tops[to] - d.tops[d.from]}px)`; if (navigator.vibrate) navigator.vibrate(8); }
   d.rows.forEach((r, k) => {
     if (r === d.row) return;
     const shift = (d.from < d.to && k > d.from && k <= d.to) ? -d.step : (d.from > d.to && k < d.from && k >= d.to) ? d.step : 0;
@@ -5083,7 +5212,7 @@ function dragEnd() {
   cancelAnimationFrame(d.raf); document.body.classList.remove('no-select'); d.wrap.classList.remove('is-dragging');
   if (d.slot) d.slot.remove();
   if (d.to === d.from) {
-    d.rows.forEach(r => { r.style.transition = 'transform .3s cubic-bezier(.2,.8,.2,1)'; r.style.transform = ''; });
+    d.rows.forEach(r => { r.style.transition = 'transform .34s cubic-bezier(.2,.9,.25,1.08),translate .34s cubic-bezier(.2,.9,.25,1.08)'; r.style.transform = ''; r.style.translate = ''; });
     d.row.classList.remove('dragging');
     setTimeout(() => d.rows.forEach(r => { r.style.transition = ''; }), 350);
     return;

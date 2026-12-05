@@ -1,0 +1,9 @@
+Wave 2.2
+- Swipe the mini player left: the bar slides away while a red panel grows, the X spins in and pulses; swipe across half the bar to close it directly.
+  A small hint nudges the bar once the first time you see it.
+- Playlist edit mode: controls animate in, the lifted song follows your finger, numbers change live while you drag, smoother slot and drop animation.
+- Fixed the hard line under the selected chip on the home screen (the glow was cut off).
+- Home: "Continue listening" card, quick access tiles, song/hour/artist stats, round artist bubbles.
+- Classic dark is now the default theme (older installs are switched once; you can change it in Settings).
+- Removed the leftover download code and the stray ".github " folder.
+Files: assets/index.html, app/build.gradle.kts, app/proguard-rules.pro (removed DownloadFeatureFlag.kt)
