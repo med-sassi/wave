@@ -4944,7 +4944,7 @@ function askPlaylist({ title, ok, name = '', cover = null, startWith = false, no
     const d = $('#nameDlg'), input = $('#nameInput'); let result = null, start = 'pick';
     const sw = $('#startWith'); sw.hidden = !startWith;
     const ideas = $('#nameIdeas'); ideas.hidden = !startWith;
-    ideas.onclick = e => { const b = e.target.closest('button'); if (!b) return; input.value = b.textContent; count(); input.focus(); };
+    ideas.onclick = e => { const b = e.target.closest('button'); if (!b) return; input.value = b.textContent; count(); input.blur(); };
     $('.cover-wrap').hidden = !!noCover;
     $('#nameForm').classList.toggle('nm-new', !!startWith);
     $$('#startWith .chip').forEach(c => { const on = c.dataset.start === 'pick'; c.classList.toggle('on', on); c.setAttribute('aria-checked', on); c.onclick = () => { start = c.dataset.start; $$('#startWith .chip').forEach(x => { x.classList.toggle('on', x === c); x.setAttribute('aria-checked', x === c); }); }; });
