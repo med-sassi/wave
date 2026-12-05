@@ -1305,18 +1305,26 @@ textarea.text-in{height:auto;min-height:84px;padding:12px 14px;resize:none;line-
 /* mini player: swipe left, a soft coral glow slides in from the right and a close button appears inside the bar */
 .dock{--rw:0px;--xp:0;transition:transform .3s cubic-bezier(.4,0,.6,1),opacity .26s,scale .3s}
 .dock .dock-red{position:absolute;z-index:5;top:0;bottom:0;right:0;width:var(--rw);display:flex;align-items:center;justify-content:flex-end;overflow:hidden;pointer-events:none;
-  background:linear-gradient(90deg,rgba(255,92,120,0),rgba(255,92,120,.9) 20px,#f43f5e 44px,#e11d48);
-  transition:width .5s cubic-bezier(.34,1.45,.5,1)}
-.dock .dock-red::before{content:"";position:absolute;inset:0;background:radial-gradient(120% 90% at 100% 50%,rgba(255,255,255,.28),transparent 62%);pointer-events:none}
+  background:linear-gradient(90deg,rgba(255,59,92,0),rgba(214,31,69,.94) 28px,#c2123f 62%,#9b0d33);
+  transition:width .55s cubic-bezier(.34,1.5,.5,1)}
+.dock .dock-red::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(255,255,255,.26),rgba(255,255,255,0) 48%,rgba(0,0,0,.14));pointer-events:none}
+.dock .dock-red::after{content:"";position:absolute;top:0;bottom:0;width:60px;left:-70px;background:linear-gradient(100deg,transparent,rgba(255,255,255,.34),transparent);transform:skewX(-18deg);opacity:0}
+.dock.armed .dock-red::after{animation:redSheen 1s .12s cubic-bezier(.3,.6,.3,1) both}
+@keyframes redSheen{0%{left:-70px;opacity:0}20%{opacity:1}100%{left:calc(100% + 30px);opacity:0}}
+.dock .now,.dock .dock-center{transform:translateX(calc(var(--rw) * -.16));opacity:calc(1 - var(--xp) * .4);transition:transform .55s cubic-bezier(.34,1.5,.5,1),opacity .35s}
+.dock.dragging .now,.dock.dragging .dock-center,.dock.no-anim .now,.dock.no-anim .dock-center{transition:none}
 .dock.dragging .dock-red,.dock.no-anim .dock-red{transition:none}
 .dock .dock-x{position:relative;flex:none;width:100px;height:100%;display:grid;place-items:center;color:#fff;opacity:var(--xp);pointer-events:none}
-.dock .dock-x::before{content:"";position:absolute;width:46px;height:46px;left:50%;top:50%;margin:-23px 0 0 -23px;border-radius:50%;
-  background:rgba(255,255,255,.2);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.55),0 6px 18px rgba(120,0,30,.35);backdrop-filter:blur(6px);
-  transform:scale(calc(.5 + .5 * var(--xp)))}
-.dock .dock-x svg{position:relative;width:22px;height:22px;stroke-width:2.6;transform:scale(calc(.4 + .6 * var(--xp))) rotate(calc((1 - var(--xp)) * -80deg))}
+.dock .dock-x::before{content:"";position:absolute;width:48px;height:48px;left:50%;top:50%;margin:-24px 0 0 -24px;border-radius:50%;
+  background:linear-gradient(160deg,rgba(255,255,255,.34),rgba(255,255,255,.12));box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.6),0 8px 22px rgba(80,0,20,.45);backdrop-filter:blur(8px);
+  transform:scale(calc(.4 + .6 * var(--xp)))}
+.dock .dock-x::after{content:"";position:absolute;width:48px;height:48px;left:50%;top:50%;margin:-24px 0 0 -24px;border-radius:50%;border:2px solid rgba(255,255,255,.7);opacity:0}
+.dock.armed .dock-x::after{animation:xRing 1.5s .5s ease-out infinite}
+@keyframes xRing{0%{transform:scale(.9);opacity:.7}100%{transform:scale(1.9);opacity:0}}
+.dock .dock-x svg{position:relative;width:22px;height:22px;stroke-width:2.6;filter:drop-shadow(0 1px 3px rgba(80,0,20,.5));transform:scale(calc(.4 + .6 * var(--xp))) rotate(calc((1 - var(--xp)) * -80deg))}
 .dock.armed .dock-red,.dock.armed .dock-x{pointer-events:auto}
-.dock.armed .dock-x svg{animation:xPop .55s cubic-bezier(.3,1.5,.5,1)}
-.dock.armed .dock-x:active::before{transform:scale(.88);background:rgba(255,255,255,.32)}
+.dock.armed .dock-x svg{animation:xPop .6s cubic-bezier(.3,1.6,.5,1)}
+.dock.armed .dock-x:active::before{transform:scale(.86);background:rgba(255,255,255,.4)}
 @keyframes xPop{0%{transform:scale(.5) rotate(-90deg)}60%{transform:scale(1.25) rotate(8deg)}100%{transform:scale(1) rotate(0)}}
 .dock.closing{opacity:0;transform:translateY(16px) scale(.94)}
 @media(min-width:900px){.dock .dock-red{display:none}}
@@ -1373,6 +1381,58 @@ textarea.text-in{height:auto;min-height:84px;padding:12px 14px;resize:none;line-
 .pl-empty .bars i{width:7px;border-radius:4px;background:var(--acc);animation:wv 1.6s ease-in-out infinite}
 .pl-empty .bars i:nth-child(1){height:40%}.pl-empty .bars i:nth-child(2){height:80%;animation-delay:.15s}.pl-empty .bars i:nth-child(3){height:100%;animation-delay:.3s}.pl-empty .bars i:nth-child(4){height:65%;animation-delay:.45s}.pl-empty .bars i:nth-child(5){height:35%;animation-delay:.6s}
 @media(prefers-reduced-motion:reduce){.pl-card{animation:none}}
+/* ===== Wave 2.1c: artist picture sheet + add-songs sheet ===== */
+#apDlg{height:min(88dvh,720px)}
+body.glass #apDlg{background:var(--lg-fill-strong),rgba(14,16,24,.84)}
+.dlg.ap{height:100%;padding:12px 18px 0;overflow:hidden}
+.ap-hero{display:flex;align-items:center;gap:16px;margin:6px 0 14px;flex:none}
+.ap-hero .av{width:78px;box-shadow:0 12px 30px rgba(0,0,0,.45),0 0 0 3px rgba(255,255,255,.12)}
+.ap-seg{flex:1;display:grid;grid-template-columns:1fr 1fr;padding:4px;border-radius:16px;background:rgba(255,255,255,.07);border:1px solid var(--edge)}
+.ap-seg button{height:40px;border-radius:12px;font-weight:750;font-size:13.5px;color:var(--muted);transition:background .2s,color .2s}
+.ap-seg button.on{background:var(--acc);color:var(--on-acc);box-shadow:0 6px 16px color-mix(in srgb,var(--acc) 35%,transparent)}
+.ap-scroll{flex:1;min-height:0;overflow-y:auto;margin:0 -18px;padding:0 18px calc(18px + env(safe-area-inset-bottom,0px));overscroll-behavior:contain}
+.ap-note{color:var(--muted);font-size:13.5px;margin:0 0 12px}
+.ap-acts{display:flex;gap:8px;margin-bottom:14px}
+.ap-acts:empty{display:none}
+.ap-acts .btn{height:46px;border-radius:15px;flex:1}
+.ap-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.ap-opt{position:relative;aspect-ratio:1;border-radius:20px;overflow:hidden;background:var(--raised);box-shadow:0 8px 18px rgba(0,0,0,.35);transition:transform .2s cubic-bezier(.3,1.5,.5,1),box-shadow .2s}
+.ap-opt img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.ap-opt:active{transform:scale(.93)}
+.ap-ck{position:absolute;right:7px;top:7px;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:var(--acc);color:var(--on-acc);transform:scale(0);transition:transform .3s cubic-bezier(.3,1.6,.5,1)}
+.ap-ck svg{width:15px;height:15px;stroke-width:3}
+.ap-opt.on{box-shadow:0 0 0 3px var(--bg),0 0 0 6px var(--acc)}
+.ap-opt.on .ap-ck{transform:scale(1)}
+
+.pick-head{align-items:center;gap:13px}
+.pick-head .icon-btn{align-self:flex-start}
+.pick-cover{flex:none;width:58px;height:58px;border-radius:18px;overflow:hidden;box-shadow:0 10px 24px rgba(0,0,0,.45),inset 0 0 0 1px rgba(255,255,255,.14);margin-bottom:6px}
+.pick-cover .art{width:100%;height:100%;border-radius:0;aspect-ratio:auto}
+.pick-head h3{font-size:21px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pick-head p{margin:2px 0 10px}
+.pk-search{border-radius:18px!important;background:rgba(255,255,255,.08)!important;border:1px solid var(--edge)!important}
+.pk-avs{gap:6px!important;padding:8px 18px 10px!important}
+.pk-av{flex:none;width:70px;display:flex;flex-direction:column;align-items:center;gap:7px}
+.pk-av .av{width:56px;transition:transform .25s cubic-bezier(.3,1.5,.5,1),box-shadow .2s}
+.pk-av .av.all{background:linear-gradient(145deg,#454554,#26262f)}
+.pk-av:active .av{transform:scale(.9)}
+.pk-av.on .av{box-shadow:0 0 0 3px var(--bg),0 0 0 5.5px var(--acc),0 8px 20px color-mix(in srgb,var(--acc) 40%,transparent)}
+.pk-avn{font-size:11.5px;font-weight:700;color:var(--muted);max-width:68px;text-align:center}
+.pk-av.on .pk-avn{color:var(--text)}
+.pick-bar{border-radius:0}
+.pick-bar .btn.primary{border-radius:999px;padding:0 16px}
+.pk-row{position:relative;gap:13px;padding:9px 10px 9px 9px;margin-bottom:9px;border-radius:24px;background:linear-gradient(135deg,rgba(255,255,255,.075),rgba(255,255,255,.03));border:1px solid rgba(255,255,255,.07);box-shadow:none;overflow:hidden}
+body.glass .pk-row{background:linear-gradient(135deg,rgba(255,255,255,.075),rgba(255,255,255,.03));box-shadow:none}
+.pk-row.is-added{opacity:1;background:linear-gradient(135deg,color-mix(in srgb,var(--acc) 24%,rgba(255,255,255,.05)),rgba(255,255,255,.03));border-color:color-mix(in srgb,var(--acc) 55%,transparent)}
+.pk-row.is-added .pk-title{color:var(--acc)}
+.pv{width:56px;height:56px;border-radius:18px}
+.pk-title{font-size:15.5px;font-weight:750}
+.add-btn{width:44px;height:44px;box-shadow:0 8px 20px color-mix(in srgb,var(--acc) 35%,transparent)}
+.add-btn.on{background:var(--acc);color:var(--on-acc);box-shadow:0 8px 20px color-mix(in srgb,var(--acc) 35%,transparent)}
+.add-btn.on svg{stroke-width:3}
+.pick-foot{background:linear-gradient(180deg,transparent,rgba(0,0,0,.25));border-top:0;padding-top:10px;gap:10px}
+.pick-foot #pickDone{border-radius:20px;height:54px;font-size:16px;box-shadow:0 12px 30px color-mix(in srgb,var(--acc) 38%,transparent)}
+.pick-foot #pickImport{border-radius:20px;height:54px;padding:0 16px;font-size:14px}
 </style>
 </head>
 <body>
@@ -1577,15 +1637,19 @@ textarea.text-in{height:auto;min-height:84px;padding:12px 14px;resize:none;line-
 <dialog id="pickDlg" class="wide">
   <div class="dlg pick">
     <span class="sheet-grip" aria-hidden="true"></span>
-    <div class="pick-head"><div style="min-width:0"><h3 id="pickTitle">Add songs</h3><p id="pickSub"></p></div><button class="icon-btn" id="pickClose" type="button" aria-label="Close"><svg class="i"><use href="#i-close"/></svg></button></div>
+    <div class="pick-head"><span class="pick-cover" id="pickCover"></span><div style="min-width:0;flex:1"><h3 id="pickTitle">Add songs</h3><p id="pickSub"></p></div><button class="icon-btn" id="pickClose" type="button" aria-label="Close"><svg class="i"><use href="#i-close"/></svg></button></div>
     <label class="searchbar pk-search"><svg class="i"><use href="#i-search"/></svg><input id="pickSearch" type="search" placeholder="Search songs or artists" aria-label="Search your songs" autocomplete="off"></label>
     <div class="pick-scroll" id="pickScroll">
-      <div class="pick-filters"><div class="chips" id="pickLen"></div><div class="chips" id="pickArtists"></div></div>
+      <div class="pick-filters"><div class="chips" id="pickLen"></div><div class="chips pk-avs" id="pickArtists"></div></div>
       <div class="pick-bar"><span id="pickCount"></span><button class="btn primary small" id="pickAll" type="button"></button></div>
       <div class="pick-list" id="pickList"></div>
     </div>
     <div class="pick-foot"><button class="btn" id="pickImport" type="button"><svg class="i"><use href="#i-upload"/></svg>Add from device</button><button class="btn primary" id="pickDone" type="button">Done</button></div>
   </div>
+</dialog>
+
+<dialog id="apDlg" class="wide">
+  <div class="dlg ap" id="apRoot"></div>
 </dialog>
 
 <dialog id="artistsDlg" class="wide">
@@ -3504,6 +3568,7 @@ window.waveArtFail = async img => {
   const t = T(img.dataset.tid);
   if (!t || img.dataset.fallback) { img.remove(); return; }
   img.dataset.fallback = '1';
+  const dflt = defaultCoverFor(t); if (dflt) { img.src = dflt; return; }
   const sib = await findSiblingArt(t);
   if (sib) img.src = '/art/' + sib; else img.remove();
 };
@@ -3557,12 +3622,63 @@ function avatarHTML(name, ids, extra = '') {
   return `<span class="av${unk ? ' unk' : ''} ${extra}" style="--ah:${hash(name) % 360}">${unk ? ico('music') : `<b class="av-ini" aria-hidden="true">${esc(initials(name))}</b>`}${img}</span>`;
 }
 function pickArtistPic(name) { coverMode = 'ar:' + name; $('#coverInput').click(); }
-function artistPicMenu(name, anchor) {
-  if (!hasArtistPic(name)) { pickArtistPic(name); return; }
-  openMenu(anchor, [
-    { label: 'Choose a new picture', icon: 'camera', run: () => pickArtistPic(name) },
-    { label: 'Remove my picture', icon: 'trash', danger: true, run: () => { delete artistPics[nameKey(name)]; saveAP(); render(); toast('Picture removed'); } }
-  ], name);
+function artistPicMenu(name) { openArtistPhoto(name); }
+
+/* ---------- artist picture sheet: your own photo, or a cover taken from the artist's songs ---------- */
+const AD_KEY = 'wave.artistDefault';
+let artistDef = {};
+try { const o = JSON.parse(localStorage.getItem(AD_KEY) || '{}'); if (o && typeof o === 'object') artistDef = o; } catch (e) {}
+const saveAD = () => { try { localStorage.setItem(AD_KEY, JSON.stringify(artistDef)); return true; } catch (e) { toast('Not enough storage for that picture.'); return false; } };
+const defaultCoverFor = t => { for (const a of (t.artists || [t.artist])) { const d = artistDef[nameKey(a)]; if (d) return d; } return null; };
+const ap = { name: '', tab: 'photo' };
+function artistCovers(name) {
+  const seen = new Set(), albums = new Set(), out = [];
+  for (const id of listIds('artist:' + name)) {
+    const t = T(id); if (!t) continue;
+    let src = null;
+    if (t.native) { if (artBad.has(t.mid)) continue; src = '/art/' + (artAlias.get(t.id) || t.mid); }
+    else if (covers.get(t.id)) src = covers.get(t.id);
+    else if (t.remote && t.cover) src = API(t.cover);
+    if (!src || seen.has(src)) continue;
+    const ak = t.album ? norm(t.album) : ''; if (ak && albums.has(ak)) continue;
+    seen.add(src); if (ak) albums.add(ak); out.push({ src, title: t.name });
+    if (out.length >= 45) break;
+  }
+  return out;
+}
+async function srcToDataUrl(src, size) {
+  const blob = await (await fetch(src)).blob();
+  return (await imageToCover(new File([blob], 'c.jpg', { type: blob.type || 'image/jpeg' }), size)).url;
+}
+function openArtistPhoto(name) { ap.name = name; ap.tab = 'photo'; renderAP(); $('#apDlg').showModal(); }
+function renderAP() {
+  const name = ap.name, key = nameKey(name), ids = listIds('artist:' + name), own = artistPics[key], def = artistDef[key];
+  const opts = artistCovers(name);
+  const tile = (act, src, on, label) => `<button class="ap-opt${on ? ' on' : ''}" data-act="${act}" data-src="${esc(src)}" aria-label="${esc(label)}" aria-pressed="${on}"><img src="${esc(src)}" alt="" loading="lazy" decoding="async" onerror="this.parentNode.remove()"><span class="ap-ck">${ico('check')}</span></button>`;
+  let body;
+  if (ap.tab === 'photo') {
+    body = `<p class="ap-note">Pick a cover from ${esc(name)}’s songs, or choose a photo from your gallery.</p>
+      <div class="ap-acts"><button class="btn primary" data-act="ap-upload">${ico('camera')}From gallery</button>${own ? `<button class="btn" data-act="ap-remove">${ico('trash')}Remove</button>` : ''}</div>
+      ${opts.length ? `<div class="ap-grid">${opts.map(o => tile('ap-photo', o.src, false, o.title)).join('')}</div>` : `<div class="empty"><h3>No song covers</h3><p>These songs have no pictures. Choose one from your gallery.</p></div>`}`;
+  } else {
+    body = `<p class="ap-note">Songs by ${esc(name)} that have no picture will use the cover you choose here.</p>
+      <div class="ap-acts">${def ? `<button class="btn" data-act="ap-def-clear">${ico('close')}No default cover</button>` : ''}</div>
+      <div class="ap-grid">${own ? tile('ap-def', own, def === own, 'Artist photo') : ''}${opts.map(o => tile('ap-def', o.src, def === o.src, o.title)).join('')}</div>${!own && !opts.length ? `<div class="empty"><h3>No song covers</h3><p>Set an artist photo first, then use it as the default.</p></div>` : ''}`;
+  }
+  $('#apRoot').innerHTML = `<span class="sheet-grip" aria-hidden="true"></span>
+    <div class="am-head"><h3 class="trunc" dir="auto">${esc(name)}</h3><button class="icon-btn" data-act="ap-close" aria-label="Close">${ico('close')}</button></div>
+    <div class="ap-hero">${avatarHTML(name, ids)}<div class="ap-seg" role="tablist"><button class="${ap.tab === 'photo' ? 'on' : ''}" data-act="ap-tab" data-v="photo" role="tab">Artist photo</button><button class="${ap.tab === 'default' ? 'on' : ''}" data-act="ap-tab" data-v="default" role="tab">Default cover</button></div></div>
+    <div class="ap-scroll">${body}</div>`;
+}
+async function apSetPhoto(src) {
+  try { artistPics[nameKey(ap.name)] = await srcToDataUrl(src, 400); if (saveAP()) { toast('Artist photo updated'); render(); renderAP(); } }
+  catch (e) { toast('Couldn’t use that picture.'); }
+}
+async function apSetDefault(src) {
+  try {
+    const v = src.startsWith('/art/') ? src : await srcToDataUrl(src, 300);
+    artistDef[nameKey(ap.name)] = v; if (saveAD()) { artBad.clear(); artAlias.clear(); saveAlias(); toast('Default cover saved'); render(); renderAP(); }
+  } catch (e) { toast('Couldn’t use that picture.'); }
 }
 
 /* ---------- Artists page ---------- */
@@ -4269,7 +4385,7 @@ function collectionView(kind, id) {
   if (canEdit && plEdit && ids.length) h += `<p class="edit-hint">Drag a song by its ⋮⋮ handle (or press and hold it) to move it. You can also tap a number or use the arrows. Press Done when you’re finished.</p>`;
   if (ids.length) h += rows(ids, key, 0, true, canEdit && plEdit);
   if (canEdit && ids.length && !plEdit) h += `<button class="add-row" data-act="add-songs" data-id="${p.id}">${ico('plus')}Add more songs</button>`;
-  else h += `<div class="empty"><h3>${empty[0]}</h3><p>${empty[1]}</p>${canEdit ? `<button class="btn primary" data-act="add-songs" data-id="${p.id}">${ico('plus')}Add songs</button>` : ''}</div>`;
+  else if (!ids.length) h += `<div class="empty"><h3>${empty[0]}</h3><p>${empty[1]}</p>${canEdit ? `<button class="btn primary" data-act="add-songs" data-id="${p.id}">${ico('plus')}Add songs</button>` : ''}</div>`;
   return h;
 }
 function searchView() {
@@ -4498,7 +4614,7 @@ $('#coverInput').addEventListener('change', async e => {
     else if (coverMode && coverMode.startsWith('ar:')) {
       const an = coverMode.slice(3), c2 = await imageToCover(f, 400);
       artistPics[nameKey(an)] = c2.url;
-      if (saveAP()) { render(); toast('Picture updated'); }
+      if (saveAP()) { render(); toast('Picture updated'); if ($('#apDlg').open) renderAP(); }
     }
     else if (coverMode && coverMode.startsWith('pl:')) {
       const p = playlists.find(x => x.id === coverMode.slice(3));
@@ -4560,7 +4676,7 @@ function renderPick() {
   if (pickState.artist && !byArtist.has(pickState.artist)) pickState.artist = null;
   const arts = Array.from(byArtist, ([name, ids]) => ({ name, ids })).sort((x, y) => y.ids.length - x.ids.length || x.name.localeCompare(y.name)).slice(0, 40);
   $('#pickLen').innerHTML = `<button class="chip toggle${pickState.fresh ? ' on' : ''}" data-act="pick-fresh" aria-pressed="${pickState.fresh}">${ico('check')}Not added yet</button>` + LENS.map(([k, l]) => `<button class="chip${pickState.len === k ? ' on' : ''}" data-act="pick-len" data-v="${k}" role="radio" aria-checked="${pickState.len === k}">${l}</button>`).join('');
-  $('#pickArtists').innerHTML = `<button class="chip${!pickState.artist ? ' on' : ''}" data-act="pick-artist" data-v="">All artists</button>` + arts.map(a => `<button class="chip artist${pickState.artist === a.name ? ' on' : ''}" data-act="pick-artist" data-v="${esc(a.name)}" dir="auto">${art(bestArtTrack(a.ids), 'mini')}<span>${esc(a.name)}</span><b>${a.ids.length}</b></button>`).join('');
+  $('#pickArtists').innerHTML = `<button class="pk-av${!pickState.artist ? ' on' : ''}" data-act="pick-artist" data-v=""><span class="av all">${ico('music')}</span><span class="pk-avn">All</span></button>` + arts.map(a => `<button class="pk-av${pickState.artist === a.name ? ' on' : ''}" data-act="pick-artist" data-v="${esc(a.name)}">${avatarHTML(a.name, a.ids)}<span class="pk-avn trunc" dir="auto">${esc(a.name)}</span></button>`).join('');
   const list = pickMatches();
   $('#pickList').innerHTML = list.length ? list.map(t => pickRow(t, p.ids.includes(t.id))).join('') : `<div class="empty" style="margin:8px 0"><h3>${tracks.length ? 'No songs match' : 'Your library is empty'}</h3><p>${tracks.length ? 'Try another filter or search.' : 'Add songs to your phone first.'}</p></div>`;
   markPreview(); updatePickBar();
@@ -4569,7 +4685,7 @@ const renderPickIfOpen = () => { if ($('#pickDlg').open) renderPick(); };
 function openPick(plId) {
   const p = playlists.find(x => x.id === plId); if (!p) return;
   pickPl = plId; pickAdded = 0; pickState.len = 'any'; pickState.artist = null; pickState.fresh = false;
-  $('#pickTitle').textContent = `Add songs to ${p.name}`; $('#pickSearch').value = '';
+  $('#pickTitle').textContent = `Add to ${p.name}`; $('#pickCover').innerHTML = plArt(p); $('#pickSearch').value = '';
   renderPick(); $('#pickScroll').scrollTop = 0; $('#pickDlg').showModal();
 }
 $('#pickAll').onclick = () => {
@@ -4641,6 +4757,13 @@ function act(a, el) {
       }); break;
     }
     case 'artist-pic': artistPicMenu(el.dataset.name, el); break;
+    case 'ap-close': $('#apDlg').close(); break;
+    case 'ap-tab': ap.tab = el.dataset.v; renderAP(); break;
+    case 'ap-upload': pickArtistPic(ap.name); break;
+    case 'ap-remove': delete artistPics[nameKey(ap.name)]; saveAP(); toast('Picture removed'); render(); renderAP(); break;
+    case 'ap-photo': apSetPhoto(el.dataset.src); break;
+    case 'ap-def': apSetDefault(el.dataset.src); break;
+    case 'ap-def-clear': delete artistDef[nameKey(ap.name)]; saveAD(); artBad.clear(); artAlias.clear(); saveAlias(); toast('Default cover removed'); render(); renderAP(); break;
     case 'ar-sort': arState.sort = el.dataset.v; renderView(); break;
     case 'manage-artists': {
       const sd = $('#settingsDlg'); if (sd.open) sd.close();
@@ -5252,13 +5375,12 @@ function holdMenu(tg) {
   if (type === 'artist') {
     const name = id, key = 'artist:' + name, items = playItems(key);
     if (name !== 'Unknown artist') items.push(
-      { label: hasArtistPic(name) ? 'Change picture' : 'Add picture', icon: 'camera', run: () => pickArtistPic(name) },
+      { label: 'Picture and cover', icon: 'camera', run: () => openArtistPhoto(name) },
       { label: 'Rename', icon: 'edit', run: async () => { const r = await askPlaylist({ title: 'Rename artist', ok: 'Save', name, noCover: true }); if (!r || r.name === name) return; renameArtist(name, r.name); render(); toast('Artist renamed'); } },
       { label: 'Merge into…', icon: 'merge', run: () => { openManager(name); am.view = 'merge'; renderAM(); } },
       { label: 'Delete artist', icon: 'trash', danger: true, run: async () => {
         if (!await confirmDialog({ title: `Delete ${name}?`, text: 'The artist is removed from all their songs. The songs stay in your library as “Unknown artist” unless another artist is credited.', ok: 'Delete' })) return;
         amDelete(name); saveAM(); save(true); render(); toast('Artist deleted'); } });
-    if (hasArtistPic(name)) items.splice(items.length - 3, 0, { label: 'Remove picture', icon: 'trash', run: () => { delete artistPics[nameKey(name)]; saveAP(); render(); toast('Picture removed'); } });
     openMenu(el, items, name); return;
   }
   if (type === 'playlist') {
