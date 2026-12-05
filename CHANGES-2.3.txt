@@ -1,0 +1,6 @@
+Wave 2.3
+- Swipe the mini player: rebuilt from scratch. The bar slides left and a small round red X is revealed next to it (no red panel).
+  Only one element moves while you drag, so it is smoother. The bar gets heavy after the button, and closing the player by swiping
+  needs a long deliberate swipe (80% of the bar). Tap the X, or swipe back to put the bar away.
+- Home: a "New playlist" tile is always the last quick-access tile.
+Files: assets/index.html, app/build.gradle.kts

@@ -1302,39 +1302,21 @@ textarea.text-in{height:auto;min-height:84px;padding:12px 14px;resize:none;line-
 @keyframes aIn{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){.a-card,.a-spot{animation:none}}
 
-/* mini player: swipe left. The bar slides away, a red panel grows from the right and a close button springs in */
-.dock{--p:0;--dx:0px}
-.dock>.now{transform:translate3d(calc(var(--dx) * -.3),0,0);opacity:calc(1 - var(--p) * .45)}
-.dock>.dock-center,.dock>.dock-right{transform:translate3d(calc(var(--dx) * -1),0,0) scale(calc(1 - var(--p) * .06));opacity:calc(1 - var(--p) * .7)}
-.dock.settle>.now,.dock.settle>.dock-center,.dock.settle>.dock-right{transition:transform .5s cubic-bezier(.22,1,.36,1),opacity .35s ease}
-.dock .dock-red{position:absolute;z-index:5;top:0;bottom:0;left:0;width:100%;display:flex;align-items:center;justify-content:flex-start;pointer-events:none;overflow:hidden;
-  border-radius:999px 0 0 999px;background:linear-gradient(90deg,#2a0d14,#3d1119 60%,#52151f);
-  box-shadow:inset 1px 0 0 rgba(255,120,105,.55),-16px 0 30px rgba(0,0,0,.4);
-  transform:translate3d(100%,0,0);will-change:transform;backface-visibility:hidden}
-.dock .dock-red::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#d62e2e,#ff4d3f);opacity:calc(var(--p) * .92);pointer-events:none}
-.dock .dock-red::after{content:"";position:absolute;top:0;bottom:0;left:0;width:60%;background:linear-gradient(90deg,rgba(255,255,255,.3),transparent);opacity:calc(var(--p) * .5);pointer-events:none}
-.dock.settle .dock-red::before,.dock.settle .dock-red::after{transition:opacity .35s ease}
-.dock .dock-red.settling{transition:transform .5s cubic-bezier(.22,1,.36,1)}
-.dock .dock-x{position:relative;z-index:1;flex:none;width:100px;height:100%;display:grid;place-items:center;color:#fff;pointer-events:none;opacity:0;transform:scale(.4);will-change:transform,opacity}
-.dock .dock-red.settling .dock-x{transition:opacity .25s ease,transform .55s cubic-bezier(.34,1.56,.64,1)}
-.dock .dock-x::before{content:"";position:absolute;width:50px;height:50px;left:50%;top:50%;margin:-25px 0 0 -25px;border-radius:50%;
-  background:linear-gradient(160deg,#ff7a6e,#ff453a 55%,#e5352c);box-shadow:0 8px 22px rgba(255,69,58,.5),inset 0 1px 0 rgba(255,255,255,.45);transition:transform .2s cubic-bezier(.3,1.5,.5,1),background .2s}
-.dock .dock-x::after{content:"";position:absolute;width:50px;height:50px;left:50%;top:50%;margin:-25px 0 0 -25px;border-radius:50%;border:2px solid rgba(255,255,255,.75);opacity:0;pointer-events:none}
-.dock .dock-x svg{position:relative;width:22px;height:22px;stroke-width:3;transform:rotate(calc((1 - var(--p)) * -140deg));transition:color .2s}
-.dock .dock-red.settling .dock-x svg{transition:transform .55s cubic-bezier(.34,1.56,.64,1),color .2s}
-.dock.armed .dock-red,.dock.armed .dock-x{pointer-events:auto}
-.dock.armed .dock-x::after{animation:xRing 1.7s ease-out .5s infinite}
-@keyframes xRing{0%{transform:scale(1);opacity:.65}100%{transform:scale(1.95);opacity:0}}
-.dock.armed .dock-x:active::before{transform:scale(.86)}
-.dock .dock-x.tick::before{animation:xTick .34s cubic-bezier(.3,1.6,.5,1)}
-@keyframes xTick{0%{transform:scale(1)}45%{transform:scale(1.25)}100%{transform:scale(1)}}
-.dock.full .dock-x::before{background:#fff;transform:scale(1.2);box-shadow:0 10px 26px rgba(0,0,0,.35)}
-.dock.full .dock-x svg{color:#e5352c}
-.dock.pop .dock-x::before{animation:xPop .3s cubic-bezier(.4,0,1,1) forwards}
-@keyframes xPop{to{transform:scale(2);opacity:0}}
-.dock.closing{opacity:0;transform:translate3d(-10%,12px,0) scale(.94);transition:transform .32s cubic-bezier(.4,0,1,1),opacity .3s ease}
-@media(min-width:900px){.dock .dock-red{display:none}}
-@media(prefers-reduced-motion:reduce){.dock .dock-x::after{animation:none!important}}
+/* mini player: swipe left. The bar slides over and a small round red button is revealed next to it */
+.dock{touch-action:pan-y}
+.dock.dragging{transition:none!important;animation:none!important;will-change:transform}
+.dock.settle{transition:transform .5s cubic-bezier(.22,1,.36,1)}
+.dock.closing{transform:translate3d(-115%,0,0)!important;opacity:0;transition:transform .38s cubic-bezier(.45,0,.7,.2),opacity .32s ease .06s!important}
+.dock-x2{position:fixed;z-index:19;width:54px;height:54px;padding:0;border:0;border-radius:50%;display:grid;place-items:center;color:#fff;
+  background:linear-gradient(160deg,#ff6b5f,#ee3a30);box-shadow:0 10px 24px rgba(238,58,48,.42),inset 0 1px 0 rgba(255,255,255,.4);
+  opacity:0;transform:scale(.55);visibility:hidden;pointer-events:none;will-change:transform,opacity}
+.dock-x2.show{visibility:visible}
+.dock-x2.settle{transition:transform .5s cubic-bezier(.34,1.35,.64,1),opacity .25s ease}
+.dock-x2.armed{pointer-events:auto}
+.dock-x2 svg{width:22px;height:22px;stroke-width:3}
+.dock-x2:active{filter:brightness(.9)}
+.dock-x2.pop{transform:scale(1.5)!important;opacity:0!important;transition:transform .3s ease,opacity .3s ease!important}
+@media(min-width:900px){.dock-x2{display:none}}
 /* ===== Wave 2.1b: songs + playlists in the library ===== */
 .sg-top{display:flex;flex-direction:column;gap:12px;margin-bottom:14px}
 .sg-top .chips{padding-bottom:0;margin-bottom:0}
@@ -1538,7 +1520,10 @@ body.playing .resume.cur .k-cont{display:none}
 .qa-t .art{width:48px;height:48px;border-radius:13px;flex:none}
 .qa-t .av{width:48px;height:48px;border-radius:50%;flex:none}
 .qa-t b{flex:1;min-width:0;font-size:13.5px;font-weight:720;line-height:1.2;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.qa-t.new .art{display:grid;place-items:center;background:rgba(255,255,255,.1)}
+.qa-t.new{background:transparent;box-shadow:none;border:1.5px dashed rgba(255,255,255,.24)}
+.qa-t.new .art{display:grid;place-items:center;background:color-mix(in srgb,var(--acc) 22%,transparent);color:var(--acc)}
+.qa-t.new .art svg{width:22px;height:22px}
+.qa-t.new b{color:var(--acc)}
 .bubbles{display:flex;gap:16px;overflow-x:auto;padding:4px var(--pad,18px) 12px;margin:0 calc(var(--pad,18px) * -1);scrollbar-width:none;scroll-snap-type:x proximity}
 .bubbles::-webkit-scrollbar{display:none}
 .bub{flex:0 0 76px;scroll-snap-align:start;text-align:center;display:block}
@@ -1637,6 +1622,7 @@ body.playing .resume.cur .k-cont{display:none}
 
 <div id="colBar" hidden></div>
 
+<button class="dock-x2" id="dockX" type="button" aria-label="Close the player" tabindex="-1"><svg class="i"><use href="#i-close"/></svg></button>
 <div class="dock" id="dock" hidden>
   <div class="dock-progress"><i id="dockBar"></i></div>
   <div class="now">
@@ -1661,7 +1647,7 @@ body.playing .resume.cur .k-cont{display:none}
     <input class="vol" type="range" min="0" max="1" step="0.01" value="0.8" aria-label="Volume">
     <button class="icon-btn" data-ctl="open-np" aria-label="Open now playing" title="Now playing"><svg class="i"><use href="#i-up"/></svg></button>
   </div>
-  <div class="dock-red" id="dockRed" aria-hidden="true"><button class="dock-x" data-ctl="close-player" aria-label="Close player" tabindex="-1"><svg class="i"><use href="#i-close"/></svg></button></div>
+  
 </div>
 
 <section class="np" id="np" role="dialog" aria-modal="true" aria-label="Now playing" inert>
@@ -4243,41 +4229,52 @@ function closePlayer() {
   try { if (window.WaveNative && WaveNative.clearNowPlaying) WaveNative.clearNowPlaying(); } catch (e) {}
   toast('Player closed');
 }
-let dockSwiped = 0, dockArmT = 0;
+let dockSwiped = 0, dockArmT = 0, dockHideT = 0, dockRest = null;
+const DOCK_OPEN = 84;                                // how far the bar slides over to show the button
+function dockPos(px, anim, hot) {                    // px = how far the bar is pushed to the left (only transforms change)
+  const d = $('#dock'), xb = $('#dockX');
+  d.classList.toggle('settle', !!anim); xb.classList.toggle('settle', !!anim);
+  d.style.transform = px > .5 ? `translate3d(${-px}px,0,0)` : '';
+  const p = Math.min(1, px / DOCK_OPEN);
+  xb.style.opacity = p.toFixed(3);
+  xb.style.transform = `scale(${((.55 + .45 * p) * (hot ? 1.14 : 1)).toFixed(3)})`;
+  clearTimeout(dockHideT);
+  if (px > .5) xb.classList.add('show');
+  else if (!anim) xb.classList.remove('show');
+  else dockHideT = setTimeout(() => { if (!d.style.transform) xb.classList.remove('show'); }, 560);
+}
+function dockPlaceX() {                              // the button sits where the bar started, centred on it
+  const d = $('#dock'), xb = $('#dockX');
+  if (!d.style.transform) dockRest = d.getBoundingClientRect();
+  if (!dockRest) return;
+  xb.style.left = (dockRest.right - 78) + 'px'; xb.style.top = (dockRest.top + dockRest.height / 2 - 27) + 'px';
+}
+function dockArm(on) { $('#dock').classList.toggle('armed', on); $('#dockX').classList.toggle('armed', on); }
 function autoHideX() {
   const d = $('#dock');
   if (!d.classList.contains('armed') || d.classList.contains('dragging')) return;
-  d.classList.remove('armed'); setRed(0, true);
+  dockArm(false); dockPos(0, true);
 }
 function dismissPlayer() {
   clearTimeout(dockArmT);
-  const d = $('#dock'); if (d.classList.contains('closing') || d.classList.contains('pop')) return;
+  const d = $('#dock'), xb = $('#dockX'); if (d.classList.contains('closing')) return;
   try { if (navigator.vibrate) navigator.vibrate(14); } catch (e) {}
-  d.classList.add('pop');                                   // the button bursts…
-  setTimeout(() => d.classList.add('closing'), 110);        // …and the bar floats away
-  setTimeout(closePlayer, 430);
-}
-const ARM_W = 100;                                   // width of the red panel once the X is showing
-function setRed(w, anim) {                           // w = how many px of the panel are visible, from the right edge
-  const d = $('#dock'), red = $('#dockRed'), xb = red.firstElementChild;
-  red.classList.toggle('settling', !!anim); d.classList.toggle('settle', !!anim);
-  red.style.transform = `translate3d(calc(100% - ${w}px),0,0)`;
-  const p = Math.min(1, w / (ARM_W * .8));
-  d.style.setProperty('--p', p.toFixed(3)); d.style.setProperty('--dx', (w * .34).toFixed(1) + 'px');   // the bar slides and fades while you pull
-  xb.style.opacity = p.toFixed(3); xb.style.transform = `scale(${(.4 + .6 * p).toFixed(3)})`;
+  xb.classList.add('pop'); d.classList.remove('dragging'); d.classList.add('settle', 'closing');   // the button pops, the bar glides away
+  setTimeout(closePlayer, 380);
 }
 function resetDockSwipe(instant) {
-  const d = $('#dock'); clearTimeout(dockArmT);
-  d.classList.remove('armed', 'dragging', 'closing', 'pop', 'full');
-  setRed(0, !instant);
+  const d = $('#dock'), xb = $('#dockX'); clearTimeout(dockArmT);
+  d.classList.remove('armed', 'dragging', 'closing'); xb.classList.remove('armed', 'pop');
+  dockPos(0, !instant);
+  if (instant) { d.classList.remove('settle'); xb.classList.remove('show', 'settle'); }
 }
 function peekDock() {                                // once, ever: the bar nudges left so you can see it can be swiped
   try { if (localStorage.getItem('wave.peek')) return; } catch (e) {}
   const d = $('#dock');
   if (!matchMedia('(max-width:899px)').matches || d.hidden || d.classList.contains('armed') || d.classList.contains('dragging')) return;
   try { localStorage.setItem('wave.peek', '1'); } catch (e) {}
-  setRed(46, true);
-  setTimeout(() => { if (!d.classList.contains('armed') && !d.classList.contains('dragging')) setRed(0, true); }, 800);
+  dockPlaceX(); dockPos(34, true);
+  setTimeout(() => { if (!d.classList.contains('armed') && !d.classList.contains('dragging')) dockPos(0, true); }, 800);
 }
 /* swipe down on the player to tuck it into the bottom bar; swipe up on the bar to open it; swipe the bar left to close it */
 (function gestures() {
@@ -4310,54 +4307,54 @@ function peekDock() {                                // once, ever: the bar nudg
     if (dy > 130 || fast) closeNp();
   };
   np.addEventListener('touchend', end); np.addEventListener('touchcancel', end);
-  let ds = null, dxs = 0, dmode = null, w0 = 0, curW = 0, dW = 0, crossed = false, full = false;
-  const ARM = ARM_W;
+  const xb = $('#dockX');
+  let ds = null, dxs = 0, dmode = null, w0 = 0, raw = 0, dW = 0, hot = false, crossed = false, tgt = null, raf = 0;
+  const vib = n => { try { if (navigator.vibrate) navigator.vibrate(n); } catch (er) {} };
+  const paint = () => { raf = 0; if (tgt) dockPos(tgt.px, false, tgt.hot); };
   dock.addEventListener('touchstart', e => {
-    if (e.touches.length !== 1 || e.target.closest('input[type=range]')) { ds = null; dmode = null; return; }
+    if (e.touches.length !== 1 || e.target.closest('input[type=range]') || dock.classList.contains('closing')) { ds = null; dmode = null; return; }
     ds = e.touches[0].clientY; dxs = e.touches[0].clientX; dW = dock.offsetWidth;
     clearTimeout(dockArmT);
-    w0 = dock.classList.contains('armed') ? ARM : 0; crossed = w0 > 0; full = false; dock.classList.remove('full'); dmode = 'pending';
+    w0 = dock.classList.contains('armed') ? DOCK_OPEN : 0; crossed = w0 > 0; hot = false; dmode = 'pending';
+    dockPlaceX();
   }, { passive: true });
   dock.addEventListener('touchmove', e => {
     if (!dmode || dmode === 'skip' || !e.touches[0]) return;
     const x = e.touches[0].clientX - dxs, y = e.touches[0].clientY - ds;
     if (dmode === 'pending') {
       if (Math.abs(x) < 8 && Math.abs(y) < 8) return;
-      if (Math.abs(x) > Math.abs(y) * 1.2) { dmode = 'drag'; dock.classList.add('dragging'); }
+      if (Math.abs(x) > Math.abs(y) * 1.2) { dmode = 'drag'; dock.classList.add('dragging'); dock.classList.remove('settle'); xb.classList.remove('settle'); xb.classList.add('show'); }
       else { dmode = 'skip'; return; }
     }
-    let w = w0 - x; w = Math.max(0, Math.min(dW, w)); curW = w;
-    setRed(w, false);                                                 // only transforms change: smooth even on slow phones
-    const now = w >= ARM * .78;                                       // little tick when it will stay open if you let go
-    if (now !== crossed) {
-      crossed = now; try { if (navigator.vibrate) navigator.vibrate(8); } catch (er) {}
-      const xb = $('#dockRed').firstElementChild; xb.classList.remove('tick'); void xb.offsetWidth; xb.classList.add('tick');
-    }
-    const fl = w >= Math.max(ARM * 2.2, dW * .5);                     // pulled across half the bar: letting go closes the player
-    if (fl !== full) { full = fl; dock.classList.toggle('full', fl); try { if (navigator.vibrate) navigator.vibrate(fl ? 16 : 6); } catch (er) {} }
+    raw = Math.max(0, w0 - x);
+    const px = raw <= DOCK_OPEN ? raw : DOCK_OPEN + (raw - DOCK_OPEN) * .28;   // past the button it gets heavy: the very end needs a long, deliberate swipe
+    const now = raw >= DOCK_OPEN * .6;                                        // small tick when it will stay open if you let go
+    if (now !== crossed) { crossed = now; vib(8); }
+    const h = raw >= dW * .8;                                                 // 80% of the bar: letting go closes the player
+    if (h !== hot) { hot = h; vib(h ? 16 : 6); }
+    tgt = { px, hot }; if (!raf) raf = requestAnimationFrame(paint);          // one paint per frame
     e.preventDefault();
   }, { passive: false });
   dock.addEventListener('touchend', e => {
     const t = e.changedTouches[0], mode = dmode; dmode = null;
+    if (raf) { cancelAnimationFrame(raf); raf = 0; }
     if (mode === 'drag') {
       dockSwiped = Date.now(); dock.classList.remove('dragging');
-      const dx = t.clientX - dxs;
-      if (curW >= Math.max(ARM * 2.2, dW * .5)) { setRed(dW, true); dismissPlayer(); ds = null; return; }   // long swipe: close straight away
-      dock.classList.remove('full');
-      const open = w0 ? dx < 24 : curW >= ARM * .78;                  // open: swipe far enough. already open: only a swipe back to the right closes it
-      dock.classList.toggle('armed', open); setRed(open ? ARM : 0, true);
-      if (open) dockArmT = setTimeout(autoHideX, 3000);               // the button goes away by itself after 3 seconds
+      if (raw >= dW * .8) { dismissPlayer(); ds = null; return; }
+      const open = raw >= DOCK_OPEN * .6;                                     // swipe far enough and the button stays; swipe back and it goes
+      dockArm(open); dockPos(open ? DOCK_OPEN : 0, true);
+      if (open) dockArmT = setTimeout(autoHideX, 3500);
       ds = null; return;
     }
-    if (mode === 'pending' && dock.classList.contains('armed') && !e.target.closest('.dock-x')) {   // tap on the bar while the X is showing: put it back
-      dockSwiped = Date.now(); dock.classList.remove('armed'); setRed(0, true); ds = null; return;
+    if (mode === 'pending' && dock.classList.contains('armed')) {              // tap on the bar while the button shows: put it back
+      dockSwiped = Date.now(); dockArm(false); dockPos(0, true); ds = null; return;
     }
-    if (mode === 'pending' && dock.classList.contains('armed')) dockArmT = setTimeout(autoHideX, 3000);
     if (ds != null && t && ds - t.clientY > 36 && !dock.classList.contains('armed')) openNp();
     ds = null;
   });
-  dock.addEventListener('touchcancel', () => { if (dmode === 'drag') { dock.classList.remove('dragging', 'full'); setRed(dock.classList.contains('armed') ? ARM : 0, true); } ds = null; dmode = null; });
-  document.addEventListener('click', e => { if (dockSwiped && Date.now() - dockSwiped < 450 && dock.contains(e.target) && !e.target.closest('.dock-x')) { e.preventDefault(); e.stopPropagation(); } }, true);
+  dock.addEventListener('touchcancel', () => { if (dmode === 'drag') { if (raf) { cancelAnimationFrame(raf); raf = 0; } dock.classList.remove('dragging'); dockPos(dock.classList.contains('armed') ? DOCK_OPEN : 0, true); } ds = null; dmode = null; });
+  document.addEventListener('click', e => { if (dockSwiped && Date.now() - dockSwiped < 450 && dock.contains(e.target)) { e.preventDefault(); e.stopPropagation(); } }, true);
+  xb.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); dismissPlayer(); });
   new MutationObserver(() => { if (dock.hidden) resetDockSwipe(true); else setTimeout(peekDock, 1800); }).observe(dock, { attributes: true, attributeFilter: ['hidden'] });
 })();
 
@@ -4427,8 +4424,8 @@ function quickAccess() {                                           // your favou
   if (listIds('recent').length) t.push(['recent', '', 'Recently played', specialArt('recent')]);
   playlists.slice(0, 6).forEach(p => t.push(['playlist', p.id, p.name, plArt(p)]));
   artistList().filter(a => a.name !== 'Unknown artist').slice(0, 3).forEach(a => t.push(['artist', a.name, a.name, avatarHTML(a.name, a.ids)]));
-  const tiles = t.slice(0, 6).map(([k, id, nm, a]) => `<button class="qa-t" data-act="open-col" data-kind="${k}" data-id="${esc(id)}">${a}<b dir="auto">${esc(nm)}</b></button>`);
-  if (!playlists.length && tiles.length < 6) tiles.push(`<button class="qa-t new" data-act="new-playlist"><span class="art">${ico('plus')}</span><b>New playlist</b></button>`);
+  const tiles = t.slice(0, 5).map(([k, id, nm, a]) => `<button class="qa-t" data-act="open-col" data-kind="${k}" data-id="${esc(id)}">${a}<b dir="auto">${esc(nm)}</b></button>`);
+  tiles.push(`<button class="qa-t new" data-act="new-playlist"><span class="art">${ico('plus')}</span><b>New playlist</b></button>`);   // always the last tile
   return `<div class="qa">${tiles.join('')}</div>`;
 }
 const artistBubbles = list => `<div class="bubbles">${list.map(a => `<button class="bub" data-act="open-col" data-kind="artist" data-id="${esc(a.name)}">${avatarHTML(a.name, a.ids)}<b dir="auto">${esc(a.name)}</b></button>`).join('')}</div>`;
