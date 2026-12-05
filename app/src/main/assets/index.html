@@ -1302,40 +1302,19 @@ textarea.text-in{height:auto;min-height:84px;padding:12px 14px;resize:none;line-
 @keyframes aIn{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){.a-card,.a-spot{animation:none}}
 
-/* mini player: swipe left, a soft coral glow slides in from the right and a close button appears inside the bar */
-.dock{--rw:0px;--xp:0;transition:transform .3s cubic-bezier(.4,0,.6,1),opacity .26s,scale .3s}
-.dock .dock-red{position:absolute;z-index:5;top:0;bottom:0;right:0;width:var(--rw);display:flex;align-items:center;justify-content:flex-end;overflow:hidden;pointer-events:none;
-  border-radius:999px 0 0 999px;box-shadow:-8px 0 22px rgba(60,0,16,.35);
-  background:linear-gradient(90deg,#e3274f,#c2123f 55%,#9b0d33);
-  transition:width .5s cubic-bezier(.22,1,.36,1)}
-.dock .dock-red::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(255,255,255,.26),rgba(255,255,255,0) 48%,rgba(0,0,0,.14));pointer-events:none}
-.dock .dock-red::after{content:"";position:absolute;top:0;bottom:0;width:60px;left:-70px;background:linear-gradient(100deg,transparent,rgba(255,255,255,.34),transparent);transform:skewX(-18deg);opacity:0}
-.dock.armed .dock-red::after{animation:redSheen 1s .12s cubic-bezier(.3,.6,.3,1) both}
-@keyframes redSheen{0%{left:-70px;opacity:0}20%{opacity:1}100%{left:calc(100% + 30px);opacity:0}}
-.dock{transform:scale(calc(1 - var(--xp) * .022),calc(1 - var(--xp) * .075));transform-origin:100% 50%;transition:transform .55s cubic-bezier(.22,1,.36,1),opacity .26s}
-.dock.dragging,.dock.no-anim{transition:none}
-.dock.closing{transition:transform .26s ease,opacity .26s}
-.dock .now .art{transform:rotate(calc(var(--xp) * -4deg)) scale(calc(1 - var(--xp) * .12));transition:transform .55s cubic-bezier(.22,1,.36,1)}
-.dock .play-btn{transform:scale(calc(1 - var(--xp) * .12));transition:transform .55s cubic-bezier(.22,1,.36,1)}
-.dock.dragging .now .art,.dock.dragging .play-btn{transition:none}
-.dock .now,.dock .dock-center{transform:translateX(calc(var(--rw) * -.16));transition:transform .5s cubic-bezier(.22,1,.36,1)}
-.dock .now-open{opacity:calc(1 - var(--xp) * .35);transition:opacity .4s}
-.dock.dragging .now-open{transition:none}
-.dock.dragging .now,.dock.dragging .dock-center,.dock.no-anim .now,.dock.no-anim .dock-center{transition:none}
-.dock.dragging .dock-red,.dock.no-anim .dock-red{transition:none}
-.dock .dock-x{position:relative;flex:none;width:100px;height:100%;display:grid;place-items:center;color:#d61f45;opacity:var(--xp);pointer-events:none;transition:opacity .35s ease}
-.dock.dragging .dock-x{transition:none}
-.dock .dock-x::before{content:"";position:absolute;width:50px;height:50px;left:50%;top:50%;margin:-25px 0 0 -25px;border-radius:17px;
-  background:linear-gradient(180deg,#fff,#ffe4ea);box-shadow:0 10px 24px rgba(70,0,20,.5),0 2px 0 rgba(255,255,255,.6) inset,0 -3px 0 rgba(214,31,69,.12) inset;
-  transform:scale(calc(.4 + .6 * var(--xp))) rotate(calc((1 - var(--xp)) * 45deg));transition:border-radius .4s,transform .45s cubic-bezier(.22,1,.36,1)}
-.dock.dragging .dock-x::before,.dock.dragging .dock-x svg{transition:none}
-.dock.armed .dock-x::before{border-radius:25px}
-.dock .dock-x svg{position:relative;width:24px;height:24px;stroke-width:3;transform:scale(calc(.4 + .6 * var(--xp))) rotate(calc((1 - var(--xp)) * -80deg));transition:transform .45s cubic-bezier(.22,1,.36,1)}
+/* mini player: swipe left, a dark panel slides in (only a GPU transform moves) with a red close button */
+.dock .dock-red{position:absolute;z-index:5;top:0;bottom:0;left:0;width:100%;display:flex;align-items:center;justify-content:flex-start;pointer-events:none;
+  border-radius:999px 0 0 999px;background:linear-gradient(90deg,#2a0d14,#3a1119 70%,#4d1420);box-shadow:inset 1px 0 0 rgba(255,105,92,.5),-12px 0 26px rgba(0,0,0,.35);
+  transform:translate3d(100%,0,0);will-change:transform;backface-visibility:hidden}
+.dock .dock-red.settling{transition:transform .42s cubic-bezier(.22,1,.36,1)}
+.dock .dock-x{position:relative;flex:none;width:100px;height:100%;display:grid;place-items:center;color:#fff;pointer-events:none;opacity:0;transform:scale(.55);will-change:transform,opacity}
+.dock .dock-red.settling .dock-x{transition:opacity .3s ease,transform .42s cubic-bezier(.22,1,.36,1)}
+.dock .dock-x::before{content:"";position:absolute;width:50px;height:50px;left:50%;top:50%;margin:-25px 0 0 -25px;border-radius:50%;
+  background:linear-gradient(160deg,#ff6b60,#ff453a 55%,#e5352c);box-shadow:0 8px 20px rgba(255,69,58,.45),inset 0 1px 0 rgba(255,255,255,.4);transition:transform .15s}
+.dock .dock-x svg{position:relative;width:22px;height:22px;stroke-width:3}
 .dock.armed .dock-red,.dock.armed .dock-x{pointer-events:auto}
-
 .dock.armed .dock-x:active::before{transform:scale(.88)}
-@keyframes xPop{0%{transform:scale(.5) rotate(-90deg)}60%{transform:scale(1.25) rotate(8deg)}100%{transform:scale(1) rotate(0)}}
-.dock.closing{opacity:0;transform:translateY(16px) scale(.94)}
+.dock.closing{opacity:0;transform:translateY(14px) scale(.96);transition:transform .26s ease,opacity .26s ease}
 @media(min-width:900px){.dock .dock-red{display:none}}
 /* ===== Wave 2.1b: songs + playlists in the library ===== */
 .sg-top{display:flex;flex-direction:column;gap:12px;margin-bottom:14px}
@@ -1462,6 +1441,27 @@ body.glass .pk-row{background:linear-gradient(135deg,rgba(255,255,255,.075),rgba
 .pg-actions{margin-bottom:14px}
 .pl-rail{gap:12px}
 .pl-rail .pl-card{flex:0 0 168px;scroll-snap-align:start}
+/* ===== Wave 2.1f: numbers + edit mode in song pages ===== */
+.lib-songs.numbered .t-idx,.lib-songs.edit .t-idx{display:grid}
+.lib-songs.numbered .t-idx{width:30px}
+.lib-songs.numbered .num{font-weight:800;font-size:13.5px;color:var(--faint)}
+.lib-songs.numbered .track.is-current .num{color:var(--acc)}
+@media(max-width:760px){
+  .lib-songs.numbered .tracks{--cols:30px minmax(0,1fr) 38px 38px}
+  .lib-songs.numbered .track{padding-left:8px}
+  .lib-songs.edit .tracks.editing{--cols:44px minmax(0,1fr) 34px 44px;gap:8px}
+}
+.edit-hint{display:flex;align-items:flex-start;gap:10px;margin:0 0 14px;padding:13px 15px;border-radius:20px;color:var(--text);font-size:13.5px;line-height:1.45;background:linear-gradient(135deg,color-mix(in srgb,var(--acc) 18%,transparent),rgba(255,255,255,.03));border:1px solid color-mix(in srgb,var(--acc) 38%,transparent)}
+.edit-hint svg{flex:none;width:20px;height:20px;color:var(--acc);margin-top:1px}
+.lib-songs.edit .track{padding:9px 8px 9px 8px;touch-action:pan-y}
+.lib-songs.edit .num-btn{width:38px;height:38px;border-radius:13px;color:var(--acc);font-weight:800;background:color-mix(in srgb,var(--acc) 20%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--acc) 45%,transparent)}
+.lib-songs.edit .t-idx{width:44px}
+.lib-songs.edit .mv-stack{gap:4px}
+.lib-songs.edit .mv-stack .mv{width:34px;height:30px;border-radius:11px;background:rgba(255,255,255,.08);color:var(--text)}
+.lib-songs.edit .mv-stack .mv:active{background:color-mix(in srgb,var(--acc) 35%,transparent);color:var(--acc)}
+.lib-songs.edit .grip{width:44px;height:100%;min-height:56px;border-radius:16px;background:rgba(255,255,255,.07);color:var(--text)}
+.lib-songs.edit .grip:active{background:color-mix(in srgb,var(--acc) 30%,transparent);color:var(--acc)}
+.lib-songs.edit .track.dragging,.lib-songs.edit .track.is-dragging{box-shadow:0 18px 40px rgba(0,0,0,.55),0 0 0 2px var(--acc);background:color-mix(in srgb,var(--acc) 16%,#1a1b22)}
 </style>
 </head>
 <body>
@@ -4163,7 +4163,7 @@ let dockSwiped = 0, dockArmT = 0;
 function autoHideX() {
   const d = $('#dock');
   if (!d.classList.contains('armed') || d.classList.contains('dragging')) return;
-  d.classList.remove('armed'); d.style.setProperty('--rw', '0px'); d.style.setProperty('--xp', 0);
+  d.classList.remove('armed'); setRed(0, true);
 }
 function dismissPlayer() {
   clearTimeout(dockArmT);
@@ -4171,13 +4171,18 @@ function dismissPlayer() {
   try { if (navigator.vibrate) navigator.vibrate(12); } catch (e) {}
   d.classList.add('closing'); setTimeout(closePlayer, 260);
 }
+const ARM_W = 100;                                   // width of the dark panel once the X is showing
+function setRed(w, anim) {                           // w = how many px of the panel are visible, from the right edge
+  const red = $('#dockRed'), xb = red.firstElementChild;
+  red.classList.toggle('settling', !!anim);
+  red.style.transform = `translate3d(calc(100% - ${w}px),0,0)`;
+  const p = Math.min(1, w / (ARM_W * .8));
+  xb.style.opacity = p.toFixed(3); xb.style.transform = `scale(${(.55 + .45 * p).toFixed(3)})`;
+}
 function resetDockSwipe(instant) {
-  const d = $('#dock');
-  clearTimeout(dockArmT);
+  const d = $('#dock'); clearTimeout(dockArmT);
   d.classList.remove('armed', 'dragging', 'closing');
-  d.classList.toggle('no-anim', !!instant);
-  d.style.setProperty('--rw', '0px'); d.style.setProperty('--xp', 0);
-  if (instant) { void d.offsetWidth; d.classList.remove('no-anim'); }
+  setRed(0, !instant);
 }
 /* swipe down on the player to tuck it into the bottom bar; swipe up on the bar to open it; swipe the bar left to close it */
 (function gestures() {
@@ -4211,12 +4216,7 @@ function resetDockSwipe(instant) {
   };
   np.addEventListener('touchend', end); np.addEventListener('touchcancel', end);
   let ds = null, dxs = 0, dmode = null, w0 = 0, curW = 0, dW = 0, crossed = false;
-  const ARM = 100;                               // width of the red area once the X is showing
-  const paint = w => {                           // red grows from the right edge towards the left while you swipe
-    curW = w;
-    dock.style.setProperty('--rw', w + 'px');
-    dock.style.setProperty('--xp', Math.min(1, w / (ARM * .85)).toFixed(3));
-  };
+  const ARM = ARM_W;
   dock.addEventListener('touchstart', e => {
     if (e.touches.length !== 1 || e.target.closest('input[type=range]')) { ds = null; dmode = null; return; }
     ds = e.touches[0].clientY; dxs = e.touches[0].clientX; dW = dock.offsetWidth;
@@ -4233,8 +4233,8 @@ function resetDockSwipe(instant) {
     }
     let w = w0 - x;
     if (w > ARM) w = ARM + Math.min(46, (w - ARM) * .35);             // past the limit it gets heavier, like a rubber band
-    w = Math.max(0, w);
-    paint(w);
+    w = Math.max(0, w); curW = w;
+    setRed(w, false);                                                 // only a transform changes: smooth even on slow phones
     const now = w >= ARM * .78;                                       // little tick when it will stay open if you let go
     if (now !== crossed) { crossed = now; try { if (navigator.vibrate) navigator.vibrate(8); } catch (er) {} }
     e.preventDefault();
@@ -4245,18 +4245,18 @@ function resetDockSwipe(instant) {
       dockSwiped = Date.now(); dock.classList.remove('dragging');
       const dx = t.clientX - dxs;
       const open = w0 ? dx < 24 : curW >= ARM * .78;                  // open: swipe far enough. already open: only a swipe back to the right closes it
-      dock.classList.toggle('armed', open); paint(open ? ARM : 0);
-      if (open) dockArmT = setTimeout(autoHideX, 3000);          // the button goes away by itself after 3 seconds    // the bar itself never goes away, only the red part moves
+      dock.classList.toggle('armed', open); setRed(open ? ARM : 0, true);
+      if (open) dockArmT = setTimeout(autoHideX, 3000);               // the button goes away by itself after 3 seconds
       ds = null; return;
     }
     if (mode === 'pending' && dock.classList.contains('armed') && !e.target.closest('.dock-x')) {   // tap on the bar while the X is showing: put it back
-      dockSwiped = Date.now(); dock.classList.remove('armed'); paint(0); ds = null; return;
+      dockSwiped = Date.now(); dock.classList.remove('armed'); setRed(0, true); ds = null; return;
     }
-    if (mode === 'pending' && dock.classList.contains('armed')) dockArmT = setTimeout(autoHideX, 3000);   // touched the X area only: keep waiting
+    if (mode === 'pending' && dock.classList.contains('armed')) dockArmT = setTimeout(autoHideX, 3000);
     if (ds != null && t && ds - t.clientY > 36 && !dock.classList.contains('armed')) openNp();
     ds = null;
   });
-  dock.addEventListener('touchcancel', () => { if (dmode === 'drag') { dock.classList.remove('dragging'); const o = dock.classList.contains('armed'); paint(o ? ARM : 0); } ds = null; dmode = null; });
+  dock.addEventListener('touchcancel', () => { if (dmode === 'drag') { dock.classList.remove('dragging'); setRed(dock.classList.contains('armed') ? ARM : 0, true); } ds = null; dmode = null; });
   document.addEventListener('click', e => { if (dockSwiped && Date.now() - dockSwiped < 450 && dock.contains(e.target) && !e.target.closest('.dock-x')) { e.preventDefault(); e.stopPropagation(); } }, true);
   new MutationObserver(() => { if (dock.hidden) resetDockSwipe(true); }).observe(dock, { attributes: true, attributeFilter: ['hidden'] });
 })();
@@ -4353,7 +4353,7 @@ function homeView() {
   h += section('Curated for you', featureCards());
   const rc = listIds('recent').slice(0, 14);
   if (rc.length) h += section('Recently played', `<div class="rail">${rc.map(id => trackCard(id, 'recent')).join('')}</div>`, `<button class="link-btn" data-act="open-col" data-kind="recent">See all</button>`);
-  h += section('Top playlists', playlists.length ? `<div class="rail pl-rail">${playlists.slice(0, 12).map(playlistCard).join('')}</div>` : playlistRows(), `<button class="link-btn" data-act="tab" data-v="playlists" data-go="library">See all</button>`);
+  h += section('Top playlists', playlistRows(), `<button class="link-btn" data-act="tab" data-v="playlists" data-go="library">See all</button>`);
   const arts = artistList().filter(a => a.name !== 'Unknown artist').slice(0, 14);
   if (arts.length) h += section('Your artists', `<div class="rail">${artistCards(arts)}</div>`, `<button class="link-btn" data-act="tab" data-v="artists" data-go="library">See all</button>`);
   const all = listIds('all');
@@ -4427,8 +4427,8 @@ function collectionView(kind, id) {
     : (kind === 'mix' || kind === 'liked') && ids.length ? `<button class="round-btn sm" data-act="save-list" data-list="${esc(key)}" data-name="${esc(name)}" aria-label="Save as playlist" title="Save as playlist">${ico('playlist-add')}</button>` : '');
   h += `<div class="col-meta"><p class="kind">${label}</p><h1 dir="auto">${esc(name)}</h1><div class="pills"><span>${plural(ids.length, 'song')}</span>${total ? `<span>${longTime(total)}</span>` : ''}</div>${icons ? `<div class="col-icons">${icons}</div>` : ''}</div></header>`;
   h += `<div class="col-bar"><button class="btn-wide play" data-act="play-list" data-list="${esc(key)}">${ico('play', 'fillicon')}Play</button><button class="btn-wide ghost" data-act="shuffle-list" data-list="${esc(key)}">${ico('shuffle')}Shuffle</button></div>`;
-  if (canEdit && plEdit && ids.length) h += `<p class="edit-hint">Drag a song by its ⋮⋮ handle (or press and hold it) to move it. You can also tap a number or use the arrows. Press Done when you’re finished.</p>`;
-  if (ids.length) h += (canEdit && plEdit) ? rows(ids, key, 0, true, true) : `<div class="lib-songs">${rows(ids, key, 0, true, false)}</div>`;
+  if (canEdit && plEdit && ids.length) h += `<p class="edit-hint">${ico('grip')}<span>Hold the handle and drag a song to move it. Or tap a number to send it to any spot. Press Done when you’re finished.</span></p>`;
+  if (ids.length) { const ed = canEdit && plEdit; h += `<div class="lib-songs numbered${ed ? ' edit' : ''}">${rows(ids, key, 0, true, ed)}</div>`; }
   if (canEdit && ids.length && !plEdit) h += `<button class="add-row" data-act="add-songs" data-id="${p.id}">${ico('plus')}Add more songs</button>`;
   else if (!ids.length) h += `<div class="empty"><h3>${empty[0]}</h3><p>${empty[1]}</p>${canEdit ? `<button class="btn primary" data-act="add-songs" data-id="${p.id}">${ico('plus')}Add songs</button>` : ''}</div>`;
   return h;
