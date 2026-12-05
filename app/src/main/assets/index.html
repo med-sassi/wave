@@ -1715,6 +1715,26 @@ input.seek.lg.dragging::-webkit-slider-thumb{transform:scale(1.5)}
 .np-vol{margin-top:14px;padding:4px 16px 4px 8px;border-radius:999px;background:rgba(255,255,255,.05)}
 .np-vol .icon-btn{width:38px;height:38px}
 .np-top .icon-btn:focus,.np-top .icon-btn:focus-visible{outline:none;box-shadow:none}
+
+/* ================================================================
+   v3.0: album covers in Add songs, filter inside playlists
+   ================================================================ */
+.pk2-albums{gap:12px;padding:12px 18px 6px}
+.pk2 .pk-alb{width:92px;gap:6px}
+.pk2 .pk-alb .av{width:84px;height:84px;aspect-ratio:1;border-radius:20px;background:#1a1a20;overflow:hidden;box-shadow:0 8px 20px rgba(0,0,0,.4),inset 0 0 0 1px rgba(255,255,255,.08);transition:transform .25s cubic-bezier(.3,1.5,.5,1),box-shadow .2s}
+.pk2 .pk-alb .av .art{width:100%;height:100%;border-radius:0;aspect-ratio:auto}
+.pk2 .pk-alb .av img,.pk2 .pk-alb .av .art img{border-radius:0;object-fit:cover}
+.pk2 .pk-alb:active .av{transform:scale(.94)}
+.pk2 .pk-alb.on .av{box-shadow:0 0 0 2.5px var(--acc),0 10px 24px color-mix(in srgb,var(--acc) 40%,transparent)}
+.pk2 .pk-alb .pk-avn{max-width:90px;font-size:12.5px;font-weight:750}
+.pk-avc{margin-top:-3px;font-size:11.5px;font-weight:600;color:var(--faint)}
+.alb-ck{position:absolute;right:6px;top:6px;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:var(--acc);color:var(--on-acc);box-shadow:0 2px 8px rgba(0,0,0,.45)}
+.alb-ck svg{width:14px;height:14px;stroke-width:3}
+.cf{display:flex;flex-direction:column;gap:10px;margin:4px 0 12px}
+.cf-sort{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:2px}
+.cf-sort::-webkit-scrollbar{display:none}
+.cf-sort .chip{flex:none;height:34px;padding:0 15px}
+#colSongs .sg-count{margin-top:2px}
 </style>
 </head>
 <body>
@@ -4712,6 +4732,31 @@ function libraryView() {
   return h;
 }
 let heroColor = null, colBar = null;
+/* ---------- filter + sort inside a playlist / liked songs / artist page ---------- */
+const colFilter = { key: '', q: '', sort: 'order' };
+const COL_SORTS = [['order', 'Order'], ['title', 'Title'], ['artist', 'Artist'], ['newest', 'Newest'], ['long', 'Longest']];
+let colCtx = null;
+const colFilterActive = () => !!colFilter.q.trim() || colFilter.sort !== 'order';
+function colFiltered(ids) {
+  const terms = norm(colFilter.q).split(/\s+/).filter(Boolean);
+  const out = terms.length ? ids.filter(id => { const t = T(id); return t && terms.every(w => norm(`${t.name} ${t.artist} ${t.album || ''}`).includes(w)); }) : ids.slice();
+  const cmp = (x, y) => String(x || '').localeCompare(String(y || ''), undefined, { sensitivity: 'base', numeric: true });
+  const by = f => out.sort((a, b) => f(T(a), T(b)));
+  if (colFilter.sort === 'title') by((x, y) => cmp(x.name, y.name));
+  else if (colFilter.sort === 'artist') by((x, y) => cmp(x.artist, y.artist) || cmp(x.name, y.name));
+  else if (colFilter.sort === 'newest') by((x, y) => (y.added || 0) - (x.added || 0));
+  else if (colFilter.sort === 'long') by((x, y) => (y.duration || 0) - (x.duration || 0));
+  return out;
+}
+function colSongsHTML() {
+  const c = colCtx; if (!c) return '';
+  if (!colFilterActive()) return rows(c.ids, c.key, 0, true, c.ed);
+  const f = colFiltered(c.ids);
+  return `<p class="sg-count">${f.length} of ${plural(c.ids.length, 'song')}</p>` + (f.length ? rows(f, c.key, f.length, true, false) : `<div class="empty"><h3>No songs match</h3><p>Try another spelling, or clear the filter.</p></div>`);
+}
+function paintColSongs() { const b = $('#colSongs'); if (b) { b.innerHTML = colSongsHTML(); markCurrent(); syncLikes(); watchMoreRows(); } }
+const filterBarHTML = ph => `<div class="cf"><label class="ar-search">${ico('search')}<input id="cfInput" type="search" value="${esc(colFilter.q)}" placeholder="${ph}" aria-label="${ph}" autocomplete="off" spellcheck="false" enterkeyhint="search"></label>
+  <div class="cf-sort" role="radiogroup" aria-label="Sort songs">${COL_SORTS.map(([k, l]) => `<button class="chip${colFilter.sort === k ? ' on' : ''}" role="radio" aria-checked="${colFilter.sort === k}" data-act="cf-sort" data-v="${k}">${l}</button>`).join('')}</div></div>`;
 function collectionView(kind, id) {
   let name, key, artHtml, ids, label = 'Playlist', hue = 200, canEdit = false, round = false, empty, p = null, hero = null;
   if (kind === 'liked') { name = 'Liked songs'; key = 'liked'; ids = listIds(key); artHtml = specialArt('liked'); hue = 335; empty = ['No liked songs yet', 'Tap the heart next to a song to keep it here.']; }
@@ -4736,7 +4781,12 @@ function collectionView(kind, id) {
   h += `<div class="col-meta"><p class="kind">${label}</p><h1 dir="auto">${esc(name)}</h1><div class="pills"><span>${plural(ids.length, 'song')}</span>${total ? `<span>${longTime(total)}</span>` : ''}</div>${icons ? `<div class="col-icons">${icons}</div>` : ''}</div></header>`;
   h += `<div class="col-bar"><button class="btn-wide play" data-act="play-list" data-list="${esc(key)}">${ico('play', 'fillicon')}Play</button><button class="btn-wide ghost" data-act="shuffle-list" data-list="${esc(key)}">${ico('shuffle')}Shuffle</button></div>`;
   if (canEdit && plEdit && ids.length) h += `<p class="edit-hint${editFresh ? ' fresh' : ''}">${ico('grip')}<span>Hold the handle and drag a song to move it. Or tap a number to send it to any spot. Press Done when you’re finished.</span></p>`;
-  if (ids.length) { const ed = canEdit && plEdit; h += `<div class="lib-songs numbered${ed ? ' edit' : ''}${ed && editFresh ? ' fresh' : ''}">${rows(ids, key, 0, true, ed)}</div>`; }
+  if (colFilter.key !== key) { colFilter.key = key; colFilter.q = ''; colFilter.sort = 'order'; }
+  const ed = canEdit && plEdit;
+  if (ed) { colFilter.q = ''; colFilter.sort = 'order'; }
+  colCtx = { key, ids, ed };
+  if (ids.length && !ed && (ids.length >= 4 || colFilterActive())) h += filterBarHTML(canEdit ? 'Filter this playlist' : 'Filter songs');
+  if (ids.length) h += `<div class="lib-songs numbered${ed ? ' edit' : ''}${ed && editFresh ? ' fresh' : ''}" id="colSongs">${colSongsHTML()}</div>`;
   if (canEdit && ids.length && !plEdit) h += `<button class="add-row" data-act="add-songs" data-id="${p.id}">${ico('plus')}Add more songs</button>`;
   else if (!ids.length) h += `<div class="empty"><h3>${empty[0]}</h3><p>${empty[1]}</p>${canEdit ? `<button class="btn primary" data-act="add-songs" data-id="${p.id}">${ico('plus')}Add songs</button>` : ''}</div>`;
   return h;
@@ -4754,6 +4804,7 @@ function searchView() {
 const COL_VIEWS = ['liked', 'recent', 'playlist', 'artist', 'mix'];
 function renderView(animate) {
   const v = $('#view');
+  if (!COL_VIEWS.includes(view.name)) colFilter.key = '';
   colBar = null; heroColor = null;
   v.innerHTML = view.name === 'home' ? homeView()
     : view.name === 'library' ? libraryView()
@@ -4959,7 +5010,9 @@ function askPlaylist({ title, ok, name = '', cover = null, startWith = false, no
     $('#nameCancel').onclick = () => d.close(); $('#nameBack').onclick = () => d.close();
     d.classList.toggle('nm-full', !noCover);
     d.onclose = () => res(result);
-    d.showModal(); input.focus(); input.select();
+    d.showModal();
+    if (noCover) { input.focus(); input.select(); }                         // plain rename: the keyboard is useful
+    else if (document.activeElement && document.activeElement.blur) document.activeElement.blur();   // create / edit page: keyboard only when you tap the name
   });
 }
 $('#coverInput').addEventListener('change', async e => {
@@ -5063,7 +5116,7 @@ function renderPick() {
   const ar = $('#pickArtists'); ar.hidden = !showA;
   ar.innerHTML = showA ? arts.map(a => `<button class="pk-av${pickState.artist === a.name ? ' on' : ''}" data-act="pick-artist" data-v="${esc(a.name)}">${avatarHTML(a.name, a.ids)}<span class="pk-avn trunc" dir="auto">${esc(a.name)}</span></button>`).join('') : '';
   const ab = $('#pickAlbums'); ab.hidden = !showB;
-  ab.innerHTML = showB ? albs.map(a => `<button class="pk-av pk-alb${pickState.album === a.name ? ' on' : ''}" data-act="pick-album" data-v="${esc(a.name)}"><span class="av">${art(T(a.ids[0]))}</span><span class="pk-avn trunc" dir="auto">${esc(a.name)}</span></button>`).join('') : '';
+  ab.innerHTML = showB ? albs.map(a => `<button class="pk-av pk-alb${pickState.album === a.name ? ' on' : ''}" data-act="pick-album" data-v="${esc(a.name)}"><span class="av">${art(bestArtTrack(a.ids))}${pickState.album === a.name ? `<i class="alb-ck">${ico('check')}</i>` : ''}</span><span class="pk-avn trunc" dir="auto">${esc(a.name)}</span><span class="pk-avc">${plural(a.ids.length, 'song')}</span></button>`).join('') : '';
   const list = pickMatches();
   $('#pickList').innerHTML = list.length ? list.map(t => pickRow(t, p.ids.includes(t.id))).join('') : `<div class="empty" style="margin:8px 0"><h3>${tracks.length ? 'No songs match' : 'Your library is empty'}</h3><p>${tracks.length ? 'Try another filter or search.' : 'Add songs to your phone first.'}</p></div>`;
   pickGroups(); markPreview(); updatePickBar();
@@ -5137,7 +5190,8 @@ function act(a, el) {
     case 'settings': renderSettings(); $('#settingsDlg').showModal(); break;
     case 'set-theme': theme.mode = el.dataset.v; applyTheme(); renderSettings(); break;
     case 'set-accent': theme.accent = el.dataset.v; applyTheme(); renderSettings(); break;
-    case 'edit-order': plEdit = !plEdit; editFresh = plEdit; renderView(); editFresh = false; break;
+    case 'edit-order': plEdit = !plEdit; editFresh = plEdit; if (plEdit) { colFilter.q = ''; colFilter.sort = 'order'; } renderView(); editFresh = false; break;
+    case 'cf-sort': colFilter.sort = el.dataset.v; renderView(); break;
     case 'mv-up': case 'mv-down': if (row) { const id = row.dataset.id, dir = a === 'mv-up' ? -1 : 1; reorderPlaylist(arr => { const i = arr.indexOf(id), j = i + dir; if (i >= 0 && j >= 0 && j < arr.length) [arr[i], arr[j]] = [arr[j], arr[i]]; }, id); } break;
     case 'mv-to': if (row) {
       const id = row.dataset.id, p = playlists.find(x => x.id === view.id); if (!p) break;
@@ -5283,6 +5337,7 @@ document.addEventListener('input', e => {
   } else if (el.classList.contains('vol')) setVolume(+el.value);
   else if (el.id === 'arSearch') { arState.q = el.value; paintArtists(); }
   else if (el.id === 'sgSearch') { sgState.q = el.value; paintSongs(); }
+  else if (el.id === 'cfInput') { colFilter.q = el.value; paintColSongs(); }
 });
 const endSeek = () => { if (!seeking) return; seeking = false; lastPct = -1; $$('.seek').forEach(r => r.classList.remove('dragging')); if (pendingSeek != null) { const p = pendingSeek; pendingSeek = null; seekTo(p); } updatePosition(); syncTime(); };
 document.addEventListener('change', e => { if (e.target.classList?.contains('seek')) endSeek(); });

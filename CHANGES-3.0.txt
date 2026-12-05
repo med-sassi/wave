@@ -1,0 +1,7 @@
+Wave 3.0
+- Add songs > Albums: albums now look like real album covers (rounded squares, not cut into circles), with the song count
+  under the name and a tick on the selected album.
+- Create / edit playlist page: the keyboard no longer opens by itself. Tap the name when you want to type.
+- Filter inside a playlist (also Liked songs, Recently played and artist pages): a search field and sort chips
+  (Order, Title, Artist, Newest, Longest). It shows from 4 songs; it is hidden while you reorder with Edit.
+Files: assets/index.html, app/build.gradle.kts
