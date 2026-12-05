@@ -1305,29 +1305,34 @@ textarea.text-in{height:auto;min-height:84px;padding:12px 14px;resize:none;line-
 /* mini player: swipe left, a soft coral glow slides in from the right and a close button appears inside the bar */
 .dock{--rw:0px;--xp:0;transition:transform .3s cubic-bezier(.4,0,.6,1),opacity .26s,scale .3s}
 .dock .dock-red{position:absolute;z-index:5;top:0;bottom:0;right:0;width:var(--rw);display:flex;align-items:center;justify-content:flex-end;overflow:hidden;pointer-events:none;
-  background:linear-gradient(90deg,rgba(255,59,92,0),rgba(214,31,69,.94) 28px,#c2123f 62%,#9b0d33);
-  transition:width .55s cubic-bezier(.34,1.5,.5,1)}
+  border-radius:999px 0 0 999px;box-shadow:-8px 0 22px rgba(60,0,16,.35);
+  background:linear-gradient(90deg,#e3274f,#c2123f 55%,#9b0d33);
+  transition:width .5s cubic-bezier(.22,1,.36,1)}
 .dock .dock-red::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(255,255,255,.26),rgba(255,255,255,0) 48%,rgba(0,0,0,.14));pointer-events:none}
 .dock .dock-red::after{content:"";position:absolute;top:0;bottom:0;width:60px;left:-70px;background:linear-gradient(100deg,transparent,rgba(255,255,255,.34),transparent);transform:skewX(-18deg);opacity:0}
 .dock.armed .dock-red::after{animation:redSheen 1s .12s cubic-bezier(.3,.6,.3,1) both}
 @keyframes redSheen{0%{left:-70px;opacity:0}20%{opacity:1}100%{left:calc(100% + 30px);opacity:0}}
-.dock{transform:scale(calc(1 - var(--xp) * .022),calc(1 - var(--xp) * .075));transform-origin:100% 50%;transition:transform .55s cubic-bezier(.34,1.5,.5,1),opacity .26s}
+.dock{transform:scale(calc(1 - var(--xp) * .022),calc(1 - var(--xp) * .075));transform-origin:100% 50%;transition:transform .55s cubic-bezier(.22,1,.36,1),opacity .26s}
 .dock.dragging,.dock.no-anim{transition:none}
 .dock.closing{transition:transform .26s ease,opacity .26s}
-.dock .now .art{transform:rotate(calc(var(--xp) * -4deg)) scale(calc(1 - var(--xp) * .12));transition:transform .55s cubic-bezier(.34,1.5,.5,1)}
-.dock .play-btn{transform:scale(calc(1 - var(--xp) * .12));transition:transform .55s cubic-bezier(.34,1.5,.5,1)}
+.dock .now .art{transform:rotate(calc(var(--xp) * -4deg)) scale(calc(1 - var(--xp) * .12));transition:transform .55s cubic-bezier(.22,1,.36,1)}
+.dock .play-btn{transform:scale(calc(1 - var(--xp) * .12));transition:transform .55s cubic-bezier(.22,1,.36,1)}
 .dock.dragging .now .art,.dock.dragging .play-btn{transition:none}
-.dock .now,.dock .dock-center{transform:translateX(calc(var(--rw) * -.16));opacity:calc(1 - var(--xp) * .4);transition:transform .55s cubic-bezier(.34,1.5,.5,1),opacity .35s}
+.dock .now,.dock .dock-center{transform:translateX(calc(var(--rw) * -.16));transition:transform .5s cubic-bezier(.22,1,.36,1)}
+.dock .now-open{opacity:calc(1 - var(--xp) * .35);transition:opacity .4s}
+.dock.dragging .now-open{transition:none}
 .dock.dragging .now,.dock.dragging .dock-center,.dock.no-anim .now,.dock.no-anim .dock-center{transition:none}
 .dock.dragging .dock-red,.dock.no-anim .dock-red{transition:none}
-.dock .dock-x{position:relative;flex:none;width:100px;height:100%;display:grid;place-items:center;color:#d61f45;opacity:var(--xp);pointer-events:none}
+.dock .dock-x{position:relative;flex:none;width:100px;height:100%;display:grid;place-items:center;color:#d61f45;opacity:var(--xp);pointer-events:none;transition:opacity .35s ease}
+.dock.dragging .dock-x{transition:none}
 .dock .dock-x::before{content:"";position:absolute;width:50px;height:50px;left:50%;top:50%;margin:-25px 0 0 -25px;border-radius:17px;
   background:linear-gradient(180deg,#fff,#ffe4ea);box-shadow:0 10px 24px rgba(70,0,20,.5),0 2px 0 rgba(255,255,255,.6) inset,0 -3px 0 rgba(214,31,69,.12) inset;
-  transform:scale(calc(.4 + .6 * var(--xp))) rotate(calc((1 - var(--xp)) * 45deg));transition:border-radius .3s,transform .2s}
+  transform:scale(calc(.4 + .6 * var(--xp))) rotate(calc((1 - var(--xp)) * 45deg));transition:border-radius .4s,transform .45s cubic-bezier(.22,1,.36,1)}
+.dock.dragging .dock-x::before,.dock.dragging .dock-x svg{transition:none}
 .dock.armed .dock-x::before{border-radius:25px}
-.dock .dock-x svg{position:relative;width:24px;height:24px;stroke-width:3;transform:scale(calc(.4 + .6 * var(--xp))) rotate(calc((1 - var(--xp)) * -80deg))}
+.dock .dock-x svg{position:relative;width:24px;height:24px;stroke-width:3;transform:scale(calc(.4 + .6 * var(--xp))) rotate(calc((1 - var(--xp)) * -80deg));transition:transform .45s cubic-bezier(.22,1,.36,1)}
 .dock.armed .dock-red,.dock.armed .dock-x{pointer-events:auto}
-.dock.armed .dock-x svg{animation:xPop .6s cubic-bezier(.3,1.6,.5,1)}
+
 .dock.armed .dock-x:active::before{transform:scale(.88)}
 @keyframes xPop{0%{transform:scale(.5) rotate(-90deg)}60%{transform:scale(1.25) rotate(8deg)}100%{transform:scale(1) rotate(0)}}
 .dock.closing{opacity:0;transform:translateY(16px) scale(.94)}
@@ -1442,6 +1447,21 @@ body.glass .pk-row{background:linear-gradient(135deg,rgba(255,255,255,.075),rgba
 .col-bar .btn-wide.play{box-shadow:0 12px 30px color-mix(in srgb,var(--acc) 38%,transparent)}
 .col-bar .btn-wide.ghost{background:rgba(255,255,255,.08);border:1px solid var(--edge)}
 .lib-songs{margin-top:4px}
+/* ===== Wave 2.1e: home filter sections ===== */
+.pill-chips{gap:10px;padding:4px 2px 14px}
+.chip.hc{display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 17px 0 14px;border-radius:999px;font-weight:750;background:linear-gradient(145deg,rgba(255,255,255,.1),rgba(255,255,255,.04));border:1px solid rgba(255,255,255,.08);transition:background .3s,transform .2s,box-shadow .3s}
+.chip.hc svg{width:18px;height:18px;opacity:.85}
+.chip.hc b{min-width:22px;height:22px;padding:0 6px;border-radius:999px;display:grid;place-items:center;font-size:11.5px;font-weight:800;background:rgba(255,255,255,.14)}
+.chip.hc:active{transform:scale(.95)}
+.chip.hc.on,body.glass .chip.hc.on{background:linear-gradient(145deg,color-mix(in srgb,var(--acc) 82%,#fff),var(--acc));color:var(--on-acc);border-color:transparent;box-shadow:0 10px 26px color-mix(in srgb,var(--acc) 38%,transparent)}
+.chip.hc.on svg{opacity:1}
+.chip.hc.on b{background:rgba(0,0,0,.18)}
+.pg-head{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:14px}
+.pg-head h2{font-size:24px;font-weight:800;letter-spacing:-.035em}
+.pg-head span{color:var(--muted);font-size:13px;font-weight:650}
+.pg-actions{margin-bottom:14px}
+.pl-rail{gap:12px}
+.pl-rail .pl-card{flex:0 0 168px;scroll-snap-align:start}
 </style>
 </head>
 <body>
@@ -4226,13 +4246,13 @@ function resetDockSwipe(instant) {
       const dx = t.clientX - dxs;
       const open = w0 ? dx < 24 : curW >= ARM * .78;                  // open: swipe far enough. already open: only a swipe back to the right closes it
       dock.classList.toggle('armed', open); paint(open ? ARM : 0);
-      if (open) dockArmT = setTimeout(autoHideX, 5000);          // the button goes away by itself after 5 seconds    // the bar itself never goes away, only the red part moves
+      if (open) dockArmT = setTimeout(autoHideX, 3000);          // the button goes away by itself after 3 seconds    // the bar itself never goes away, only the red part moves
       ds = null; return;
     }
     if (mode === 'pending' && dock.classList.contains('armed') && !e.target.closest('.dock-x')) {   // tap on the bar while the X is showing: put it back
       dockSwiped = Date.now(); dock.classList.remove('armed'); paint(0); ds = null; return;
     }
-    if (mode === 'pending' && dock.classList.contains('armed')) dockArmT = setTimeout(autoHideX, 5000);   // touched the X area only: keep waiting
+    if (mode === 'pending' && dock.classList.contains('armed')) dockArmT = setTimeout(autoHideX, 3000);   // touched the X area only: keep waiting
     if (ds != null && t && ds - t.clientY > 36 && !dock.classList.contains('armed')) openNp();
     ds = null;
   });
@@ -4290,7 +4310,7 @@ function homeHeader() {
     <div class="hello-brand"><svg class="logo sm" aria-hidden="true"><use href="#i-logo"/></svg><b>wave.</b></div>
     <div class="hello-btns"><button class="round-btn" data-nav="search" aria-label="Search">${ico('search')}</button><button class="round-btn" data-act="open-col" data-kind="liked" aria-label="Liked songs">${ico('heart')}</button></div></header>
     <h1 class="hi">${nm ? `<small>${greeting()}</small>Hi, ${esc(nm)}` : greeting()}</h1>
-    <div class="chips pill-chips" role="tablist" aria-label="Home sections">${HOME_TABS.map(([k, l]) => `<button class="chip${homeTab === k ? ' on' : ''}" role="tab" aria-selected="${homeTab === k}" data-act="home-tab" data-v="${k}">${l}</button>`).join('')}</div>`;
+    <div class="chips pill-chips" role="tablist" aria-label="Home sections">${HOME_TABS.map(([k, l]) => { const ic = { all: 'home', new: 'plus', playlists: 'list', artists: 'music', liked: 'heart' }[k], n = { playlists: playlists.length, artists: artistList().filter(a => a.name !== 'Unknown artist').length, liked: listIds('liked').length }[k]; return `<button class="chip hc${homeTab === k ? ' on' : ''}" role="tab" aria-selected="${homeTab === k}" data-act="home-tab" data-v="${k}">${ico(ic, k === 'liked' && homeTab === k ? 'solid' : '')}<span>${l}</span>${n ? `<b>${n}</b>` : ''}</button>`; }).join('')}</div>`;
 }
 function featureCards() {
   const defs = [
@@ -4326,19 +4346,25 @@ function homeView() {
       <p style="margin:16px 0 0;font-size:13px;color:var(--faint)">You can also drag audio files onto this page.</p></section>`;
   }
   let h = homeHeader();
-  if (homeTab === 'new') return h + section('Recently added', rows(listIds('mix:new'), 'mix:new'));
-  if (homeTab === 'playlists') return h + section('Your playlists', playlistRows());
-  if (homeTab === 'artists') { const l = artistList(); return h + section('Your artists', l.length ? `<div class="cards">${artistCards(l)}</div>` : '<div class="empty"><h3>No artists yet</h3></div>'); }
-  if (homeTab === 'liked') { const ids = listIds('liked'); return h + section('Liked songs', ids.length ? rows(ids, 'liked') : '<div class="empty"><h3>No liked songs yet</h3><p>Tap the heart next to a song to keep it here.</p></div>'); }
+  if (homeTab === 'new') return h + songsPage('Recently added', listIds('mix:new'), 'mix:new', ['Nothing new yet', 'Songs you add will show up here.']);
+  if (homeTab === 'playlists') return h + playlistsView();
+  if (homeTab === 'artists') return h + artistsView();
+  if (homeTab === 'liked') return h + songsPage('Liked songs', listIds('liked'), 'liked', ['No liked songs yet', 'Tap the heart next to a song to keep it here.']);
   h += section('Curated for you', featureCards());
   const rc = listIds('recent').slice(0, 14);
   if (rc.length) h += section('Recently played', `<div class="rail">${rc.map(id => trackCard(id, 'recent')).join('')}</div>`, `<button class="link-btn" data-act="open-col" data-kind="recent">See all</button>`);
-  h += section('Top playlists', playlistRows(), `<button class="link-btn" data-act="tab" data-v="playlists" data-go="library">See all</button>`);
+  h += section('Top playlists', playlists.length ? `<div class="rail pl-rail">${playlists.slice(0, 12).map(playlistCard).join('')}</div>` : playlistRows(), `<button class="link-btn" data-act="tab" data-v="playlists" data-go="library">See all</button>`);
   const arts = artistList().filter(a => a.name !== 'Unknown artist').slice(0, 14);
   if (arts.length) h += section('Your artists', `<div class="rail">${artistCards(arts)}</div>`, `<button class="link-btn" data-act="tab" data-v="artists" data-go="library">See all</button>`);
   const all = listIds('all');
   h += section('Your songs', rows(all, 'all', 8), all.length > 8 ? `<button class="link-btn" data-act="see-all">See all ${all.length}</button>` : '');
   return h;
+}
+function songsPage(title, ids, key, empty) {
+  if (!ids.length) return `<div class="empty"><h3>${empty[0]}</h3><p>${empty[1]}</p></div>`;
+  return `<div class="pg-head"><h2>${title}</h2><span>${plural(ids.length, 'song')}</span></div>
+    <div class="sg-actions pg-actions"><button class="sg-play" data-act="play-list" data-list="${key}">${ico('play', 'fillicon')}Play all</button><button class="sg-shuf" data-act="shuffle-list" data-list="${key}">${ico('shuffle')}Shuffle</button></div>
+    <div class="lib-songs">${rows(ids, key)}</div>`;
 }
 const sgState = { q: '' };
 function songsBodyHTML() {
