@@ -1720,21 +1720,56 @@ input.seek.lg.dragging::-webkit-slider-thumb{transform:scale(1.5)}
    v3.0: album covers in Add songs, filter inside playlists
    ================================================================ */
 .pk2-albums{gap:12px;padding:12px 18px 6px}
-.pk2 .pk-alb{width:92px;gap:6px}
-.pk2 .pk-alb .av{width:84px;height:84px;aspect-ratio:1;border-radius:20px;background:#1a1a20;overflow:hidden;box-shadow:0 8px 20px rgba(0,0,0,.4),inset 0 0 0 1px rgba(255,255,255,.08);transition:transform .25s cubic-bezier(.3,1.5,.5,1),box-shadow .2s}
-.pk2 .pk-alb .av .art{width:100%;height:100%;border-radius:0;aspect-ratio:auto}
-.pk2 .pk-alb .av img,.pk2 .pk-alb .av .art img{border-radius:0;object-fit:cover}
-.pk2 .pk-alb:active .av{transform:scale(.94)}
-.pk2 .pk-alb.on .av{box-shadow:0 0 0 2.5px var(--acc),0 10px 24px color-mix(in srgb,var(--acc) 40%,transparent)}
-.pk2 .pk-alb .pk-avn{max-width:90px;font-size:12.5px;font-weight:750}
+:is(.pk2,.cf-strip) .pk-alb{width:92px;gap:6px}
+:is(.pk2,.cf-strip) .pk-alb .av{width:84px;height:84px;aspect-ratio:1;border-radius:20px;background:#1a1a20;overflow:hidden;box-shadow:0 8px 20px rgba(0,0,0,.4),inset 0 0 0 1px rgba(255,255,255,.08);transition:transform .25s cubic-bezier(.3,1.5,.5,1),box-shadow .2s}
+:is(.pk2,.cf-strip) .pk-alb .av .art{width:100%;height:100%;border-radius:0;aspect-ratio:auto}
+:is(.pk2,.cf-strip) .pk-alb .av img,:is(.pk2,.cf-strip) .pk-alb .av .art img{border-radius:0;object-fit:cover}
+:is(.pk2,.cf-strip) .pk-alb:active .av{transform:scale(.94)}
+:is(.pk2,.cf-strip) .pk-alb.on .av{box-shadow:0 0 0 2.5px var(--acc),0 10px 24px color-mix(in srgb,var(--acc) 40%,transparent)}
+:is(.pk2,.cf-strip) .pk-alb .pk-avn{max-width:90px;font-size:12.5px;font-weight:750}
 .pk-avc{margin-top:-3px;font-size:11.5px;font-weight:600;color:var(--faint)}
 .alb-ck{position:absolute;right:6px;top:6px;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:var(--acc);color:var(--on-acc);box-shadow:0 2px 8px rgba(0,0,0,.45)}
 .alb-ck svg{width:14px;height:14px;stroke-width:3}
-.cf{display:flex;flex-direction:column;gap:10px;margin:4px 0 12px}
-.cf-sort{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:2px}
-.cf-sort::-webkit-scrollbar{display:none}
-.cf-sort .chip{flex:none;height:34px;padding:0 15px}
-#colSongs .sg-count{margin-top:2px}
+
+/* ================================================================
+   v3.1: filter bar + Filter & sort sheet (matches the playlist rows)
+   ================================================================ */
+.cf{display:flex;flex-direction:column;gap:10px;margin:2px 0 14px}
+.cf-top{display:flex;gap:10px}
+.cf-search,.cf-btn{border:1px solid rgba(255,255,255,.07);background:linear-gradient(135deg,rgba(255,255,255,.075),rgba(255,255,255,.03))}
+.cf-search{flex:1;min-width:0;display:flex;align-items:center;gap:11px;height:54px;padding:0 16px;border-radius:19px;transition:border-color .2s,background .2s}
+.cf-search:focus-within{border-color:color-mix(in srgb,var(--acc) 55%,transparent);background:rgba(255,255,255,.09)}
+.cf-search svg{width:19px;height:19px;color:var(--muted);flex:none}
+.cf-search input{flex:1;min-width:0;height:100%;background:none;border:0;outline:0;color:var(--text);font-size:15.5px;font-weight:650}
+.cf-search input::placeholder{color:var(--faint);font-weight:650}
+.cf-btn{position:relative;flex:none;width:54px;height:54px;border-radius:19px;display:grid;place-items:center;color:var(--text);transition:transform .2s cubic-bezier(.3,1.5,.5,1),background .2s,border-color .2s,color .2s}
+.cf-btn svg{width:22px;height:22px}
+.cf-btn:active{transform:scale(.92)}
+.cf-btn.on{color:var(--acc);border-color:color-mix(in srgb,var(--acc) 55%,transparent);background:linear-gradient(135deg,color-mix(in srgb,var(--acc) 26%,rgba(255,255,255,.06)),rgba(255,255,255,.03))}
+.cf-badge{position:absolute;top:-6px;right:-6px;min-width:21px;height:21px;padding:0 6px;border-radius:11px;display:grid;place-items:center;background:var(--acc);color:var(--on-acc);font-style:normal;font-size:11.5px;font-weight:800;box-shadow:0 0 0 3px var(--bg)}
+.cf-badge[hidden]{display:none}
+.cf-tags{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:2px 2px 4px;margin:0 -2px}
+.cf-tags::-webkit-scrollbar{display:none}
+.cf-tag{flex:none;max-width:70%;display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 9px 0 14px;border-radius:17px;color:var(--text);font-size:13px;font-weight:700;background:color-mix(in srgb,var(--acc) 17%,rgba(255,255,255,.05));border:1px solid color-mix(in srgb,var(--acc) 42%,transparent)}
+.cf-tag svg{width:14px;height:14px;flex:none;opacity:.8}
+.cf-count{display:flex;align-items:center;justify-content:space-between;margin:0 4px;color:var(--muted);font-size:13px;font-weight:650}
+.cf-count .link-btn{color:var(--acc);font-weight:750}
+dialog.cf-dlg{width:min(560px,100vw);max-height:88dvh;margin:auto auto 0;border-radius:30px 30px 0 0;border-bottom:0}
+@media(min-width:700px){dialog.cf-dlg{margin:auto;border-radius:30px;border-bottom:1px solid var(--edge)}}
+.cf-sheet{padding:10px 18px calc(16px + env(safe-area-inset-bottom,0px));overflow:hidden}
+.cf-head{display:flex;align-items:center;justify-content:space-between;margin:2px 0 0}
+.cf-body{flex:1;min-height:0;overflow-y:auto;margin:0 -18px;padding:0 18px 6px;overscroll-behavior:contain;scrollbar-width:none}
+.cf-lab{margin:20px 2px 10px;font-size:12px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+.cf-chips{display:flex;flex-wrap:wrap;gap:8px}
+.cf-chips .chip{height:38px;padding:0 16px}
+.cf-strip{display:flex;gap:12px;overflow-x:auto;margin:0 -18px;padding:6px 18px 8px;scrollbar-width:none}
+.cf-strip::-webkit-scrollbar{display:none}
+.cf-strip .pk-av{width:78px}
+.cf-strip .pk-av .av{width:62px}
+.cf-foot{display:flex;gap:10px;margin-top:14px}
+.cf-foot .btn{height:54px;border-radius:19px;font-size:15.5px}
+.cf-foot .btn.primary{flex:1}
+.cf-foot .btn:disabled{opacity:.4}
 </style>
 </head>
 <body>
@@ -1930,6 +1965,15 @@ input.seek.lg.dragging::-webkit-slider-thumb{transform:scale(1.5)}
     <h3>Settings</h3>
     <div id="settingsBody"></div>
     <div class="dlg-actions"><button class="btn primary" type="button" id="settingsDone">Done</button></div>
+  </div>
+</dialog>
+
+<dialog id="cfDlg" class="cf-dlg">
+  <div class="dlg cf-sheet">
+    <span class="sheet-grip" aria-hidden="true"></span>
+    <div class="cf-head"><h3>Filter &amp; sort</h3><button class="icon-btn" id="cfClose" type="button" aria-label="Close"><svg class="i"><use href="#i-close"/></svg></button></div>
+    <div class="cf-body" id="cfBody"></div>
+    <div class="cf-foot"><button class="btn" id="cfReset" type="button">Reset</button><button class="btn primary" id="cfShow" type="button">Show songs</button></div>
   </div>
 </dialog>
 
@@ -4733,15 +4777,22 @@ function libraryView() {
 }
 let heroColor = null, colBar = null;
 /* ---------- filter + sort inside a playlist / liked songs / artist page ---------- */
-const colFilter = { key: '', q: '', sort: 'order' };
-const COL_SORTS = [['order', 'Order'], ['title', 'Title'], ['artist', 'Artist'], ['newest', 'Newest'], ['long', 'Longest']];
+const colFilter = { key: '', q: '', sort: 'order', len: 'any', artist: null, album: null };
+const COL_SORTS = [['order', 'Playlist order'], ['title', 'Title A – Z'], ['artist', 'Artist A – Z'], ['newest', 'Recently added'], ['long', 'Longest first']];
 let colCtx = null;
-const colFilterActive = () => !!colFilter.q.trim() || colFilter.sort !== 'order';
-function colFiltered(ids) {
+const colReset = () => { Object.assign(colFilter, { q: '', sort: 'order', len: 'any', artist: null, album: null }); };
+const colN = () => (colFilter.sort !== 'order' ? 1 : 0) + (colFilter.len !== 'any' ? 1 : 0) + (colFilter.artist ? 1 : 0) + (colFilter.album ? 1 : 0);
+const colActive = () => !!colFilter.q.trim() || colN() > 0;
+function colBase(ids) {                                             // search + length
   const terms = norm(colFilter.q).split(/\s+/).filter(Boolean);
-  const out = terms.length ? ids.filter(id => { const t = T(id); return t && terms.every(w => norm(`${t.name} ${t.artist} ${t.album || ''}`).includes(w)); }) : ids.slice();
+  return ids.filter(id => { const t = T(id); return t && lenOk(t, colFilter.len) && terms.every(w => norm(`${t.name} ${t.artist} ${t.album || ''}`).includes(w)); });
+}
+function colFiltered(ids) {
+  let out = colBase(ids);
+  if (colFilter.artist) out = out.filter(id => artistsOf(T(id)).includes(colFilter.artist));
+  if (colFilter.album) out = out.filter(id => T(id).album === colFilter.album);
   const cmp = (x, y) => String(x || '').localeCompare(String(y || ''), undefined, { sensitivity: 'base', numeric: true });
-  const by = f => out.sort((a, b) => f(T(a), T(b)));
+  const by = f => out.sort((x, y) => f(T(x), T(y)));
   if (colFilter.sort === 'title') by((x, y) => cmp(x.name, y.name));
   else if (colFilter.sort === 'artist') by((x, y) => cmp(x.artist, y.artist) || cmp(x.name, y.name));
   else if (colFilter.sort === 'newest') by((x, y) => (y.added || 0) - (x.added || 0));
@@ -4750,13 +4801,51 @@ function colFiltered(ids) {
 }
 function colSongsHTML() {
   const c = colCtx; if (!c) return '';
-  if (!colFilterActive()) return rows(c.ids, c.key, 0, true, c.ed);
+  if (!colActive()) return rows(c.ids, c.key, 0, true, c.ed);
   const f = colFiltered(c.ids);
-  return `<p class="sg-count">${f.length} of ${plural(c.ids.length, 'song')}</p>` + (f.length ? rows(f, c.key, f.length, true, false) : `<div class="empty"><h3>No songs match</h3><p>Try another spelling, or clear the filter.</p></div>`);
+  return f.length ? rows(f, c.key, f.length, true, false) : `<div class="empty"><h3>No songs match</h3><p>Try another spelling, or change the filter.</p></div>`;
 }
-function paintColSongs() { const b = $('#colSongs'); if (b) { b.innerHTML = colSongsHTML(); markCurrent(); syncLikes(); watchMoreRows(); } }
-const filterBarHTML = ph => `<div class="cf"><label class="ar-search">${ico('search')}<input id="cfInput" type="search" value="${esc(colFilter.q)}" placeholder="${ph}" aria-label="${ph}" autocomplete="off" spellcheck="false" enterkeyhint="search"></label>
-  <div class="cf-sort" role="radiogroup" aria-label="Sort songs">${COL_SORTS.map(([k, l]) => `<button class="chip${colFilter.sort === k ? ' on' : ''}" role="radio" aria-checked="${colFilter.sort === k}" data-act="cf-sort" data-v="${k}">${l}</button>`).join('')}</div></div>`;
+function cfActiveHTML() {                                           // chips for what is active + the count
+  const c = colCtx, f = colFilter; if (!c || !colActive()) return '';
+  const tags = [];
+  if (f.sort !== 'order') tags.push(['sort', COL_SORTS.find(x => x[0] === f.sort)[1]]);
+  if (f.len !== 'any') tags.push(['len', LENS.find(x => x[0] === f.len)[1]]);
+  if (f.artist) tags.push(['artist', f.artist]);
+  if (f.album) tags.push(['album', f.album]);
+  const n = colFiltered(c.ids).length;
+  return (tags.length ? `<div class="cf-tags">${tags.map(([k, l]) => `<button class="cf-tag" data-act="cf-rm" data-v="${k}" aria-label="Remove ${esc(l)}"><span class="trunc" dir="auto">${esc(l)}</span>${ico('close')}</button>`).join('')}</div>` : '')
+    + `<p class="cf-count"><span>${n} of ${plural(c.ids.length, 'song')}</span><button class="link-btn" data-act="cf-clear">Clear all</button></p>`;
+}
+function filterBarHTML(ph) {
+  const n = colN();
+  return `<div class="cf"><div class="cf-top"><label class="cf-search">${ico('search')}<input id="cfInput" type="search" value="${esc(colFilter.q)}" placeholder="${ph}" aria-label="${ph}" autocomplete="off" spellcheck="false" enterkeyhint="search"></label>
+    <button class="cf-btn${n ? ' on' : ''}" id="cfBtn" data-act="cf-open" aria-label="Filter and sort" aria-haspopup="dialog">${ico('sliders')}<i class="cf-badge"${n ? '' : ' hidden'}>${n || ''}</i></button></div><div id="cfActive">${cfActiveHTML()}</div></div>`;
+}
+function paintColSongs() {
+  const b = $('#colSongs'); if (b) { b.innerHTML = colSongsHTML(); markCurrent(); syncLikes(); watchMoreRows(); }
+  const a = $('#cfActive'); if (a) a.innerHTML = cfActiveHTML();
+  const btn = $('#cfBtn'); if (btn) { const n = colN(), bd = btn.querySelector('.cf-badge'); btn.classList.toggle('on', n > 0); bd.hidden = !n; bd.textContent = n || ''; }
+  if ($('#cfDlg').open) renderCf();
+}
+function renderCf() {                                               // the Filter & sort sheet
+  const c = colCtx; if (!c) return;
+  const f = colFilter, base = colBase(c.ids), byA = new Map(), byB = new Map();
+  base.forEach(id => { const t = T(id); artistsOf(t).forEach(n => { if (!byA.has(n)) byA.set(n, []); byA.get(n).push(id); }); if (t.album) { if (!byB.has(t.album)) byB.set(t.album, []); byB.get(t.album).push(id); } });
+  if (f.artist && !byA.has(f.artist)) f.artist = null;
+  if (f.album && !byB.has(f.album)) f.album = null;
+  const top = m => Array.from(m, ([name, ids]) => ({ name, ids })).sort((x, y) => y.ids.length - x.ids.length || x.name.localeCompare(y.name)).slice(0, 40);
+  const arts = top(byA), albs = top(byB), total = colFiltered(c.ids).length;
+  const chips = (list, cur, act) => `<div class="cf-chips" role="radiogroup">${list.map(([k, l]) => `<button class="chip${cur === k ? ' on' : ''}" role="radio" aria-checked="${cur === k}" data-act="${act}" data-v="${k}">${l}</button>`).join('')}</div>`;
+  $('#cfBody').innerHTML = `<div class="cf-lab">Sort by</div>${chips(COL_SORTS, f.sort, 'cf-sort')}
+    <div class="cf-lab">Length</div>${chips(LENS, f.len, 'cf-len')}
+    ${arts.length > 1 ? `<div class="cf-lab">Artist</div><div class="cf-strip">${arts.map(a => `<button class="pk-av${f.artist === a.name ? ' on' : ''}" data-act="cf-artist" data-v="${esc(a.name)}">${avatarHTML(a.name, a.ids)}<span class="pk-avn trunc" dir="auto">${esc(a.name)}</span><span class="pk-avc">${plural(a.ids.length, 'song')}</span></button>`).join('')}</div>` : ''}
+    ${albs.length > 1 ? `<div class="cf-lab">Album</div><div class="cf-strip">${albs.map(a => `<button class="pk-av pk-alb${f.album === a.name ? ' on' : ''}" data-act="cf-album" data-v="${esc(a.name)}"><span class="av">${art(bestArtTrack(a.ids))}${f.album === a.name ? `<i class="alb-ck">${ico('check')}</i>` : ''}</span><span class="pk-avn trunc" dir="auto">${esc(a.name)}</span><span class="pk-avc">${plural(a.ids.length, 'song')}</span></button>`).join('')}</div>` : ''}`;
+  $('#cfShow').textContent = total ? `Show ${plural(total, 'song')}` : 'No songs match';
+  $('#cfReset').disabled = !colN();
+}
+$('#cfClose').onclick = () => $('#cfDlg').close();
+$('#cfShow').onclick = () => $('#cfDlg').close();
+$('#cfReset').onclick = () => { colFilter.sort = 'order'; colFilter.len = 'any'; colFilter.artist = null; colFilter.album = null; paintColSongs(); };
 function collectionView(kind, id) {
   let name, key, artHtml, ids, label = 'Playlist', hue = 200, canEdit = false, round = false, empty, p = null, hero = null;
   if (kind === 'liked') { name = 'Liked songs'; key = 'liked'; ids = listIds(key); artHtml = specialArt('liked'); hue = 335; empty = ['No liked songs yet', 'Tap the heart next to a song to keep it here.']; }
@@ -4781,11 +4870,11 @@ function collectionView(kind, id) {
   h += `<div class="col-meta"><p class="kind">${label}</p><h1 dir="auto">${esc(name)}</h1><div class="pills"><span>${plural(ids.length, 'song')}</span>${total ? `<span>${longTime(total)}</span>` : ''}</div>${icons ? `<div class="col-icons">${icons}</div>` : ''}</div></header>`;
   h += `<div class="col-bar"><button class="btn-wide play" data-act="play-list" data-list="${esc(key)}">${ico('play', 'fillicon')}Play</button><button class="btn-wide ghost" data-act="shuffle-list" data-list="${esc(key)}">${ico('shuffle')}Shuffle</button></div>`;
   if (canEdit && plEdit && ids.length) h += `<p class="edit-hint${editFresh ? ' fresh' : ''}">${ico('grip')}<span>Hold the handle and drag a song to move it. Or tap a number to send it to any spot. Press Done when you’re finished.</span></p>`;
-  if (colFilter.key !== key) { colFilter.key = key; colFilter.q = ''; colFilter.sort = 'order'; }
+  if (colFilter.key !== key) { colFilter.key = key; colReset(); }
   const ed = canEdit && plEdit;
-  if (ed) { colFilter.q = ''; colFilter.sort = 'order'; }
+  if (ed) colReset();
   colCtx = { key, ids, ed };
-  if (ids.length && !ed && (ids.length >= 4 || colFilterActive())) h += filterBarHTML(canEdit ? 'Filter this playlist' : 'Filter songs');
+  if (ids.length && !ed) h += filterBarHTML(canEdit ? 'Filter this playlist' : 'Filter songs');
   if (ids.length) h += `<div class="lib-songs numbered${ed ? ' edit' : ''}${ed && editFresh ? ' fresh' : ''}" id="colSongs">${colSongsHTML()}</div>`;
   if (canEdit && ids.length && !plEdit) h += `<button class="add-row" data-act="add-songs" data-id="${p.id}">${ico('plus')}Add more songs</button>`;
   else if (!ids.length) h += `<div class="empty"><h3>${empty[0]}</h3><p>${empty[1]}</p>${canEdit ? `<button class="btn primary" data-act="add-songs" data-id="${p.id}">${ico('plus')}Add songs</button>` : ''}</div>`;
@@ -5190,8 +5279,14 @@ function act(a, el) {
     case 'settings': renderSettings(); $('#settingsDlg').showModal(); break;
     case 'set-theme': theme.mode = el.dataset.v; applyTheme(); renderSettings(); break;
     case 'set-accent': theme.accent = el.dataset.v; applyTheme(); renderSettings(); break;
-    case 'edit-order': plEdit = !plEdit; editFresh = plEdit; if (plEdit) { colFilter.q = ''; colFilter.sort = 'order'; } renderView(); editFresh = false; break;
-    case 'cf-sort': colFilter.sort = el.dataset.v; renderView(); break;
+    case 'edit-order': plEdit = !plEdit; editFresh = plEdit; if (plEdit) colReset(); renderView(); editFresh = false; break;
+    case 'cf-open': renderCf(); $('#cfDlg').showModal(); break;
+    case 'cf-sort': colFilter.sort = el.dataset.v; paintColSongs(); break;
+    case 'cf-len': colFilter.len = el.dataset.v; paintColSongs(); break;
+    case 'cf-artist': colFilter.artist = colFilter.artist === el.dataset.v ? null : el.dataset.v; paintColSongs(); break;
+    case 'cf-album': colFilter.album = colFilter.album === el.dataset.v ? null : el.dataset.v; paintColSongs(); break;
+    case 'cf-rm': { const k = el.dataset.v; if (k === 'sort') colFilter.sort = 'order'; else if (k === 'len') colFilter.len = 'any'; else colFilter[k] = null; paintColSongs(); break; }
+    case 'cf-clear': colReset(); { const i = $('#cfInput'); if (i) i.value = ''; } paintColSongs(); break;
     case 'mv-up': case 'mv-down': if (row) { const id = row.dataset.id, dir = a === 'mv-up' ? -1 : 1; reorderPlaylist(arr => { const i = arr.indexOf(id), j = i + dir; if (i >= 0 && j >= 0 && j < arr.length) [arr[i], arr[j]] = [arr[j], arr[i]]; }, id); } break;
     case 'mv-to': if (row) {
       const id = row.dataset.id, p = playlists.find(x => x.id === view.id); if (!p) break;

@@ -1,0 +1,8 @@
+Wave 3.1
+- New playlist filter, in the same style as the playlist rows: a search bar plus a filter button (with a number badge
+  when something is active). It is on every playlist, Liked songs, Recently played, mixes and artist pages (not only big ones).
+- The filter button opens a Filter & sort sheet: sort (playlist order, title, artist, recently added, longest), length,
+  artist circles and album covers (same look as Add songs). The button at the bottom shows how many songs match.
+- What is active shows as small chips under the bar (tap one to remove it) with "12 of 78 songs - Clear all".
+- Sorting and filtering only change what you see; the playlist order is not changed. Hidden while you reorder with Edit.
+Files: assets/index.html, app/build.gradle.kts
