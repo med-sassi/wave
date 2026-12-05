@@ -1305,22 +1305,25 @@ textarea.text-in{height:auto;min-height:84px;padding:12px 14px;resize:none;line-
 /* mini player: swipe left, it is heavy. The bar slides a little and a ring fills up; a full ring closes the player */
 .dock{touch-action:pan-y}
 .dock.dragging{transition:none!important;animation:none!important;will-change:transform}
-.dock.settling{transition:transform .38s cubic-bezier(.22,1,.36,1)!important}
-.dock.closing{transform:translate3d(-118%,0,0)!important;opacity:0;transition:transform .5s cubic-bezier(.5,0,.75,0),opacity .4s ease .1s!important}
+.dock.settling{transition:transform .42s cubic-bezier(.22,1,.36,1)!important}
+.dock.closing{transform:translate3d(-118%,0,0)!important;opacity:0;transition:transform .42s cubic-bezier(.5,0,.75,0),opacity .35s ease .05s!important}
 .tab.tab-new svg{color:var(--acc)}
 .tab.tab-new:active{transform:scale(.86)}
 @media(max-width:899px){.tab.tab-new{background:color-mix(in srgb,var(--acc) 18%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--acc) 40%,transparent)}.tab.tab-new svg{stroke-width:2.6}}
-.dock-ring{position:fixed;z-index:21;width:60px;height:60px;pointer-events:none;opacity:0;visibility:hidden;transform:translate3d(0,0,0) scale(.5);will-change:transform,opacity;filter:drop-shadow(0 6px 14px rgba(0,0,0,.4))}
+.dock-ring{position:fixed;z-index:21;width:60px;height:60px;pointer-events:none;opacity:0;visibility:hidden;transform:translate3d(16px,0,0) scale(.6);will-change:transform,opacity;filter:drop-shadow(0 6px 14px rgba(0,0,0,.4))}
 .dock-ring.show{visibility:visible}
-.dock-ring .rg-disc{position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 35% 25%,rgba(255,255,255,.2),rgba(24,22,30,.82) 62%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.18),inset 0 1px 0 rgba(255,255,255,.35)}
+.dock-ring .rg-disc{position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 35% 25%,rgba(255,255,255,.2),rgba(24,22,30,.85) 62%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.18),inset 0 1px 0 rgba(255,255,255,.35);transition:background .25s}
 .dock-ring svg.rg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg);overflow:visible}
 .dock-ring .rg-track{fill:none;stroke:rgba(255,255,255,.16);stroke-width:3.5}
 .dock-ring .rg-arc{fill:none;stroke:url(#rgGrad);stroke-width:4;stroke-linecap:round;stroke-dasharray:157.1;stroke-dashoffset:157.1}
-.dock-ring .rg-x{position:absolute;left:50%;top:50%;width:22px;height:22px;margin:-11px 0 0 -11px;color:#fff;stroke-width:3;opacity:.35;will-change:transform,opacity}
+.dock-ring .rg-x{position:absolute;left:50%;top:50%;width:22px;height:22px;margin:-11px 0 0 -11px;color:#fff;stroke-width:3;opacity:.4;will-change:transform,opacity}
 .dock-ring.full .rg-disc{background:linear-gradient(160deg,#ff8a8a,#ff4d6d 55%,#e0245e);box-shadow:0 0 0 1px rgba(255,255,255,.3),0 8px 24px rgba(255,77,109,.5)}
 .dock-ring.full{animation:ringDone .38s cubic-bezier(.3,1.5,.5,1) forwards}
 @keyframes ringDone{0%{transform:scale(1)}50%{transform:scale(1.22)}100%{transform:scale(1.1)}}
-.dock-ring.pop{opacity:0!important;transform:scale(1.6)!important;transition:transform .32s cubic-bezier(.2,.7,.3,1),opacity .28s ease!important;animation:none}
+.dock-ring.settling{transition:transform .45s cubic-bezier(.22,1,.36,1),opacity .35s ease!important}
+.dock-ring.settling .rg-arc{transition:stroke-dashoffset .45s cubic-bezier(.22,1,.36,1)}
+.dock-ring.settling .rg-x{transition:opacity .3s ease,transform .45s cubic-bezier(.22,1,.36,1)}
+.dock-ring.pop{opacity:0!important;transform:translate3d(-30px,0,0) scale(1.5)!important;transition:transform .4s cubic-bezier(.4,0,.6,1),opacity .3s ease!important;animation:none}
 @media(min-width:900px){.dock-ring{display:none}}
 /* ===== Wave 2.1b: songs + playlists in the library ===== */
 .sg-top{display:flex;flex-direction:column;gap:12px;margin-bottom:14px}
@@ -4235,72 +4238,66 @@ function closePlayer() {
   try { if (window.WaveNative && WaveNative.clearNowPlaying) WaveNative.clearNowPlaying(); } catch (e) {}
   toast('Player closed');
 }
-let dockSwiped = 0, dockRaf = 0;
-// p = how full the ring is (0..1). While your finger is down the ring follows it 1:1 (no lag); on release it eases back.
-const rg = { p: 0, tp: 0, t: 0, drag: false, done: false, travel: 220 };
-const RING_C = 157.1, OFF_MAX = 84, RING_DEAD = 46;   // you have to pull ~46px before anything appears
+let dockSwiped = 0, dockRaf = 0, dockTimer = 0;
+// Swipe the bar left: it follows your finger with soft resistance and a round X bubble appears behind it.
+// Past the mark the bubble turns red; let go there and the bar slides away and the player closes. Let go earlier and it springs back.
+const sw = { pull: 0, armed: false, drag: false, rest: null, x0: 0 };
+const SW_DEAD = 12, SW_MARK = 190, SW_MAX = 96, RING_C = 157.1;   // the ring is full after pulling 190px
 function dockGeom() {
   const d = $('#dock'), ring = $('#dockRing'), r = d.getBoundingClientRect();
-  if (!d.style.transform) { rg.rest = r; }
-  const q = rg.rest || r;
-  rg.travel = Math.max(200, q.width * .6);
+  if (!d.style.transform && !d.classList.contains('settling')) sw.rest = r;
+  const q = sw.rest || r;
   ring.style.left = (q.right - 82) + 'px'; ring.style.top = (q.top + q.height / 2 - 30) + 'px';
 }
-function dockRender(p) {
+function dockRender() {
+  dockRaf = 0;
   const d = $('#dock'), ring = $('#dockRing'), arc = ring.querySelector('.rg-arc'), x = ring.querySelector('.rg-x');
-  const off = OFF_MAX * (1 - Math.exp(-p * 3.2));       // the bar follows the finger and slows down: it feels heavy, but never lags
-  d.style.transform = off > .3 ? `translate3d(${(-off).toFixed(1)}px,0,0)` : '';
+  const pull = sw.pull, p = Math.min(1, pull / SW_MARK);
+  const off = SW_MAX * (1 - Math.exp(-pull / 100));       // starts at 0 and grows smoothly: even a tiny swipe moves the bar by the same tiny amount
+  d.style.transform = off > .05 ? `translate3d(${(-off).toFixed(2)}px,0,0)` : '';
   arc.style.strokeDashoffset = (RING_C * (1 - p)).toFixed(2);
-  if (!ring.classList.contains('full') && !ring.classList.contains('pop')) {
-    const a = Math.min(1, p * 5);
-    ring.style.opacity = a.toFixed(3);
-    ring.style.transform = `translate3d(${((1 - a) * 16).toFixed(1)}px,0,0) scale(${(.5 + .5 * a).toFixed(3)})`;
-    x.style.opacity = (.35 + .65 * p).toFixed(3);
-    x.style.transform = `scale(${(.75 + .25 * Math.min(1, p * 1.5)).toFixed(3)}) rotate(${((1 - p) * -45).toFixed(1)}deg)`;
-  }
-  ring.classList.toggle('show', p > .004 || ring.classList.contains('full'));
+  const a = Math.min(1, pull / 70);                       // the ring fades in softly over the first 70px
+  ring.classList.add('show');
+  ring.style.opacity = (a * a).toFixed(3);
+  ring.style.transform = `translate3d(${((1 - a) * 16).toFixed(1)}px,0,0) scale(${(.6 + .4 * a).toFixed(3)})`;
+  x.style.opacity = (.4 + .6 * p).toFixed(3);
+  x.style.transform = `rotate(${((1 - p) * -60).toFixed(1)}deg)`;
+  if (p >= 1 && !sw.armed) { sw.armed = true; ringComplete(); }
 }
-function ringLoop(now) {
-  const dt = Math.min(48, now - (rg.t || now)), k = dt / 16.67; rg.t = now;
-  if (rg.drag) rg.p = rg.tp;                              // finger down: straight from the finger
-  else rg.p = Math.max(0, rg.p - Math.max(.012 * k, rg.p * .14 * k));   // finger up: glide back, easing out
-  dockRender(rg.p);
-  if (rg.drag && !rg.done && rg.p >= .999) { ringComplete(); return; }
-  if (rg.drag || rg.p > .002) dockRaf = requestAnimationFrame(ringLoop);
-  else { dockRaf = 0; dockClear(); }
-}
-function ringStart() { if (!dockRaf) { rg.t = 0; dockRaf = requestAnimationFrame(ringLoop); } }
-function ringComplete() {                              // the ring is a full circle: the song closes
-  rg.done = true; dockRaf = 0;
-  $('#dockRing').classList.add('full'); dockRender(1);
+function ringComplete() {                                  // full circle: it turns red and the player closes
+  const ring = $('#dockRing');
+  sw.drag = false; ring.classList.add('full');
   try { if (navigator.vibrate) navigator.vibrate([18, 30, 24]); } catch (e) {}
-  setTimeout(dismissPlayer, 230);
+  clearTimeout(dockTimer); dockTimer = setTimeout(dismissPlayer, 240);
 }
+function swQueue() { if (!dockRaf) dockRaf = requestAnimationFrame(dockRender); }
 function dockClear() {
-  const d = $('#dock'), ring = $('#dockRing'), x = ring.querySelector('.rg-x');
-  cancelAnimationFrame(dockRaf); dockRaf = 0; rg.p = rg.tp = 0; rg.drag = false; rg.done = false;
+  const d = $('#dock'), ring = $('#dockRing');
+  cancelAnimationFrame(dockRaf); dockRaf = 0; clearTimeout(dockTimer);
+  sw.pull = 0; sw.armed = false; sw.drag = false;
   d.classList.remove('dragging', 'closing', 'settling'); d.style.transform = '';
-  ring.classList.remove('show', 'full', 'pop'); ring.style.opacity = ''; ring.style.transform = '';
-  x.style.opacity = ''; x.style.transform = '';
-  ring.querySelector('.rg-arc').style.strokeDashoffset = RING_C;
+  ring.classList.remove('show', 'full', 'settling', 'pop'); ring.style.opacity = ''; ring.style.transform = '';
+  const x = ring.querySelector('.rg-x'); x.style.opacity = ''; x.style.transform = ''; ring.querySelector('.rg-arc').style.strokeDashoffset = RING_C;
 }
-function dismissPlayer() {                             // the ring pops, the bar glides away, then the player is closed
+function swSettle() {                                    // let go before the mark: everything glides back with one easing
+  const d = $('#dock'), ring = $('#dockRing');
+  cancelAnimationFrame(dockRaf); dockRaf = 0; sw.drag = false; sw.armed = false;
+  d.classList.remove('dragging'); d.classList.add('settling'); ring.classList.add('settling');
+  void d.offsetWidth;
+  d.style.transform = ''; ring.style.opacity = '0'; ring.style.transform = 'translate3d(16px,0,0) scale(.6)';
+  ring.querySelector('.rg-arc').style.strokeDashoffset = RING_C;
+  clearTimeout(dockTimer); dockTimer = setTimeout(dockClear, 480);
+}
+function dismissPlayer() {                               // past the mark: the bar glides off to the left, then the player is closed
   const d = $('#dock'), ring = $('#dockRing'); if (d.classList.contains('closing')) return;
-  cancelAnimationFrame(dockRaf); dockRaf = 0;
-  d.classList.add('dragging'); d.style.transform = '';  // start the glide from where the bar is now
-  void d.offsetWidth; d.classList.remove('dragging'); d.classList.add('closing');
+  cancelAnimationFrame(dockRaf); dockRaf = 0; sw.drag = false;
+  d.classList.remove('dragging'); d.classList.add('closing');
+  void d.offsetWidth;
   ring.classList.add('pop');
-  setTimeout(closePlayer, 520);
+  setTimeout(closePlayer, 420);
 }
 function resetDockSwipe() { dockClear(); }
-function peekDock() {                                  // once, ever: the ring starts to fill and unwinds, so you know the bar can be swiped
-  try { if (localStorage.getItem('wave.peek')) return; } catch (e) {}
-  const d = $('#dock');
-  if (!matchMedia('(max-width:899px)').matches || d.hidden || d.classList.contains('dragging') || d.classList.contains('closing')) return;
-  try { localStorage.setItem('wave.peek', '1'); } catch (e) {}
-  dockGeom(); d.classList.add('dragging'); rg.drag = true; rg.tp = .22; rg.peek = true; ringStart();
-  setTimeout(() => { if (!rg.peek) return; rg.peek = false; rg.tp = 0; rg.drag = false; ringStart(); }, 700);
-}
+function peekDock() {}
 /* swipe down on the player to tuck it into the bottom bar; swipe up on the bar to open it; swipe the bar left to close it */
 (function gestures() {
   const np = $('#np'), sc = $('.np-scroll'), dock = $('#dock');
@@ -4334,8 +4331,8 @@ function peekDock() {                                  // once, ever: the ring s
   np.addEventListener('touchend', end); np.addEventListener('touchcancel', end);
   let ds = null, dxs = 0, dmode = null;
   dock.addEventListener('touchstart', e => {
-    if (e.touches.length !== 1 || e.target.closest('input[type=range]') || dock.classList.contains('closing') || rg.done) { ds = null; dmode = null; return; }
-    rg.peek = false; dockClear(); dockGeom();
+    if (e.touches.length !== 1 || e.target.closest('input[type=range]') || dock.classList.contains('closing')) { ds = null; dmode = null; return; }
+    dockClear(); dockGeom();
     ds = e.touches[0].clientY; dxs = e.touches[0].clientX; dmode = 'pending';
   }, { passive: true });
   dock.addEventListener('touchmove', e => {
@@ -4343,23 +4340,24 @@ function peekDock() {                                  // once, ever: the ring s
     const x = e.touches[0].clientX - dxs, y = e.touches[0].clientY - ds;
     if (dmode === 'pending') {
       if (Math.abs(x) < 8 && Math.abs(y) < 8) return;
-      if (Math.abs(x) > Math.abs(y) * 1.5 && x < 0) { if (x > -14) return; dmode = 'drag'; dock.classList.add('dragging'); rg.drag = true; }
+      if (Math.abs(x) > Math.abs(y) * 1.5 && x < 0) { if (x > -SW_DEAD) return; dmode = 'drag'; sw.x0 = x; dock.classList.add('dragging'); sw.drag = true; }
       else { dmode = 'skip'; return; }
     }
-    rg.tp = Math.max(0, Math.min(1, (-x - RING_DEAD) / rg.travel));    // nothing happens for the first 46px, then the ring follows your finger
-    ringStart();
+    sw.pull = Math.max(0, sw.x0 - x);                      // measured from where the swipe was recognised: no jump at the start
+    swQueue();
     e.preventDefault();
   }, { passive: false });
   dock.addEventListener('touchend', e => {
     const t = e.changedTouches[0], mode = dmode; dmode = null;
     if (mode === 'drag') {
-      dockSwiped = Date.now(); rg.drag = false; rg.tp = 0;                 // let go before it is full: the ring unwinds and the bar glides back
-      ringStart(); ds = null; return;
+      dockSwiped = Date.now(); ds = null;
+      if (sw.armed) return; swSettle();
+      return;
     }
     if (ds != null && t && ds - t.clientY > 36) openNp();
     ds = null;
   });
-  dock.addEventListener('touchcancel', () => { if (dmode === 'drag') { rg.drag = false; rg.tp = 0; ringStart(); } ds = null; dmode = null; });
+  dock.addEventListener('touchcancel', () => { if (dmode === 'drag' && !sw.armed) swSettle(); ds = null; dmode = null; });
   document.addEventListener('click', e => { if (dockSwiped && Date.now() - dockSwiped < 450 && dock.contains(e.target)) { e.preventDefault(); e.stopPropagation(); } }, true);
   new MutationObserver(() => { if (dock.hidden) resetDockSwipe(); else setTimeout(peekDock, 1800); }).observe(dock, { attributes: true, attributeFilter: ['hidden'] });
 })();
