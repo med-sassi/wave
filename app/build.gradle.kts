@@ -11,8 +11,8 @@ android {
         applicationId = "com.wave.music"
         minSdk = 26
         targetSdk = 34
-        versionCode = 26
-        versionName = "2.6"
+        versionCode = 27
+        versionName = "2.7"
     }
     // Same signing key on every build, so a new APK installs over the old one.
     signingConfigs {

@@ -1,0 +1,6 @@
+Wave 2.7
+- Mini player: heavier pull (ring fills after ~300px, the bar only moves a little) and a better close animation (ring bursts, bar shrinks and fades away).
+- Removed the "New playlist" buttons from Home. Create playlists with the + in the bottom bar (and the Library).
+- New create-playlist dialog: big picture tile, large name field, quick name ideas, "Choose songs / Start empty" cards.
+- New Add songs screen: full screen, search, All / Artists / Albums / Duration filters, artist circles, sort, select many songs then tap Add.
+Files: assets/index.html, app/build.gradle.kts
