@@ -1547,7 +1547,6 @@ let curUrl = null, loadToken = 0, errorStreak = 0;
 let wantPlay = false, playStartAt = 0, resumeTries = 0;   // used to recover from a pause that nobody asked for
 const T = id => tmap.get(id);
 const online = new Map();   // songs found online (Deezer / Audius), kept when saved in a playlist or liked
-const discover = { search: [], audius: [] };
 const reindex = () => { tmap = new Map(); tracks.forEach(t => tmap.set(t.id, t)); online.forEach(t => tmap.set(t.id, t)); likedSet = new Set(liked); };
 
 /* ---------- IndexedDB (songs + covers) ---------- */
@@ -3462,7 +3461,6 @@ function listIds(key) {
   if (key === 'liked') return liked.filter(id => tmap.has(id));
   if (key === 'recent') return recent.filter(id => tmap.has(id));
   if (key === 'search') return searchTracks().map(t => t.id);
-  if (key.startsWith('online:')) return (discover[key.slice(7)] || []).filter(id => tmap.has(id));
   if (key === 'mix:daily') { const d = new Date(); return seededShuffle(tracks.map(t => t.id), hash(`${d.getFullYear()}-${d.getMonth()}-${d.getDate()}|${tracks.length}`)).slice(0, 50); }
   if (key === 'mix:new') return tracks.slice().sort((x, y) => (y.added || 0) - (x.added || 0)).slice(0, 40).map(t => t.id);
   if (key === 'mix:top') return tracks.filter(t => plays[t.id] > 0).sort((x, y) => plays[y.id] - plays[x.id]).slice(0, 40).map(t => t.id);
@@ -4349,7 +4347,6 @@ function ctl(k) {
 function act(a, el) {
   const row = el.closest('.track');
   switch (a) {
-    case 'ds-src': dState.src = el.dataset.v; renderView(); break;
     case 'back': goBack(); break;
     case 'home-tab': homeTab = el.dataset.v; renderView(true); break;
     case 'pick-len': pickState.len = el.dataset.v; renderPick(); break;
@@ -4494,10 +4491,6 @@ document.addEventListener('input', e => {
     paintSeek(el.value / 1000, pos, dur, true);
     pendingSeek = pos;   // applied once, when you let go
   } else if (el.classList.contains('vol')) setVolume(+el.value);
-  else if (el.id === 'dsInput') {
-    clearTimeout(dTimer);
-    dTimer = setTimeout(() => { dState.q = el.value.trim(); loadDiscover(); }, 450);
-  }
 });
 const endSeek = () => { if (!seeking) return; seeking = false; lastPct = -1; $$('.seek').forEach(r => r.classList.remove('dragging')); if (pendingSeek != null) { const p = pendingSeek; pendingSeek = null; seekTo(p); } updatePosition(); syncTime(); };
 document.addEventListener('change', e => { if (e.target.classList?.contains('seek')) endSeek(); });
