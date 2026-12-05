@@ -1,0 +1,5 @@
+Wave 2.4
+- Mini player swipe: no X button anymore. Swipe the bar from right to left and it shrinks into a round disc with the cover.
+  Keep dragging the disc to the end of the screen and hold it there for a moment (red ring) to close the player.
+  A fast flick never closes it, and letting go earlier springs it back into a bar.
+Files: assets/index.html, app/build.gradle.kts
