@@ -1306,7 +1306,7 @@ textarea.text-in{height:auto;min-height:84px;padding:12px 14px;resize:none;line-
 .dock{touch-action:pan-y}
 .dock.dragging{transition:none!important;animation:none!important;will-change:transform}
 .dock.settling{transition:transform .42s cubic-bezier(.22,1,.36,1)!important}
-.dock.closing{transform:translate3d(-8px,6px,0) scale(.9)!important;opacity:0;filter:blur(2px);transition:transform .5s cubic-bezier(.5,0,.2,1),opacity .42s ease .04s,filter .4s ease!important}
+.dock.closing{transform:translate3d(-118%,0,0)!important;opacity:0;transition:transform .42s cubic-bezier(.5,0,.75,0),opacity .35s ease .05s!important}
 .tab.tab-new svg{color:var(--acc)}
 .tab.tab-new:active{transform:scale(.86)}
 @media(max-width:899px){.tab.tab-new{background:color-mix(in srgb,var(--acc) 18%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--acc) 40%,transparent)}.tab.tab-new svg{stroke-width:2.6}}
@@ -1320,7 +1320,7 @@ textarea.text-in{height:auto;min-height:84px;padding:12px 14px;resize:none;line-
 @keyframes ringDone{0%{transform:scale(1)}50%{transform:scale(1.18)}100%{transform:scale(1.08)}}
 .dock-ring.settling{transition:transform .45s cubic-bezier(.22,1,.36,1),opacity .35s ease!important}
 .dock-ring.settling .rg-arc{transition:stroke-dashoffset .45s cubic-bezier(.22,1,.36,1)}
-.dock-ring.pop{opacity:0!important;transform:translate3d(0,0,0) scale(1.7)!important;transition:transform .45s cubic-bezier(.2,.7,.2,1),opacity .35s ease!important;animation:none}
+.dock-ring.pop{opacity:0!important;transform:translate3d(-30px,0,0) scale(1.3)!important;transition:transform .4s cubic-bezier(.4,0,.6,1),opacity .3s ease!important;animation:none}
 @media(min-width:900px){.dock-ring{display:none}}
 /* ===== Wave 2.1b: songs + playlists in the library ===== */
 .sg-top{display:flex;flex-direction:column;gap:12px;margin-bottom:14px}
@@ -1623,6 +1623,56 @@ dialog#pickDlg.wide{width:min(560px,calc(100vw - 28px));height:min(94dvh,860px)}
 .pk2-bar .btn:disabled{opacity:.4;box-shadow:none}
 .pk2 .pv-ico{opacity:0;transition:opacity .2s,background .2s}
 .pk2 .pv.on .pv-ico{opacity:1}
+
+/* ===== Wave 2.8 ===== */
+.nm-top{display:flex;align-items:center;gap:10px;margin:0 0 14px}
+.nm-top h3{flex:1;margin:0!important}
+.nm-back,.nm-sp{flex:none;width:44px;height:44px}
+.nm-back,.nm-grip{display:none}
+dialog#nameDlg:not(.nm-full) .nm-top{margin:4px 0 12px}
+dialog#nameDlg:not(.nm-full) .nm-sp{display:none}
+dialog#nameDlg:not(.nm-full) .nm-grip{display:block}
+@media(max-width:700px){
+  dialog#nameDlg.nm-full{width:100%!important;max-width:100%!important;height:100dvh!important;max-height:100dvh!important;border-radius:0;border:0;margin:0;background:var(--bg,#0b0c10)}
+  #nameDlg.nm-full .nm-back{display:grid}
+  #nameDlg.nm-full .nm-grip{display:none}
+  #nameDlg.nm-full .dlg.nm2{height:100%;padding:calc(env(safe-area-inset-top,0px) + 10px) 20px 0;overflow-y:auto;overscroll-behavior:contain}
+  #nameDlg.nm-full .nm-top{margin-bottom:6px}
+  #nameDlg.nm-full .form-row{margin-top:16px;gap:22px}
+  #nameDlg.nm-full .cover-pick{width:176px;height:176px;border-radius:46px;font-size:15px}
+  #nameDlg.nm-full .cover-pick svg{width:36px;height:36px}
+  #nameDlg.nm-full .field input{height:64px;font-size:23px;border-radius:22px}
+  #nameDlg.nm-full .name-ideas{margin-top:16px}
+  #nameDlg.nm-full .start-with{margin-top:22px}
+  #nameDlg.nm-full .dlg-actions{position:sticky;bottom:0;margin:auto -20px 0;padding:22px 20px calc(env(safe-area-inset-bottom,0px) + 16px);background:linear-gradient(180deg,transparent,var(--bg,#0b0c10) 42%)}
+  #nameDlg.nm-full #nameCancel{display:none}
+  #nameDlg.nm-full .dlg-actions .btn.primary{flex:1;height:60px;border-radius:999px;font-size:17px}
+}
+#nameDlg .cover-pick.has{background-size:cover}
+/* add songs: calmer */
+.pk2 .pk2-ttl p{display:none}
+.pk2 .pk-search{background:rgba(255,255,255,.05)!important;border-color:transparent!important;height:50px!important}
+.pk2-chips{padding-top:2px}
+.pk2-chips .chip{height:40px;padding:0 16px;font-size:14px;font-weight:700;background:rgba(255,255,255,.05);box-shadow:none}
+.pk2-chips .chip.on{background:color-mix(in srgb,var(--acc) 15%,transparent);box-shadow:inset 0 0 0 1.5px var(--acc)}
+.pk2 .pk-av{width:70px}
+.pk2 .pk-av .av,.pk-alb .av{width:56px}
+.pk2 .pk-avs{padding-top:12px!important;padding-bottom:0!important}
+.pk2 .searching .pk2-chips,.pk2.searching .pk2-chips,.pk2.searching .pk2-dur,.pk2.searching .pk-avs,.pk2.searching .pk2-albums{display:none}
+.pk2-count{margin:12px 0 4px}
+.pk2-count b{font-size:15px;font-weight:700;color:var(--muted)}
+.pk2-sel,.pk2-sort{font-size:13px;height:32px;padding:0 8px;font-weight:700}
+.pk2 .pk-row,body.glass .pk2 .pk-row{padding:6px 8px;margin-bottom:0}
+.pk2 .pk-row.is-sel,body.glass .pk2 .pk-row.is-sel{background:rgba(255,255,255,.05)}
+.pk2 .pk-row .pv{width:56px;height:56px;border-radius:13px}
+.pk2 .pk-title{font-size:16px;font-weight:650}
+.pk2 .pk-artist{font-size:13.5px}
+.pk2-tick{width:36px;height:36px;box-shadow:inset 0 0 0 1.8px rgba(255,255,255,.3)}
+.pk2-tick svg{width:20px;height:20px}
+.pk2-bar{background:rgba(24,25,32,.94);padding:8px 8px 8px 10px;border-radius:999px;box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 14px 36px rgba(0,0,0,.5)}
+.pk2-bc{width:42px;height:42px;border-radius:50%}
+.pk2-bt{font-size:15px}
+.pk2-bar .btn{height:46px;padding:0 26px;box-shadow:none}
 </style>
 </head>
 <body>
@@ -1784,8 +1834,8 @@ dialog#pickDlg.wide{width:min(560px,calc(100vw - 28px));height:min(94dvh,860px)}
 
 <dialog id="nameDlg">
   <form class="dlg nm2" method="dialog" id="nameForm">
-    <span class="sheet-grip" aria-hidden="true"></span>
-    <h3 id="nameTitle">Create a playlist</h3>
+    <span class="sheet-grip nm-grip" aria-hidden="true"></span>
+    <div class="nm-top"><button type="button" class="pk2-ib nm-back" id="nameBack" aria-label="Back"><svg class="i"><use href="#i-chevron-left"/></svg></button><h3 id="nameTitle">Create a playlist</h3><span class="nm-sp"></span></div>
     <p id="nameDesc" hidden></p>
     <div class="form-row">
       <div class="cover-wrap">
@@ -4011,11 +4061,13 @@ async function load(id, { play = true, at = 0, recover = false } = {}) {
 function playFromList(key, id) {
   const ids = listIds(key);
   if (!ids.includes(id)) return;
+  noteList(key);
   setQueue(ids, id); load(id); renderQueue();
 }
 function playList(key, doShuffle) {
   const ids = listIds(key);
   if (!ids.length) { toast('There are no songs here yet.'); return; }
+  noteList(key);
   if (doShuffle) { shuffle = true; syncModes(); }
   const start = doShuffle ? ids[Math.floor(Math.random() * ids.length)] : ids[0];
   setQueue(ids, start); load(start); renderQueue();
@@ -4381,7 +4433,7 @@ function dismissPlayer() {                               // past the mark: the b
   d.classList.remove('dragging'); d.classList.add('closing');
   void d.offsetWidth;
   ring.classList.add('pop');
-  setTimeout(closePlayer, 520);
+  setTimeout(closePlayer, 420);
 }
 function resetDockSwipe() { dockClear(); $('#dock').classList.remove('noanim'); }
 function peekDock() {}
@@ -4509,12 +4561,18 @@ function continueCard() {                                          // pick up wh
     <button class="rs-main" ${cur ? 'data-ctl="open-np"' : `data-act="play-card" data-list="recent" data-id="${esc(id)}"`} aria-label="${esc(t.name)}">${art(t)}<span class="rs-t"><span class="rs-k"><span class="k-cont">Continue listening</span><span class="k-now">Now playing</span></span><b dir="auto">${esc(t.name)}</b><small dir="auto">${esc(t.artist)}</small></span></button>${btn}
     <span class="rs-bar" aria-hidden="true"><i></i></span></section>`;
 }
-function quickAccess() {                                           // your favourite spots, one tap away
-  const t = [['liked', '', 'Liked songs', specialArt('liked')]];
-  if (listIds('recent').length) t.push(['recent', '', 'Recently played', specialArt('recent')]);
-  playlists.slice(0, 6).forEach(p => t.push(['playlist', p.id, p.name, plArt(p)]));
-  artistList().filter(a => a.name !== 'Unknown artist').slice(0, 3).forEach(a => t.push(['artist', a.name, a.name, avatarHTML(a.name, a.ids)]));
-  const tiles = t.slice(0, 5).map(([k, id, nm, a]) => `<button class="qa-t" data-act="open-col" data-kind="${k}" data-id="${esc(id)}">${a}<b dir="auto">${esc(nm)}</b></button>`);
+let lastPl = ''; try { lastPl = localStorage.getItem('wave.lastpl') || ''; } catch (e) {}
+const noteList = key => { if (key && String(key).startsWith('pl:')) { lastPl = String(key).slice(3); try { localStorage.setItem('wave.lastpl', lastPl); } catch (e) {} } };
+function quickAccess() {                                           // four spots: liked, recently played, the playlist you played last, the artist you played last
+  const t = [['liked', '', 'Liked songs', specialArt('liked')], ['recent', '', 'Recently played', specialArt('recent')]];
+  const lp = playlists.find(p => p.id === lastPl) || playlists[0];
+  if (lp) t.push(['playlist', lp.id, lp.name, plArt(lp)]);
+  const al = artistList().filter(a => a.name !== 'Unknown artist');
+  let la = null;
+  for (const id of listIds('recent')) { const tr = T(id); if (!tr) continue; const nm = (tr.artists && tr.artists[0]) || tr.artist; la = al.find(a => a.name === nm); if (la) break; }
+  if (!la) la = al[0];
+  if (la) t.push(['artist', la.name, la.name, avatarHTML(la.name, la.ids)]);
+  const tiles = t.slice(0, 4).map(([k, id, nm, a]) => `<button class="qa-t" data-act="open-col" data-kind="${k}" data-id="${esc(id)}">${a}<b dir="auto">${esc(nm)}</b></button>`);
   return `<div class="qa">${tiles.join('')}</div>`;
 }
 const artistBubbles = list => `<div class="bubbles">${list.map(a => `<button class="bub" data-act="open-col" data-kind="artist" data-id="${esc(a.name)}">${avatarHTML(a.name, a.ids)}<b dir="auto">${esc(a.name)}</b></button>`).join('')}</div>`;
@@ -4844,6 +4902,7 @@ function askPlaylist({ title, ok, name = '', cover = null, startWith = false, no
     const ideas = $('#nameIdeas'); ideas.hidden = !startWith;
     ideas.onclick = e => { const b = e.target.closest('button'); if (!b) return; input.value = b.textContent; count(); input.focus(); };
     $('.cover-wrap').hidden = !!noCover;
+    $('#nameForm').classList.toggle('nm-new', !!startWith);
     $$('#startWith .chip').forEach(c => { const on = c.dataset.start === 'pick'; c.classList.toggle('on', on); c.setAttribute('aria-checked', on); c.onclick = () => { start = c.dataset.start; $$('#startWith .chip').forEach(x => { x.classList.toggle('on', x === c); x.setAttribute('aria-checked', x === c); }); }; });
     formCover = cover ? { url: cover.url, acc: cover.acc } : null;
     $('#nameTitle').textContent = title; $('#nameOk').textContent = ok; input.value = name;
@@ -4853,7 +4912,8 @@ function askPlaylist({ title, ok, name = '', cover = null, startWith = false, no
     $('#coverPick').onclick = () => { coverMode = 'form'; $('#coverInput').click(); };
     $('#coverClear').onclick = () => { formCover = null; paintCoverPick(); };
     $('#nameForm').onsubmit = e => { e.preventDefault(); const v = input.value.trim(); if (!v) { input.focus(); return; } result = { name: v, cover: formCover, start }; d.close(); };
-    $('#nameCancel').onclick = () => d.close();
+    $('#nameCancel').onclick = () => d.close(); $('#nameBack').onclick = () => d.close();
+    d.classList.toggle('nm-full', !noCover);
     d.onclose = () => res(result);
     d.showModal(); input.focus(); input.select();
   });
@@ -4918,7 +4978,7 @@ function pickMatches() {
 function updatePickBar() {
   const p = playlists.find(x => x.id === pickPl); if (!p) return;
   const m = pickMatches(), pickable = m.filter(t => !p.ids.includes(t.id)), n = pickSel.size;
-  $('#pickSub').textContent = `${p.name} · ${plural(p.ids.length, 'song')}`;
+  $('#pickSub').textContent = p.name;
   $('#pickCount').textContent = plural(m.length, 'song');
   const all = pickable.length && pickable.every(t => pickSel.has(t.id));
   const sa = $('#pickAll'); sa.hidden = !pickable.length; sa.textContent = all ? 'Clear' : 'Select all';
@@ -4940,6 +5000,7 @@ function pickRow(t, inn) {
 function renderPick() {
   const p = playlists.find(x => x.id === pickPl); if (!p) return;
   const base = pickBase();
+  $('#pickDlg .pk2').classList.toggle('searching', !!$('#pickSearch').value.trim());
   const byArtist = new Map(), byAlbum = new Map();
   base.forEach(t => { artistsOf(t).forEach(n => { if (!byArtist.has(n)) byArtist.set(n, []); byArtist.get(n).push(t.id); }); if (t.album) { if (!byAlbum.has(t.album)) byAlbum.set(t.album, []); byAlbum.get(t.album).push(t.id); } });
   if (pickState.artist && !byArtist.has(pickState.artist)) pickState.artist = null;

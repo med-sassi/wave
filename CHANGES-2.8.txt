@@ -1,0 +1,6 @@
+Wave 2.8
+- Create playlist is now a full-screen page (big picture, big name, ideas, Choose songs / Start empty, pinned Create button).
+- Add songs is calmer: lighter rows and chips, filters hide while you type in the search.
+- Home quick tiles are now 4: Liked songs, Recently played, the playlist you played last, the artist you played last.
+- Closing the mini player uses the earlier slide-away animation again.
+Files: assets/index.html, app/build.gradle.kts
