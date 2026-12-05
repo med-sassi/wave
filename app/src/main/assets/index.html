@@ -1310,20 +1310,17 @@ textarea.text-in{height:auto;min-height:84px;padding:12px 14px;resize:none;line-
 .tab.tab-new svg{color:var(--acc)}
 .tab.tab-new:active{transform:scale(.86)}
 @media(max-width:899px){.tab.tab-new{background:color-mix(in srgb,var(--acc) 18%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--acc) 40%,transparent)}.tab.tab-new svg{stroke-width:2.6}}
-.dock-ring{position:fixed;z-index:21;width:60px;height:60px;pointer-events:none;opacity:0;visibility:hidden;transform:translate3d(16px,0,0) scale(.6);will-change:transform,opacity;filter:drop-shadow(0 6px 14px rgba(0,0,0,.4))}
+.dock.noanim{animation:none!important}
+.dock-ring{position:fixed;z-index:21;width:46px;height:46px;pointer-events:none;opacity:0;visibility:hidden;transform:translate3d(14px,0,0) scale(.7);will-change:transform,opacity;filter:drop-shadow(0 2px 8px rgba(0,0,0,.55))}
 .dock-ring.show{visibility:visible}
-.dock-ring .rg-disc{position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 35% 25%,rgba(255,255,255,.2),rgba(24,22,30,.85) 62%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.18),inset 0 1px 0 rgba(255,255,255,.35);transition:background .25s}
-.dock-ring svg.rg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg);overflow:visible}
-.dock-ring .rg-track{fill:none;stroke:rgba(255,255,255,.16);stroke-width:3.5}
-.dock-ring .rg-arc{fill:none;stroke:url(#rgGrad);stroke-width:4;stroke-linecap:round;stroke-dasharray:157.1;stroke-dashoffset:157.1}
-.dock-ring .rg-x{position:absolute;left:50%;top:50%;width:22px;height:22px;margin:-11px 0 0 -11px;color:#fff;stroke-width:3;opacity:.4;will-change:transform,opacity}
-.dock-ring.full .rg-disc{background:linear-gradient(160deg,#ff8a8a,#ff4d6d 55%,#e0245e);box-shadow:0 0 0 1px rgba(255,255,255,.3),0 8px 24px rgba(255,77,109,.5)}
-.dock-ring.full{animation:ringDone .38s cubic-bezier(.3,1.5,.5,1) forwards}
-@keyframes ringDone{0%{transform:scale(1)}50%{transform:scale(1.22)}100%{transform:scale(1.1)}}
+.dock-ring svg.rg{display:block;width:100%;height:100%;transform:rotate(-90deg);overflow:visible}
+.dock-ring .rg-track{fill:none;stroke:rgba(255,255,255,.3);stroke-width:3}
+.dock-ring .rg-arc{fill:none;stroke:#fff;stroke-width:3.4;stroke-linecap:round;stroke-dasharray:125.7;stroke-dashoffset:125.7}
+.dock-ring.full{animation:ringDone .34s cubic-bezier(.3,1.5,.5,1) forwards}
+@keyframes ringDone{0%{transform:scale(1)}50%{transform:scale(1.18)}100%{transform:scale(1.08)}}
 .dock-ring.settling{transition:transform .45s cubic-bezier(.22,1,.36,1),opacity .35s ease!important}
 .dock-ring.settling .rg-arc{transition:stroke-dashoffset .45s cubic-bezier(.22,1,.36,1)}
-.dock-ring.settling .rg-x{transition:opacity .3s ease,transform .45s cubic-bezier(.22,1,.36,1)}
-.dock-ring.pop{opacity:0!important;transform:translate3d(-30px,0,0) scale(1.5)!important;transition:transform .4s cubic-bezier(.4,0,.6,1),opacity .3s ease!important;animation:none}
+.dock-ring.pop{opacity:0!important;transform:translate3d(-30px,0,0) scale(1.3)!important;transition:transform .4s cubic-bezier(.4,0,.6,1),opacity .3s ease!important;animation:none}
 @media(min-width:900px){.dock-ring{display:none}}
 /* ===== Wave 2.1b: songs + playlists in the library ===== */
 .sg-top{display:flex;flex-direction:column;gap:12px;margin-bottom:14px}
@@ -1631,7 +1628,7 @@ body.playing .resume.cur .k-cont{display:none}
 
 <div id="colBar" hidden></div>
 
-<div class="dock-ring" id="dockRing" aria-hidden="true"><span class="rg-disc"></span><svg class="rg" viewBox="0 0 60 60"><defs><linearGradient id="rgGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffd1d9"/><stop offset="1" stop-color="#ff5d7a"/></linearGradient></defs><circle class="rg-track" cx="30" cy="30" r="25"/><circle class="rg-arc" cx="30" cy="30" r="25"/></svg><svg class="i rg-x"><use href="#i-close"/></svg></div>
+<div class="dock-ring" id="dockRing" aria-hidden="true"><svg class="rg" viewBox="0 0 46 46"><circle class="rg-track" cx="23" cy="23" r="20"/><circle class="rg-arc" cx="23" cy="23" r="20"/></svg></div>
 <div class="dock" id="dock" hidden>
   <div class="dock-progress"><i id="dockBar"></i></div>
   <div class="now">
@@ -4242,16 +4239,16 @@ let dockSwiped = 0, dockRaf = 0, dockTimer = 0;
 // Swipe the bar left: it follows your finger with soft resistance and a round X bubble appears behind it.
 // Past the mark the bubble turns red; let go there and the bar slides away and the player closes. Let go earlier and it springs back.
 const sw = { pull: 0, armed: false, drag: false, rest: null, x0: 0 };
-const SW_DEAD = 12, SW_MARK = 190, SW_MAX = 96, RING_C = 157.1;   // the ring is full after pulling 190px
+const SW_DEAD = 12, SW_MARK = 190, SW_MAX = 96, RING_C = 125.7;   // the ring is full after pulling 190px
 function dockGeom() {
   const d = $('#dock'), ring = $('#dockRing'), r = d.getBoundingClientRect();
   if (!d.style.transform && !d.classList.contains('settling')) sw.rest = r;
   const q = sw.rest || r;
-  ring.style.left = (q.right - 82) + 'px'; ring.style.top = (q.top + q.height / 2 - 30) + 'px';
+  ring.style.left = (q.right - 76) + 'px'; ring.style.top = (q.top + q.height / 2 - 23) + 'px';
 }
 function dockRender() {
   dockRaf = 0;
-  const d = $('#dock'), ring = $('#dockRing'), arc = ring.querySelector('.rg-arc'), x = ring.querySelector('.rg-x');
+  const d = $('#dock'), ring = $('#dockRing'), arc = ring.querySelector('.rg-arc');
   const pull = sw.pull, p = Math.min(1, pull / SW_MARK);
   const off = SW_MAX * (1 - Math.exp(-pull / 100));       // starts at 0 and grows smoothly: even a tiny swipe moves the bar by the same tiny amount
   d.style.transform = off > .05 ? `translate3d(${(-off).toFixed(2)}px,0,0)` : '';
@@ -4259,9 +4256,7 @@ function dockRender() {
   const a = Math.min(1, pull / 70);                       // the ring fades in softly over the first 70px
   ring.classList.add('show');
   ring.style.opacity = (a * a).toFixed(3);
-  ring.style.transform = `translate3d(${((1 - a) * 16).toFixed(1)}px,0,0) scale(${(.6 + .4 * a).toFixed(3)})`;
-  x.style.opacity = (.4 + .6 * p).toFixed(3);
-  x.style.transform = `rotate(${((1 - p) * -60).toFixed(1)}deg)`;
+  ring.style.transform = `translate3d(${((1 - a) * 14).toFixed(1)}px,0,0) scale(${(.7 + .3 * a).toFixed(3)})`;
   if (p >= 1 && !sw.armed) { sw.armed = true; ringComplete(); }
 }
 function ringComplete() {                                  // full circle: it turns red and the player closes
@@ -4277,14 +4272,14 @@ function dockClear() {
   sw.pull = 0; sw.armed = false; sw.drag = false;
   d.classList.remove('dragging', 'closing', 'settling'); d.style.transform = '';
   ring.classList.remove('show', 'full', 'settling', 'pop'); ring.style.opacity = ''; ring.style.transform = '';
-  const x = ring.querySelector('.rg-x'); x.style.opacity = ''; x.style.transform = ''; ring.querySelector('.rg-arc').style.strokeDashoffset = RING_C;
+  ring.querySelector('.rg-arc').style.strokeDashoffset = RING_C;
 }
 function swSettle() {                                    // let go before the mark: everything glides back with one easing
   const d = $('#dock'), ring = $('#dockRing');
   cancelAnimationFrame(dockRaf); dockRaf = 0; sw.drag = false; sw.armed = false;
   d.classList.remove('dragging'); d.classList.add('settling'); ring.classList.add('settling');
   void d.offsetWidth;
-  d.style.transform = ''; ring.style.opacity = '0'; ring.style.transform = 'translate3d(16px,0,0) scale(.6)';
+  d.style.transform = ''; ring.style.opacity = '0'; ring.style.transform = 'translate3d(14px,0,0) scale(.7)';
   ring.querySelector('.rg-arc').style.strokeDashoffset = RING_C;
   clearTimeout(dockTimer); dockTimer = setTimeout(dockClear, 480);
 }
@@ -4296,7 +4291,7 @@ function dismissPlayer() {                               // past the mark: the b
   ring.classList.add('pop');
   setTimeout(closePlayer, 420);
 }
-function resetDockSwipe() { dockClear(); }
+function resetDockSwipe() { dockClear(); $('#dock').classList.remove('noanim'); }
 function peekDock() {}
 /* swipe down on the player to tuck it into the bottom bar; swipe up on the bar to open it; swipe the bar left to close it */
 (function gestures() {
@@ -4332,7 +4327,7 @@ function peekDock() {}
   let ds = null, dxs = 0, dmode = null;
   dock.addEventListener('touchstart', e => {
     if (e.touches.length !== 1 || e.target.closest('input[type=range]') || dock.classList.contains('closing')) { ds = null; dmode = null; return; }
-    dockClear(); dockGeom();
+    dock.classList.add('noanim'); dockClear(); dockGeom();
     ds = e.touches[0].clientY; dxs = e.touches[0].clientX; dmode = 'pending';
   }, { passive: true });
   dock.addEventListener('touchmove', e => {

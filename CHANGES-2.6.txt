@@ -1,4 +1,4 @@
 Wave 2.6
-- Mini player swipe: progress ring kept, rebuilt. It starts from zero at the very first millimetre (no jump), follows your finger 1:1 and fills as you pull; a full ring turns red and closes the player. Let go early and the ring and bar spring back together with one smooth CSS animation.
+- Mini player swipe: a plain white progress ring (no colours, like a system spinner). Starts from zero at the first millimetre, follows your finger, full ring closes the player. Fixed the "refresh" on letting go early: the bar's entrance animation was replaying; it no longer does.
 - New + button in the bottom bar: create a playlist. (Add music, web only, now uses the upload icon.)
 Files: assets/index.html, app/build.gradle.kts
