@@ -6,17 +6,14 @@ import android.content.ContentUris
 import android.content.Context
 import android.content.MutableContextWrapper
 import android.content.Intent
-import android.content.BroadcastReceiver
-import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
-import android.provider.Settings
 import android.provider.MediaStore
+import android.provider.Settings
 import android.view.ViewGroup
 import android.webkit.JavascriptInterface
-import android.webkit.CookieManager
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
@@ -36,7 +33,6 @@ import java.io.InputStream
 import java.lang.ref.WeakReference
 import java.net.HttpURLConnection
 import java.net.URL
-import org.json.JSONObject
 
 /**
  * Hosts the Wave interface (assets/index.html) in a WebView and gives it:
@@ -91,39 +87,10 @@ class MainActivity : AppCompatActivity() {
 
     private lateinit var web: WebView
     private lateinit var loader: WebViewAssetLoader
-    private var downloadReceiverRegistered = false
-    private val downloadReceiver = object : BroadcastReceiver() {
-        override fun onReceive(context: Context?, intent: Intent?) {
-            if (intent?.action != DownloadForegroundService.ACTION_PROGRESS) return
-            val percent = intent.getIntExtra(DownloadForegroundService.EXTRA_PERCENT, 0).toString()
-            val detail = intent.getStringExtra(DownloadForegroundService.EXTRA_DETAIL).orEmpty()
-            val title = intent.getStringExtra(DownloadForegroundService.EXTRA_TITLE).orEmpty()
-            val artist = intent.getStringExtra(DownloadForegroundService.EXTRA_ARTIST).orEmpty()
-            val thumbnail = intent.getStringExtra(DownloadForegroundService.EXTRA_THUMBNAIL).orEmpty()
-            val ok = intent.getBooleanExtra(DownloadForegroundService.EXTRA_OK, false)
-            val message = intent.getStringExtra(DownloadForegroundService.EXTRA_MESSAGE).orEmpty()
-            sendYtStatus("__waveYtProgress", percent, detail)
-            if (title.isNotBlank()) sendYtMetadata(title, artist, thumbnail)
-            val state = DownloadForegroundService.savedState(applicationContext)
-            if (!state.optBoolean("active", false)) {
-                sendYtStatus("__waveYtDone", ok.toString(), message)
-                if (ok) syncLibrary()
-            }
-        }
-    }
     private val prefs by lazy { getSharedPreferences("wave", MODE_PRIVATE) }
 
     private val permissionLauncher =
         registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { syncLibrary() }
-    private val notificationPermissionLauncher =
-        registerForActivityResult(ActivityResultContracts.RequestPermission()) { /* Downloads remain available if notifications are denied. */ }
-
-    private fun requestDownloadNotificationPermission() {
-        if (Build.VERSION.SDK_INT >= 33 &&
-            ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
-            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-        }
-    }
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -131,6 +98,7 @@ class MainActivity : AppCompatActivity() {
         appContext = applicationContext
         keepBg = getSharedPreferences("wave_native", MODE_PRIVATE).getBoolean("keep_bg", false)
         current = this
+
         loader = WebViewAssetLoader.Builder()
             .setDomain(HOST)
             .addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(this))
@@ -153,8 +121,6 @@ class MainActivity : AppCompatActivity() {
         web.setBackgroundColor(0xFF0C0C0E.toInt())
         web.isVerticalScrollBarEnabled = false
         web.isHorizontalScrollBarEnabled = false
-        CookieManager.getInstance().setAcceptCookie(true)
-        CookieManager.getInstance().setAcceptThirdPartyCookies(web, true)
         requestHighRefreshRate()                               // 90 / 120 Hz phones scroll at full speed
         web.settings.apply {
             setSupportZoom(false)
@@ -164,14 +130,14 @@ class MainActivity : AppCompatActivity() {
             javaScriptEnabled = true
             domStorageEnabled = true
             mediaPlaybackRequiresUserGesture = false
-            javaScriptCanOpenWindowsAutomatically = true
-            setSupportMultipleWindows(false)
             allowFileAccess = false
             allowContentAccess = false
         }
-        if (!reuse) bridge = Bridge()
-        web.addJavascriptInterface(bridge!!, "WaveNative")
-        // The Discover downloader now uses the native yt-dlp engine, not WebView downloads.
+        if (!reuse) {
+            bridge = Bridge()
+            web.addJavascriptInterface(bridge!!, "WaveNative")
+        }
+        // lets the page open the picture chooser (playlist pictures)
         web.webChromeClient = object : WebChromeClient() {
             override fun onShowFileChooser(
                 webView: WebView,
@@ -199,9 +165,7 @@ class MainActivity : AppCompatActivity() {
                 }
             }
 
-            override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
-                return true
-            }
+            override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean = true
         }
         if (!reuse) web.loadUrl("https://$HOST/assets/index.html")
 
@@ -232,35 +196,9 @@ class MainActivity : AppCompatActivity() {
         } catch (e: Exception) { }
     }
 
-    override fun onStart() {
-        super.onStart()
-        if (!downloadReceiverRegistered) {
-            val filter = IntentFilter(DownloadForegroundService.ACTION_PROGRESS)
-            if (Build.VERSION.SDK_INT >= 33) {
-                registerReceiver(downloadReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
-            } else {
-                @Suppress("DEPRECATION")
-                registerReceiver(downloadReceiver, filter)
-            }
-            downloadReceiverRegistered = true
-        }
-    }
-
-    override fun onStop() {
-        if (downloadReceiverRegistered) {
-            unregisterReceiver(downloadReceiver)
-            downloadReceiverRegistered = false
-        }
-        super.onStop()
-    }
-
     override fun onResume() {
         super.onResume()
         syncLibrary() // pick up songs added while the app was in the background
-        if (::web.isInitialized) {
-            val state = DownloadForegroundService.savedState(applicationContext)
-            web.evaluateJavascript("window.__waveYtRestore && window.__waveYtRestore(${state})", null)
-        }
     }
 
     override fun onDestroy() {
@@ -287,13 +225,7 @@ class MainActivity : AppCompatActivity() {
         ContextCompat.checkSelfPermission(this, audioPermission()) == PackageManager.PERMISSION_GRANTED
 
     private fun askPermission() {
-        val hasLegacyWrite = Build.VERSION.SDK_INT > 28 ||
-            ContextCompat.checkSelfPermission(this, Manifest.permission.WRITE_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED
-        if (hasAudioPermission() && hasLegacyWrite) { syncLibrary(); return }
-        if (hasAudioPermission() && !hasLegacyWrite && Build.VERSION.SDK_INT <= 28) {
-            permissionLauncher.launch(arrayOf(Manifest.permission.WRITE_EXTERNAL_STORAGE))
-            return
-        }
+        if (hasAudioPermission()) { syncLibrary(); return }
         val askedBefore = prefs.getBoolean("asked", false)
         if (askedBefore && !ActivityCompat.shouldShowRequestPermissionRationale(this, audioPermission())) {
             // the system won't show the dialog again: send the user to the app settings
@@ -303,7 +235,6 @@ class MainActivity : AppCompatActivity() {
         prefs.edit().putBoolean("asked", true).apply()
         val wanted = mutableListOf(audioPermission())
         if (Build.VERSION.SDK_INT >= 33) wanted.add(Manifest.permission.POST_NOTIFICATIONS)
-        if (Build.VERSION.SDK_INT <= 28) wanted.add(Manifest.permission.WRITE_EXTERNAL_STORAGE)
         permissionLauncher.launch(wanted.toTypedArray())
     }
 
@@ -329,38 +260,7 @@ class MainActivity : AppCompatActivity() {
             PlaybackService.update(ctx, playing, title, artist, mediaId.toLong(), positionMs.toLong(), durationMs.toLong(), coverUrl)
         }
 
-        /** Starts a foreground download for content the user owns or is authorized to save. */
-        @JavascriptInterface
-        fun downloadYoutubeMp3(url: String) {
-            val ctx = appContext ?: return
-            if (!DownloadFeatureFlag.isEnabled(ctx)) {
-                current?.runOnUiThread { it.sendYtStatus("__waveYtDone", "false", "YouTube downloads are currently disabled.") }
-                return
-            }
-            val activity = current ?: return
-            activity.runOnUiThread {
-                activity.requestDownloadNotificationPermission()
-                try {
-                    YtDlpAudioDownloadService(ctx).start(url)
-                } catch (e: Exception) {
-                    activity.sendYtStatus("__waveYtDone", "false", e.message ?: "Could not start download.")
-                }
-            }
-        }
-
-        @JavascriptInterface
-        fun getDownloadState(): String = DownloadForegroundService.savedState(appContext ?: current!!.applicationContext).toString()
-
-        @JavascriptInterface
-        fun isDownloadFeatureEnabled(): Boolean = DownloadFeatureFlag.isEnabled(appContext ?: current!!.applicationContext)
-
-        /** Local emergency feature switch; this can disable future download starts immediately. */
-        @JavascriptInterface
-        fun setDownloadFeatureEnabled(enabled: Boolean) {
-            val ctx = appContext ?: return
-            DownloadFeatureFlag.setEnabled(ctx, enabled)
-        }
-
+        /** Opens a web page (for example a YouTube search) in the phone's browser or app. */
         @JavascriptInterface
         fun openExternal(url: String) {
             if (!url.startsWith("https://")) return
@@ -391,18 +291,6 @@ class MainActivity : AppCompatActivity() {
             mapOf("Cache-Control" to "max-age=86400"),
             ByteArrayInputStream(bytes)
         )
-    }
-
-    private fun sendYtStatus(function: String, vararg args: String) {
-        if (!::web.isInitialized) return
-        val jsArgs = args.joinToString(",") { JSONObject.quote(it) }
-        web.post { web.evaluateJavascript("window.$function && window.$function($jsArgs)", null) }
-    }
-
-    private fun sendYtMetadata(title: String, artist: String, thumbnail: String) {
-        if (!::web.isInitialized) return
-        val args = listOf(title, artist, thumbnail).joinToString(",") { JSONObject.quote(it) }
-        web.post { web.evaluateJavascript("window.__waveYtMetadata && window.__waveYtMetadata($args)", null) }
     }
 
     /**
