@@ -1311,20 +1311,24 @@ textarea.text-in{height:auto;min-height:84px;padding:12px 14px;resize:none;line-
 .dock .dock-red::after{content:"";position:absolute;top:0;bottom:0;width:60px;left:-70px;background:linear-gradient(100deg,transparent,rgba(255,255,255,.34),transparent);transform:skewX(-18deg);opacity:0}
 .dock.armed .dock-red::after{animation:redSheen 1s .12s cubic-bezier(.3,.6,.3,1) both}
 @keyframes redSheen{0%{left:-70px;opacity:0}20%{opacity:1}100%{left:calc(100% + 30px);opacity:0}}
+.dock{transform:scale(calc(1 - var(--xp) * .022),calc(1 - var(--xp) * .075));transform-origin:100% 50%;transition:transform .55s cubic-bezier(.34,1.5,.5,1),opacity .26s}
+.dock.dragging,.dock.no-anim{transition:none}
+.dock.closing{transition:transform .26s ease,opacity .26s}
+.dock .now .art{transform:rotate(calc(var(--xp) * -4deg)) scale(calc(1 - var(--xp) * .12));transition:transform .55s cubic-bezier(.34,1.5,.5,1)}
+.dock .play-btn{transform:scale(calc(1 - var(--xp) * .12));transition:transform .55s cubic-bezier(.34,1.5,.5,1)}
+.dock.dragging .now .art,.dock.dragging .play-btn{transition:none}
 .dock .now,.dock .dock-center{transform:translateX(calc(var(--rw) * -.16));opacity:calc(1 - var(--xp) * .4);transition:transform .55s cubic-bezier(.34,1.5,.5,1),opacity .35s}
 .dock.dragging .now,.dock.dragging .dock-center,.dock.no-anim .now,.dock.no-anim .dock-center{transition:none}
 .dock.dragging .dock-red,.dock.no-anim .dock-red{transition:none}
-.dock .dock-x{position:relative;flex:none;width:100px;height:100%;display:grid;place-items:center;color:#fff;opacity:var(--xp);pointer-events:none}
-.dock .dock-x::before{content:"";position:absolute;width:48px;height:48px;left:50%;top:50%;margin:-24px 0 0 -24px;border-radius:50%;
-  background:linear-gradient(160deg,rgba(255,255,255,.34),rgba(255,255,255,.12));box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.6),0 8px 22px rgba(80,0,20,.45);backdrop-filter:blur(8px);
-  transform:scale(calc(.4 + .6 * var(--xp)))}
-.dock .dock-x::after{content:"";position:absolute;width:48px;height:48px;left:50%;top:50%;margin:-24px 0 0 -24px;border-radius:50%;border:2px solid rgba(255,255,255,.7);opacity:0}
-.dock.armed .dock-x::after{animation:xRing 1.5s .5s ease-out infinite}
-@keyframes xRing{0%{transform:scale(.9);opacity:.7}100%{transform:scale(1.9);opacity:0}}
-.dock .dock-x svg{position:relative;width:22px;height:22px;stroke-width:2.6;filter:drop-shadow(0 1px 3px rgba(80,0,20,.5));transform:scale(calc(.4 + .6 * var(--xp))) rotate(calc((1 - var(--xp)) * -80deg))}
+.dock .dock-x{position:relative;flex:none;width:100px;height:100%;display:grid;place-items:center;color:#d61f45;opacity:var(--xp);pointer-events:none}
+.dock .dock-x::before{content:"";position:absolute;width:50px;height:50px;left:50%;top:50%;margin:-25px 0 0 -25px;border-radius:17px;
+  background:linear-gradient(180deg,#fff,#ffe4ea);box-shadow:0 10px 24px rgba(70,0,20,.5),0 2px 0 rgba(255,255,255,.6) inset,0 -3px 0 rgba(214,31,69,.12) inset;
+  transform:scale(calc(.4 + .6 * var(--xp))) rotate(calc((1 - var(--xp)) * 45deg));transition:border-radius .3s,transform .2s}
+.dock.armed .dock-x::before{border-radius:25px}
+.dock .dock-x svg{position:relative;width:24px;height:24px;stroke-width:3;transform:scale(calc(.4 + .6 * var(--xp))) rotate(calc((1 - var(--xp)) * -80deg))}
 .dock.armed .dock-red,.dock.armed .dock-x{pointer-events:auto}
 .dock.armed .dock-x svg{animation:xPop .6s cubic-bezier(.3,1.6,.5,1)}
-.dock.armed .dock-x:active::before{transform:scale(.86);background:rgba(255,255,255,.4)}
+.dock.armed .dock-x:active::before{transform:scale(.88)}
 @keyframes xPop{0%{transform:scale(.5) rotate(-90deg)}60%{transform:scale(1.25) rotate(8deg)}100%{transform:scale(1) rotate(0)}}
 .dock.closing{opacity:0;transform:translateY(16px) scale(.94)}
 @media(min-width:900px){.dock .dock-red{display:none}}
@@ -1433,6 +1437,11 @@ body.glass .pk-row{background:linear-gradient(135deg,rgba(255,255,255,.075),rgba
 .pick-foot{background:linear-gradient(180deg,transparent,rgba(0,0,0,.25));border-top:0;padding-top:10px;gap:10px}
 .pick-foot #pickDone{border-radius:20px;height:54px;font-size:16px;box-shadow:0 12px 30px color-mix(in srgb,var(--acc) 38%,transparent)}
 .pick-foot #pickImport{border-radius:20px;height:54px;padding:0 16px;font-size:14px}
+/* ===== Wave 2.1d: song pages share the library look ===== */
+.col-bar .btn-wide{height:54px;border-radius:19px;font-weight:800;font-size:15px}
+.col-bar .btn-wide.play{box-shadow:0 12px 30px color-mix(in srgb,var(--acc) 38%,transparent)}
+.col-bar .btn-wide.ghost{background:rgba(255,255,255,.08);border:1px solid var(--edge)}
+.lib-songs{margin-top:4px}
 </style>
 </head>
 <body>
@@ -3709,7 +3718,7 @@ function artistSpotlight(a) {
 function artistsGridHTML() {
   const all = artistList().filter(a => !isUnknownArtist(a.name)), l = artistsSorted();
   if (!l.length) return `<div class="empty"><h3>${arState.q.trim() ? 'No artist found' : 'No artists yet'}</h3><p>${arState.q.trim() ? 'Try another spelling.' : 'Artists appear once you have songs.'}</p></div>`;
-  const spot = !arState.q.trim() && all.length > 2 ? all[0] : null;   // most songs
+  const spot = null;
   const rest = spot ? l.filter(a => a !== spot) : l;
   return (spot ? artistSpotlight(spot) : '') + `<div class="a-grid">${rest.map(artistCard).join('')}</div>`;
 }
@@ -4130,14 +4139,21 @@ function closePlayer() {
   try { if (window.WaveNative && WaveNative.clearNowPlaying) WaveNative.clearNowPlaying(); } catch (e) {}
   toast('Player closed');
 }
-let dockSwiped = 0;
+let dockSwiped = 0, dockArmT = 0;
+function autoHideX() {
+  const d = $('#dock');
+  if (!d.classList.contains('armed') || d.classList.contains('dragging')) return;
+  d.classList.remove('armed'); d.style.setProperty('--rw', '0px'); d.style.setProperty('--xp', 0);
+}
 function dismissPlayer() {
+  clearTimeout(dockArmT);
   const d = $('#dock'); if (d.classList.contains('closing')) return;
   try { if (navigator.vibrate) navigator.vibrate(12); } catch (e) {}
   d.classList.add('closing'); setTimeout(closePlayer, 260);
 }
 function resetDockSwipe(instant) {
   const d = $('#dock');
+  clearTimeout(dockArmT);
   d.classList.remove('armed', 'dragging', 'closing');
   d.classList.toggle('no-anim', !!instant);
   d.style.setProperty('--rw', '0px'); d.style.setProperty('--xp', 0);
@@ -4184,6 +4200,7 @@ function resetDockSwipe(instant) {
   dock.addEventListener('touchstart', e => {
     if (e.touches.length !== 1 || e.target.closest('input[type=range]')) { ds = null; dmode = null; return; }
     ds = e.touches[0].clientY; dxs = e.touches[0].clientX; dW = dock.offsetWidth;
+    clearTimeout(dockArmT);
     w0 = dock.classList.contains('armed') ? ARM : 0; crossed = w0 > 0; dmode = 'pending';
   }, { passive: true });
   dock.addEventListener('touchmove', e => {
@@ -4208,12 +4225,14 @@ function resetDockSwipe(instant) {
       dockSwiped = Date.now(); dock.classList.remove('dragging');
       const dx = t.clientX - dxs;
       const open = w0 ? dx < 24 : curW >= ARM * .78;                  // open: swipe far enough. already open: only a swipe back to the right closes it
-      dock.classList.toggle('armed', open); paint(open ? ARM : 0);    // the bar itself never goes away, only the red part moves
+      dock.classList.toggle('armed', open); paint(open ? ARM : 0);
+      if (open) dockArmT = setTimeout(autoHideX, 5000);          // the button goes away by itself after 5 seconds    // the bar itself never goes away, only the red part moves
       ds = null; return;
     }
     if (mode === 'pending' && dock.classList.contains('armed') && !e.target.closest('.dock-x')) {   // tap on the bar while the X is showing: put it back
       dockSwiped = Date.now(); dock.classList.remove('armed'); paint(0); ds = null; return;
     }
+    if (mode === 'pending' && dock.classList.contains('armed')) dockArmT = setTimeout(autoHideX, 5000);   // touched the X area only: keep waiting
     if (ds != null && t && ds - t.clientY > 36 && !dock.classList.contains('armed')) openNp();
     ds = null;
   });
@@ -4383,7 +4402,7 @@ function collectionView(kind, id) {
   h += `<div class="col-meta"><p class="kind">${label}</p><h1 dir="auto">${esc(name)}</h1><div class="pills"><span>${plural(ids.length, 'song')}</span>${total ? `<span>${longTime(total)}</span>` : ''}</div>${icons ? `<div class="col-icons">${icons}</div>` : ''}</div></header>`;
   h += `<div class="col-bar"><button class="btn-wide play" data-act="play-list" data-list="${esc(key)}">${ico('play', 'fillicon')}Play</button><button class="btn-wide ghost" data-act="shuffle-list" data-list="${esc(key)}">${ico('shuffle')}Shuffle</button></div>`;
   if (canEdit && plEdit && ids.length) h += `<p class="edit-hint">Drag a song by its ⋮⋮ handle (or press and hold it) to move it. You can also tap a number or use the arrows. Press Done when you’re finished.</p>`;
-  if (ids.length) h += rows(ids, key, 0, true, canEdit && plEdit);
+  if (ids.length) h += (canEdit && plEdit) ? rows(ids, key, 0, true, true) : `<div class="lib-songs">${rows(ids, key, 0, true, false)}</div>`;
   if (canEdit && ids.length && !plEdit) h += `<button class="add-row" data-act="add-songs" data-id="${p.id}">${ico('plus')}Add more songs</button>`;
   else if (!ids.length) h += `<div class="empty"><h3>${empty[0]}</h3><p>${empty[1]}</p>${canEdit ? `<button class="btn primary" data-act="add-songs" data-id="${p.id}">${ico('plus')}Add songs</button>` : ''}</div>`;
   return h;
