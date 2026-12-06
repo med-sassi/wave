@@ -1,0 +1,5 @@
+Wave 3.4
+- Playlist Edit button: only name and picture. The ... menu now has Reorder songs, Remove songs and Delete playlist.
+- Playlists open with the song you added last on top (Recently added). Playlist order is still available in Filter and sort. Playing a song continues in the order you see.
+- Add songs: smaller titles; tags like (Official Music Visualizer) are hidden in the list to cut the clutter.
+Files: assets/index.html, app/build.gradle.kts

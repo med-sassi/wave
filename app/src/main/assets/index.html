@@ -1832,6 +1832,16 @@ dialog.cf-dlg{width:min(560px,100vw);max-height:88dvh;margin:auto auto 0;border-
 .pk2 .pk-row .pv{width:50px;height:50px;border-radius:12px}
 .pk2-tick{width:34px;height:34px}
 .pk2-tick svg{width:19px;height:19px}
+
+/* ===== Wave 3.4 ===== */
+.lib-songs.edit .tracks.editing{--cols:44px minmax(0,1fr) 34px 44px!important}
+.pk2 .pk-title{font-size:13.5px;font-weight:600;line-height:1.25}
+.pk2 .pk-artist{font-size:12px;opacity:.85}
+.pk2 .pk-row .pv{width:46px;height:46px;border-radius:11px}
+.pk2 .pk-row,body.glass .pk2 .pk-row{padding:5px 8px;gap:11px}
+.pk2-tick{width:32px;height:32px}
+.pk2-tick svg{width:18px;height:18px}
+.lib-songs .t-title{font-size:14px}
 </style>
 </head>
 <body>
@@ -4227,14 +4237,18 @@ async function load(id, { play = true, at = 0, recover = false } = {}) {
   }
   save();
 }
+function playIds(key) {                                           // play in the order you are looking at (sorted / filtered)
+  if (colCtx && colCtx.key === key && !colCtx.ed && COL_VIEWS.includes(view.name)) { const f = colFiltered(colCtx.ids); if (f.length) return f; }
+  return listIds(key);
+}
 function playFromList(key, id) {
-  const ids = listIds(key);
+  const ids = playIds(key);
   if (!ids.includes(id)) return;
   noteList(key);
   setQueue(ids, id); load(id); renderQueue();
 }
 function playList(key, doShuffle) {
-  const ids = listIds(key);
+  const ids = playIds(key);
   if (!ids.length) { toast('There are no songs here yet.'); return; }
   noteList(key);
   if (doShuffle) { shuffle = true; syncModes(); }
@@ -4683,8 +4697,8 @@ function rowHTML(t, n, plain, edit) {
     <div class="t-main">${art(t)}<div class="t-text"><div class="t-title" dir="auto">${nm}${t.remote === 'deezer' ? '<span class="tag">30s</span>' : ''}</div><div class="t-artist" dir="auto">${esc(t.artist)}${t.duration ? `<span class="t-inl"> · ${time(t.duration)}</span>` : ''}</div></div></div>
     <div class="t-album" dir="auto">${esc(t.album)}</div>
     <div class="t-time">${t.duration ? time(t.duration) : ''}</div>
-    ${edit ? `<button class="rm-btn" data-act="rm-song" aria-label="Remove ${nm} from this playlist">${ico('close')}</button><button class="grip" aria-label="Drag to move ${nm}" title="Drag to move">${ico('grip')}</button>` : `<button class="icon-btn like${l ? ' liked' : ''}" data-act="like" aria-pressed="${l}" aria-label="${l ? 'Remove from Liked songs' : 'Save to Liked songs'}">${ico('heart')}</button>
-    <button class="icon-btn more" data-act="more" aria-haspopup="menu" aria-label="More options for ${nm}">${ico('more')}</button>`}
+    ${edit ? `<div class="mv-stack"><button class="mv" data-act="mv-up" aria-label="Move up">${ico('up')}</button><button class="mv" data-act="mv-down" aria-label="Move down">${ico('down')}</button></div><button class="grip" aria-label="Drag to move ${nm}" title="Drag to move">${ico('grip')}</button>` : `<button class="icon-btn like${l ? ' liked' : ''}" data-act="like" aria-pressed="${l}" aria-label="${l ? 'Remove from Liked songs' : 'Save to Liked songs'}">${ico('heart')}</button>
+    ${plRm ? `<button class="rm-btn" data-act="rm-song" aria-label="Remove ${nm} from this playlist">${ico('close')}</button>` : `<button class="icon-btn more" data-act="more" aria-haspopup="menu" aria-label="More options for ${nm}">${ico('more')}</button>`}`}
   </div>`;
 }
 const CHUNK = 60;
@@ -4842,10 +4856,13 @@ function libraryView() {
 let heroColor = null, colBar = null;
 /* ---------- filter + sort inside a playlist / liked songs / artist page ---------- */
 const colFilter = { key: '', q: '', sort: 'order', len: 'any', artist: null, album: null };
-const COL_SORTS = [['order', 'Playlist order'], ['title', 'Title A – Z'], ['artist', 'Artist A – Z'], ['newest', 'Recently added'], ['long', 'Longest first']];
+const COL_SORTS_ALL = [['added', 'Recently added'], ['order', 'Playlist order'], ['title', 'Title A – Z'], ['artist', 'Artist A – Z'], ['newest', 'Newest in library'], ['long', 'Longest first']];
+const colIsPl = () => String(colFilter.key || '').startsWith('pl:');
+const colDef = () => (colIsPl() ? 'added' : 'order');                 // a playlist opens with the song you added last on top
+const colSorts = () => COL_SORTS_ALL.filter(x => x[0] !== 'added' || colIsPl());
 let colCtx = null;
-const colReset = () => { Object.assign(colFilter, { q: '', sort: 'order', len: 'any', artist: null, album: null }); };
-const colN = () => (colFilter.sort !== 'order' ? 1 : 0) + (colFilter.len !== 'any' ? 1 : 0) + (colFilter.artist ? 1 : 0) + (colFilter.album ? 1 : 0);
+const colReset = () => { Object.assign(colFilter, { q: '', sort: colDef(), len: 'any', artist: null, album: null }); };
+const colN = () => (colFilter.sort !== colDef() ? 1 : 0) + (colFilter.len !== 'any' ? 1 : 0) + (colFilter.artist ? 1 : 0) + (colFilter.album ? 1 : 0);
 const colActive = () => !!colFilter.q.trim() || colN() > 0;
 function colBase(ids) {                                             // search + length
   const terms = norm(colFilter.q).split(/\s+/).filter(Boolean);
@@ -4857,7 +4874,8 @@ function colFiltered(ids) {
   if (colFilter.album) out = out.filter(id => T(id).album === colFilter.album);
   const cmp = (x, y) => String(x || '').localeCompare(String(y || ''), undefined, { sensitivity: 'base', numeric: true });
   const by = f => out.sort((x, y) => f(T(x), T(y)));
-  if (colFilter.sort === 'title') by((x, y) => cmp(x.name, y.name));
+  if (colFilter.sort === 'added') out.reverse();
+  else if (colFilter.sort === 'title') by((x, y) => cmp(x.name, y.name));
   else if (colFilter.sort === 'artist') by((x, y) => cmp(x.artist, y.artist) || cmp(x.name, y.name));
   else if (colFilter.sort === 'newest') by((x, y) => (y.added || 0) - (x.added || 0));
   else if (colFilter.sort === 'long') by((x, y) => (y.duration || 0) - (x.duration || 0));
@@ -4865,14 +4883,14 @@ function colFiltered(ids) {
 }
 function colSongsHTML() {
   const c = colCtx; if (!c) return '';
-  if (!colActive()) return rows(c.ids, c.key, 0, true, c.ed);
+  if (c.ed || (!colActive() && colFilter.sort === 'order')) return rows(c.ids, c.key, 0, true, c.ed);
   const f = colFiltered(c.ids);
   return f.length ? rows(f, c.key, f.length, true, false) : `<div class="empty"><h3>No songs match</h3><p>Try another spelling, or change the filter.</p></div>`;
 }
 function cfActiveHTML() {                                           // chips for what is active + the count
   const c = colCtx, f = colFilter; if (!c || !colActive()) return '';
   const tags = [];
-  if (f.sort !== 'order') tags.push(['sort', COL_SORTS.find(x => x[0] === f.sort)[1]]);
+  if (f.sort !== colDef()) tags.push(['sort', COL_SORTS_ALL.find(x => x[0] === f.sort)[1]]);
   if (f.len !== 'any') tags.push(['len', LENS.find(x => x[0] === f.len)[1]]);
   if (f.artist) tags.push(['artist', f.artist]);
   if (f.album) tags.push(['album', f.album]);
@@ -4900,7 +4918,7 @@ function renderCf() {                                               // the Filte
   const top = m => Array.from(m, ([name, ids]) => ({ name, ids })).sort((x, y) => y.ids.length - x.ids.length || x.name.localeCompare(y.name)).slice(0, 40);
   const arts = top(byA), albs = top(byB), total = colFiltered(c.ids).length;
   const chips = (list, cur, act) => `<div class="cf-chips" role="radiogroup">${list.map(([k, l]) => `<button class="chip${cur === k ? ' on' : ''}" role="radio" aria-checked="${cur === k}" data-act="${act}" data-v="${k}">${l}</button>`).join('')}</div>`;
-  $('#cfBody').innerHTML = `<div class="cf-lab">Sort by</div>${chips(COL_SORTS, f.sort, 'cf-sort')}
+  $('#cfBody').innerHTML = `<div class="cf-lab">Sort by</div>${chips(colSorts(), f.sort, 'cf-sort')}
     <div class="cf-lab">Length</div>${chips(LENS, f.len, 'cf-len')}
     ${arts.length > 1 ? `<div class="cf-lab">Artist</div><div class="cf-strip">${arts.map(a => `<button class="pk-av${f.artist === a.name ? ' on' : ''}" data-act="cf-artist" data-v="${esc(a.name)}">${avatarHTML(a.name, a.ids)}<span class="pk-avn trunc" dir="auto">${esc(a.name)}</span><span class="pk-avc">${plural(a.ids.length, 'song')}</span></button>`).join('')}</div>` : ''}
     ${albs.length > 1 ? `<div class="cf-lab">Album</div><div class="cf-albs">${albs.map(a => `<button class="cf-alb${f.album === a.name ? ' on' : ''}" data-act="cf-album" data-v="${esc(a.name)}"><span class="av">${art(bestArtTrack(a.ids))}</span><span class="tx"><b class="trunc" dir="auto">${esc(a.name)}</b><small>${plural(a.ids.length, 'song')}</small></span>${f.album === a.name ? `<i class="ck">${ico('check')}</i>` : ''}</button>`).join('')}</div>` : ''}`;
@@ -4909,7 +4927,7 @@ function renderCf() {                                               // the Filte
 }
 $('#cfClose').onclick = () => $('#cfDlg').close();
 $('#cfShow').onclick = () => $('#cfDlg').close();
-$('#cfReset').onclick = () => { colFilter.sort = 'order'; colFilter.len = 'any'; colFilter.artist = null; colFilter.album = null; paintColSongs(); };
+$('#cfReset').onclick = () => { colFilter.sort = colDef(); colFilter.len = 'any'; colFilter.artist = null; colFilter.album = null; paintColSongs(); };
 function collectionView(kind, id) {
   let name, key, artHtml, ids, label = 'Playlist', hue = 200, canEdit = false, round = false, empty, p = null, hero = null;
   if (kind === 'liked') { name = 'Liked songs'; key = 'liked'; ids = listIds(key); artHtml = specialArt('liked'); hue = 335; empty = ['No liked songs yet', 'Tap the heart next to a song to keep it here.']; }
@@ -4928,18 +4946,18 @@ function collectionView(kind, id) {
   const total = totalDur(ids);
   if (colFilter.key !== key) { colFilter.key = key; colReset(); }
   const ed = canEdit && plEdit;
-  if (ed) colReset();
+  if (ed) { colReset(); colFilter.sort = 'order'; }
   colCtx = { key, ids, ed };
-  let h = (ids.length && !ed ? `<div class="cf-slot" id="cfSlot">${filterBarHTML(canEdit ? 'Filter this playlist' : 'Filter songs')}</div>` : '') + `<header class="col-hero" style="--hero:${hero}">`;
-  const eh = canEdit && plEdit;
+  let h = (ids.length && !ed && !plRm && !plInfo ? `<div class="cf-slot" id="cfSlot">${filterBarHTML(canEdit ? 'Filter this playlist' : 'Filter songs')}</div>` : '') + `<header class="col-hero" style="--hero:${hero}">`;
+  const eh = canEdit && plInfo;
   h += eh ? `<div class="col-cover"><button class="cover-edit" data-act="pl-cover" data-id="${p.id}" aria-label="Change picture">${artHtml}<span class="cover-cam2">${ico('camera')}Change</span></button></div>` : `<div class="col-cover${round ? ' round' : ''}">${artHtml}</div>`;
-  const icons = (canEdit && plEdit ? `<button class="btn small edit-btn on" data-act="edit-order" aria-pressed="true">${ico('check')}Done</button><button class="round-btn sm ci-del" data-act="pl-del" data-id="${p.id}" aria-label="Delete playlist" title="Delete playlist">${ico('trash')}</button>`
-    : canEdit ? `<button class="btn small edit-btn${plEdit ? ' on' : ''}" data-act="edit-order" aria-pressed="${plEdit}">${ico(plEdit ? 'check' : 'edit')}${plEdit ? 'Done' : 'Edit'}</button><button class="round-btn sm ci-add" data-act="add-songs" data-id="${p.id}" aria-label="Add songs" title="Add songs">${ico('plus')}</button><button class="round-btn sm ci-more" data-act="pl-menu" data-id="${p.id}" aria-haspopup="menu" aria-label="Playlist options" title="More">${ico('more')}</button>`
+  const icons = (canEdit && (plInfo || plEdit || plRm) ? `<button class="btn small edit-btn on" data-act="edit-done" aria-pressed="true">${ico('check')}Done</button>`
+    : canEdit ? `<button class="btn small edit-btn" data-act="edit-info">${ico('edit')}Edit</button><button class="round-btn sm ci-add" data-act="add-songs" data-id="${p.id}" aria-label="Add songs" title="Add songs">${ico('plus')}</button><button class="round-btn sm ci-more" data-act="pl-menu" data-id="${p.id}" aria-haspopup="menu" aria-label="Playlist options" title="More">${ico('more')}</button>`
     : kind === 'artist' ? `<button class="round-btn sm" data-act="save-list" data-list="${esc(key)}" data-name="${esc(name)}" aria-label="Save as playlist" title="Save as playlist">${ico('playlist-add')}</button><button class="btn small" data-act="manage-artists" data-name="${esc(name)}">${ico('edit')}Manage</button>`
     : (kind === 'mix' || kind === 'liked') && ids.length ? `<button class="round-btn sm" data-act="save-list" data-list="${esc(key)}" data-name="${esc(name)}" aria-label="Save as playlist" title="Save as playlist">${ico('playlist-add')}</button>` : '');
-  h += `<div class="col-meta"><p class="kind">${eh ? 'Editing playlist' : label}</p>${eh ? `<label class="name-edit"><input id="plName" value="${esc(name)}" maxlength="60" autocomplete="off" enterkeyhint="done" aria-label="Playlist name"></label>` : `<h1 dir="auto">${esc(name)}</h1>`}<div class="pills"><span>${plural(ids.length, 'song')}</span>${total ? `<span>${longTime(total)}</span>` : ''}</div>${icons ? `<div class="col-icons">${icons}</div>` : ''}</div></header>`;
+  h += `<div class="col-meta"><p class="kind">${eh ? 'Name and picture' : plRm && canEdit ? 'Remove songs' : ed && canEdit ? 'Reorder songs' : label}</p>${eh ? `<label class="name-edit"><input id="plName" value="${esc(name)}" maxlength="60" autocomplete="off" enterkeyhint="done" aria-label="Playlist name"></label>` : `<h1 dir="auto">${esc(name)}</h1>`}<div class="pills"><span>${plural(ids.length, 'song')}</span>${total ? `<span>${longTime(total)}</span>` : ''}</div>${icons ? `<div class="col-icons">${icons}</div>` : ''}</div></header>`;
   h += `<div class="col-bar"><button class="btn-wide play" data-act="play-list" data-list="${esc(key)}">${ico('play', 'fillicon')}Play</button><button class="btn-wide ghost" data-act="shuffle-list" data-list="${esc(key)}">${ico('shuffle')}Shuffle</button></div>`;
-  if (canEdit && plEdit && ids.length) h += `<p class="edit-hint${editFresh ? ' fresh' : ''}">${ico('grip')}<span>Change the picture or the name above. Drag a song by its handle to move it, tap its number to send it to a spot, or tap ✕ to remove it.</span></p>`;
+  if (canEdit && ids.length && (plEdit || plRm)) h += `<p class="edit-hint${editFresh ? ' fresh' : ''}">${ico(plRm ? 'close' : 'grip')}<span>${plRm ? 'Tap the red ✕ next to a song to take it out of this playlist. Your library keeps the song. Press Done when you’re finished.' : 'Hold the handle and drag a song to move it. Or tap a number to send it to any spot. Press Done when you’re finished.'}</span></p>`;
   if (ids.length) h += `<div class="lib-songs numbered${ed ? ' edit' : ''}${ed && editFresh ? ' fresh' : ''}" id="colSongs">${colSongsHTML()}</div>`;
   if (canEdit && ids.length && !plEdit) h += `<button class="add-row" data-act="add-songs" data-id="${p.id}">${ico('plus')}Add more songs</button>`;
   else if (!ids.length) h += `<div class="empty"><h3>${empty[0]}</h3><p>${empty[1]}</p>${canEdit ? `<button class="btn primary" data-act="add-songs" data-id="${p.id}">${ico('plus')}Add songs</button>` : ''}</div>`;
@@ -5054,9 +5072,9 @@ window.addEventListener('resize', () => { colCache = null; placeTabPill(); });
 function render() { renderSidebar(); renderView(); setNavState(); }
 function updateSearchUI() { $('#searchbar').classList.toggle('has-text', !!$('#search').value); }
 const navStack = [];
-let plEdit = false, editFresh = false;
+let plEdit = false, editFresh = false, plInfo = false, plRm = false;   // plEdit = reorder mode, plInfo = name and picture, plRm = remove songs
 function go(name, id = null, opts = {}) {
-  plEdit = false;
+  plEdit = false; plInfo = false; plRm = false;
   if (query && name !== 'search') { query = ''; $('#search').value = ''; updateSearchUI(); }
   if (!opts.back && (view.name !== name || view.id !== id)) { navStack.push({ name: view.name, id: view.id, y: window.scrollY }); if (navStack.length > 25) navStack.shift(); }
   view = { name, id }; prevView = null;
@@ -5147,10 +5165,11 @@ async function playlistDelete(p) {
 }
 function playlistMenu(plId, anchor) {
   const p = playlists.find(x => x.id === plId); if (!p) return;
-  const items = [
-    { label: 'Edit name and picture', icon: 'edit', run: () => editPlaylist(p) }
-  ];
-  items.push({ label: 'Delete playlist', icon: 'trash', danger: true, run: async () => { if (await confirmDialog({ title: 'Delete this playlist?', text: `“${p.name}” will be deleted. Your songs stay in the library.`, ok: 'Delete' })) { playlists = playlists.filter(x => x.id !== p.id); save(true); go('library'); toast('Playlist deleted'); } } });
+  const here = () => { if (view.name !== 'playlist' || view.id !== p.id) go('playlist', p.id); };
+  const items = [];
+  if (p.ids.length > 1) items.push({ label: 'Reorder songs', icon: 'grip', run: () => { here(); plEdit = true; plRm = false; plInfo = false; editFresh = true; colReset(); colFilter.sort = 'order'; renderView(); editFresh = false; } });
+  if (p.ids.length) items.push({ label: 'Remove songs', icon: 'close', run: () => { here(); plRm = true; plEdit = false; plInfo = false; renderView(); } });
+  items.push({ label: 'Delete playlist', icon: 'trash', danger: true, run: () => playlistDelete(p) });
   openMenu(anchor, items);
 }
 async function editPlaylist(p) {
@@ -5265,11 +5284,12 @@ function updatePickBar() {
   const bd = $('#pickDone'); bd.disabled = !n; bd.textContent = n > 1 ? `Add ${n}` : 'Add';
   $('#pickBar').classList.toggle('has', n > 0);
 }
+const shortTitle = n => { const r = String(n).replace(/\s*[\(\[]\s*(official|lyric|lyrics|audio|video|music video|visuali[sz]er|clip|live|hd|4k)[^\)\]]*[\)\]]/gi, '').replace(/\s{2,}/g, ' ').trim(); return r || String(n); };
 function pickRow(t, inn) {
   const sel = pickSel.has(t.id);
   return `<div class="pk-row${sel ? ' is-sel' : ''}${inn ? ' is-in' : ''}" data-id="${t.id}">
     <button class="pv" data-act="pv-toggle" data-id="${t.id}" aria-label="Hear 30 seconds from the middle of ${esc(t.name)}">${art(t)}<span class="pv-ico">${ico('play', 'fillicon i-play')}${ico('pause', 'fillicon i-pause')}</span><i class="pv-bar"></i></button>
-    <span class="pk-text" data-act="pick-toggle" data-id="${t.id}"><span class="pk-title" dir="auto">${esc(t.name)}</span><span class="pk-artist" dir="auto">${esc(t.artist)}${inn ? ' · In playlist' : t.duration ? ' · ' + time(t.duration) : ''}</span></span>
+    <span class="pk-text" data-act="pick-toggle" data-id="${t.id}"><span class="pk-title" dir="auto" title="${esc(t.name)}">${esc(shortTitle(t.name))}</span><span class="pk-artist" dir="auto">${esc(t.artist)}${inn ? ' · In playlist' : t.duration ? ' · ' + time(t.duration) : ''}</span></span>
     <button class="pk2-tick${sel ? ' on' : ''}${inn ? ' in' : ''}" data-act="pick-toggle" data-id="${t.id}" aria-pressed="${sel || inn}" aria-label="${inn ? 'Already in playlist' : sel ? 'Deselect' : 'Select'}">${ico(sel || inn ? 'check' : 'plus')}</button>
   </div>`;
 }
@@ -5370,15 +5390,15 @@ function act(a, el) {
     case 'set-theme': theme.mode = el.dataset.v; applyTheme(); renderSettings(); break;
     case 'set-accent': theme.accent = el.dataset.v; applyTheme(); renderSettings(); break;
     case 'pl-cover': plNameCommit(); coverMode = 'pl:' + el.dataset.id; $('#coverInput').click(); break;
-    case 'pl-del': { const pp = playlists.find(x => x.id === el.dataset.id); if (pp) playlistDelete(pp); break; }
     case 'rm-song': { const pp = playlists.find(x => x.id === view.id); if (!pp || !row) break; const rid = row.dataset.id, rt = T(rid); pp.ids = pp.ids.filter(x => x !== rid); save(true); row.classList.add('rm-out'); setTimeout(() => { renderView(); toast(`Removed ${rt ? '“' + rt.name + '”' : 'song'}`, 1600); }, 230); break; }
-    case 'edit-order': plNameCommit(); plEdit = !plEdit; editFresh = plEdit; if (plEdit) colReset(); renderView(); editFresh = false; break;
+    case 'edit-info': plInfo = true; plEdit = false; plRm = false; renderView(); break;
+    case 'edit-done': plNameCommit(); plInfo = plEdit = plRm = false; renderView(); break;
     case 'cf-open': renderCf(); $('#cfDlg').showModal(); break;
     case 'cf-sort': colFilter.sort = el.dataset.v; paintColSongs(); break;
     case 'cf-len': colFilter.len = el.dataset.v; paintColSongs(); break;
     case 'cf-artist': colFilter.artist = colFilter.artist === el.dataset.v ? null : el.dataset.v; paintColSongs(); break;
     case 'cf-album': colFilter.album = colFilter.album === el.dataset.v ? null : el.dataset.v; paintColSongs(); break;
-    case 'cf-rm': { const k = el.dataset.v; if (k === 'sort') colFilter.sort = 'order'; else if (k === 'len') colFilter.len = 'any'; else colFilter[k] = null; paintColSongs(); break; }
+    case 'cf-rm': { const k = el.dataset.v; if (k === 'sort') colFilter.sort = colDef(); else if (k === 'len') colFilter.len = 'any'; else colFilter[k] = null; paintColSongs(); break; }
     case 'cf-clear': colReset(); { const i = $('#cfInput'); if (i) i.value = ''; } paintColSongs(); break;
     case 'mv-up': case 'mv-down': if (row) { const id = row.dataset.id, dir = a === 'mv-up' ? -1 : 1; reorderPlaylist(arr => { const i = arr.indexOf(id), j = i + dir; if (i >= 0 && j >= 0 && j < arr.length) [arr[i], arr[j]] = [arr[j], arr[i]]; }, id); } break;
     case 'mv-to': if (row) {
