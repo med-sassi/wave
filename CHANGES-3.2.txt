@@ -1,0 +1,6 @@
+Wave 3.2
+- Swipe ring: it now sits in the space the bar leaves as it slides left (no more overlapping the skip button), appears only after the bar has really moved, and travels with it.
+- Continue listening: after closing the player the card no longer plays the first song of your library; it carries on with the song you played last.
+- Playlist filter: the search + filter bar now sits above the cover and stays hidden; pull down at the top to show it (like Spotify). It stays open while a filter is active. In the Filter sheet, albums are now small cover chips with the name and song count.
+- Playlist header buttons: Edit is an outlined pill, Add songs is the filled accent + button, More is a plain dots icon.
+Files: assets/index.html, app/build.gradle.kts

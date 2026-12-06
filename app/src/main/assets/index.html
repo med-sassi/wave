@@ -1311,16 +1311,16 @@ textarea.text-in{height:auto;min-height:84px;padding:12px 14px;resize:none;line-
 .tab.tab-new:active{transform:scale(.86)}
 @media(max-width:899px){.tab.tab-new{background:color-mix(in srgb,var(--acc) 18%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--acc) 40%,transparent)}.tab.tab-new svg{stroke-width:2.6}}
 .dock.noanim{animation:none!important}
-.dock-ring{position:fixed;z-index:21;width:46px;height:46px;pointer-events:none;opacity:0;visibility:hidden;transform:translate3d(14px,0,0) scale(.7);will-change:transform,opacity;filter:drop-shadow(0 2px 8px rgba(0,0,0,.55))}
+.dock-ring{position:fixed;z-index:21;width:46px;height:46px;pointer-events:none;opacity:0;visibility:hidden;transform:translate3d(0,0,0) scale(.6);will-change:transform,opacity;filter:drop-shadow(0 2px 8px rgba(0,0,0,.55))}
 .dock-ring.show{visibility:visible}
 .dock-ring svg.rg{display:block;width:100%;height:100%;transform:rotate(-90deg);overflow:visible}
 .dock-ring .rg-track{fill:none;stroke:rgba(255,255,255,.3);stroke-width:3}
 .dock-ring .rg-arc{fill:none;stroke:#fff;stroke-width:3.4;stroke-linecap:round;stroke-dasharray:125.7;stroke-dashoffset:125.7}
 .dock-ring.full{animation:ringDone .34s cubic-bezier(.3,1.5,.5,1) forwards}
-@keyframes ringDone{0%{transform:scale(1)}50%{transform:scale(1.18)}100%{transform:scale(1.08)}}
+@keyframes ringDone{0%{transform:translate3d(var(--rx,0px),0,0) scale(1)}50%{transform:translate3d(var(--rx,0px),0,0) scale(1.2)}100%{transform:translate3d(var(--rx,0px),0,0) scale(1.08)}}
 .dock-ring.settling{transition:transform .45s cubic-bezier(.22,1,.36,1),opacity .35s ease!important}
 .dock-ring.settling .rg-arc{transition:stroke-dashoffset .45s cubic-bezier(.22,1,.36,1)}
-.dock-ring.pop{opacity:0!important;transform:translate3d(-30px,0,0) scale(1.3)!important;transition:transform .4s cubic-bezier(.4,0,.6,1),opacity .3s ease!important;animation:none}
+.dock-ring.pop{opacity:0!important;transform:translate3d(calc(var(--rx,0px) - 30px),0,0) scale(1.3)!important;transition:transform .4s cubic-bezier(.4,0,.6,1),opacity .3s ease!important;animation:none}
 @media(min-width:900px){.dock-ring{display:none}}
 /* ===== Wave 2.1b: songs + playlists in the library ===== */
 .sg-top{display:flex;flex-direction:column;gap:12px;margin-bottom:14px}
@@ -1770,6 +1770,32 @@ dialog.cf-dlg{width:min(560px,100vw);max-height:88dvh;margin:auto auto 0;border-
 .cf-foot .btn{height:54px;border-radius:19px;font-size:15.5px}
 .cf-foot .btn.primary{flex:1}
 .cf-foot .btn:disabled{opacity:.4}
+
+/* ===== Wave 3.2 ===== */
+.cf-slot{margin:0 0 12px;padding-left:54px}
+.cf-slot .cf{margin:0}
+.cf-albs{display:flex;flex-wrap:wrap;gap:8px}
+.cf-alb{position:relative;display:inline-flex;align-items:center;gap:10px;max-width:100%;padding:5px 14px 5px 5px;border-radius:16px;color:var(--text);text-align:left;background:rgba(255,255,255,.06);box-shadow:inset 0 0 0 1px rgba(255,255,255,.07);transition:background .2s,box-shadow .2s,transform .2s}
+.cf-alb:active{transform:scale(.96)}
+.cf-alb .av{flex:none;width:42px;height:42px;border-radius:11px;overflow:hidden;background:#1a1a20}
+.cf-alb .av .art{width:100%;height:100%;border-radius:0;aspect-ratio:auto}
+.cf-alb .av img{border-radius:0;object-fit:cover}
+.cf-alb .tx{display:flex;flex-direction:column;min-width:0;max-width:150px}
+.cf-alb .tx b{font-size:13.5px;font-weight:750}
+.cf-alb .tx small{font-size:11.5px;color:var(--faint);font-weight:600}
+.cf-alb .ck{flex:none;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;background:var(--acc);color:var(--on-acc);font-style:normal}
+.cf-alb .ck svg{width:12px;height:12px;stroke-width:3.2}
+.cf-alb.on{background:color-mix(in srgb,var(--acc) 18%,rgba(255,255,255,.04));box-shadow:inset 0 0 0 1.6px var(--acc)}
+/* playlist header: three different jobs, three different looks */
+.col-icons{align-items:center}
+.col-icons .edit-btn{height:42px;padding:0 16px;gap:8px;border-radius:999px;background:transparent;color:var(--text);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.3);font-weight:750}
+.col-icons .edit-btn:active{background:rgba(255,255,255,.1)}
+.col-icons .edit-btn.on{background:var(--acc);color:var(--on-acc);box-shadow:none}
+.col-icons .ci-add{width:44px;height:44px;border-radius:50%;color:var(--on-acc);background:linear-gradient(180deg,color-mix(in srgb,var(--acc) 78%,#fff),var(--acc));box-shadow:0 8px 22px color-mix(in srgb,var(--acc) 45%,transparent),inset 0 1px 0 rgba(255,255,255,.4);border:0}
+.col-icons .ci-add svg{width:22px;height:22px;stroke-width:2.6}
+.col-icons .ci-add:active{transform:scale(.9)}
+.col-icons .ci-more{width:40px;height:40px;background:none;border:0;box-shadow:none;color:var(--muted)}
+.col-icons .ci-more:active{background:rgba(255,255,255,.1)}
 </style>
 </head>
 <body>
@@ -4181,7 +4207,7 @@ function playList(key, doShuffle) {
 }
 function togglePlay() {
   if (pvState.id) previewStop(true);
-  if (!curId) { const ids = listIds('all'); if (!ids.length) { toast('Add some music first.'); return; } setQueue(ids, ids[0]); load(ids[0]); renderQueue(); return; }
+  if (!curId) { const ids = listIds('all'); if (!ids.length) { toast('Add some music first.'); return; } const rid = listIds('recent')[0] || ids[0]; setQueue(ids, rid); load(rid); renderQueue(); return; }   // carry on with the last song, not the first one in the library
   if (loadedId !== curId) {
     if (!queue.length) setQueue(listIds('all'), curId);
     load(curId, { play: true, at: lastTime }); renderQueue(); return;
@@ -4483,6 +4509,7 @@ function closePlayer() {
   loadedId = null; curId = null; playing = false; lastTime = 0; qi = -1; queue = []; base = [];
   closeNp(); resetDockSwipe(true);
   updateMeta(); syncPlayState(); save(true);
+  if (view.name === 'home' || view.name === 'recent') renderView();      // the Continue card must forget the old player
   lastNotif = '';
   try { if (window.WaveNative && WaveNative.clearNowPlaying) WaveNative.clearNowPlaying(); } catch (e) {}
   toast('Player closed');
@@ -4496,7 +4523,7 @@ function dockGeom() {
   const d = $('#dock'), ring = $('#dockRing'), r = d.getBoundingClientRect();
   if (!d.style.transform && !d.classList.contains('settling')) sw.rest = r;
   const q = sw.rest || r;
-  ring.style.left = (q.right - 76) + 'px'; ring.style.top = (q.top + q.height / 2 - 23) + 'px';
+  ring.style.left = (q.right + 8) + 'px'; ring.style.top = (q.top + q.height / 2 - 23) + 'px';
 }
 function dockRender() {
   dockRaf = 0;
@@ -4505,10 +4532,11 @@ function dockRender() {
   const off = SW_MAX * (1 - Math.exp(-pull / 170));       // starts at 0 and grows smoothly: even a tiny swipe moves the bar by the same tiny amount
   d.style.transform = off > .05 ? `translate3d(${(-off).toFixed(2)}px,0,0)` : '';
   arc.style.strokeDashoffset = (RING_C * (1 - p)).toFixed(2);
-  const a = Math.min(1, pull / 70);                       // the ring fades in softly over the first 70px
+  const a = Math.max(0, Math.min(1, (off - 12) / 34));    // it shows up only once the bar has slid out enough to make room for it
   ring.classList.add('show');
+  ring.style.setProperty('--rx', (-off).toFixed(2) + 'px');
   ring.style.opacity = (a * a).toFixed(3);
-  ring.style.transform = `translate3d(${((1 - a) * 14).toFixed(1)}px,0,0) scale(${(.7 + .3 * a).toFixed(3)})`;
+  ring.style.transform = `translate3d(${(-off).toFixed(2)}px,0,0) scale(${(.6 + .4 * a).toFixed(3)})`;
   if (p >= 1 && !sw.armed) { sw.armed = true; ringComplete(); }
 }
 function ringComplete() {                                  // full circle: it turns red and the player closes
@@ -4531,7 +4559,7 @@ function swSettle() {                                    // let go before the ma
   cancelAnimationFrame(dockRaf); dockRaf = 0; sw.drag = false; sw.armed = false;
   d.classList.remove('dragging'); d.classList.add('settling'); ring.classList.add('settling');
   void d.offsetWidth;
-  d.style.transform = ''; ring.style.opacity = '0'; ring.style.transform = 'translate3d(14px,0,0) scale(.7)';
+  d.style.transform = ''; ring.style.opacity = '0'; ring.style.transform = 'translate3d(0,0,0) scale(.6)';
   ring.querySelector('.rg-arc').style.strokeDashoffset = RING_C;
   clearTimeout(dockTimer); dockTimer = setTimeout(dockClear, 480);
 }
@@ -4839,7 +4867,7 @@ function renderCf() {                                               // the Filte
   $('#cfBody').innerHTML = `<div class="cf-lab">Sort by</div>${chips(COL_SORTS, f.sort, 'cf-sort')}
     <div class="cf-lab">Length</div>${chips(LENS, f.len, 'cf-len')}
     ${arts.length > 1 ? `<div class="cf-lab">Artist</div><div class="cf-strip">${arts.map(a => `<button class="pk-av${f.artist === a.name ? ' on' : ''}" data-act="cf-artist" data-v="${esc(a.name)}">${avatarHTML(a.name, a.ids)}<span class="pk-avn trunc" dir="auto">${esc(a.name)}</span><span class="pk-avc">${plural(a.ids.length, 'song')}</span></button>`).join('')}</div>` : ''}
-    ${albs.length > 1 ? `<div class="cf-lab">Album</div><div class="cf-strip">${albs.map(a => `<button class="pk-av pk-alb${f.album === a.name ? ' on' : ''}" data-act="cf-album" data-v="${esc(a.name)}"><span class="av">${art(bestArtTrack(a.ids))}${f.album === a.name ? `<i class="alb-ck">${ico('check')}</i>` : ''}</span><span class="pk-avn trunc" dir="auto">${esc(a.name)}</span><span class="pk-avc">${plural(a.ids.length, 'song')}</span></button>`).join('')}</div>` : ''}`;
+    ${albs.length > 1 ? `<div class="cf-lab">Album</div><div class="cf-albs">${albs.map(a => `<button class="cf-alb${f.album === a.name ? ' on' : ''}" data-act="cf-album" data-v="${esc(a.name)}"><span class="av">${art(bestArtTrack(a.ids))}</span><span class="tx"><b class="trunc" dir="auto">${esc(a.name)}</b><small>${plural(a.ids.length, 'song')}</small></span>${f.album === a.name ? `<i class="ck">${ico('check')}</i>` : ''}</button>`).join('')}</div>` : ''}`;
   $('#cfShow').textContent = total ? `Show ${plural(total, 'song')}` : 'No songs match';
   $('#cfReset').disabled = !colN();
 }
@@ -4862,19 +4890,18 @@ function collectionView(kind, id) {
   }
   hero = hero || `hsl(${hue} 50% 38%)`; heroColor = hero; colBar = { name, key };
   const total = totalDur(ids);
-  let h = `<header class="col-hero" style="--hero:${hero}">`;
+  if (colFilter.key !== key) { colFilter.key = key; colReset(); }
+  const ed = canEdit && plEdit;
+  if (ed) colReset();
+  colCtx = { key, ids, ed };
+  let h = (ids.length && !ed ? `<div class="cf-slot" id="cfSlot">${filterBarHTML(canEdit ? 'Filter this playlist' : 'Filter songs')}</div>` : '') + `<header class="col-hero" style="--hero:${hero}">`;
   h += `<div class="col-cover${round ? ' round' : ''}">${artHtml}</div>`;
-  const icons = (canEdit ? `<button class="btn small edit-btn${plEdit ? ' on' : ''}" data-act="edit-order" aria-pressed="${plEdit}">${ico(plEdit ? 'check' : 'edit')}${plEdit ? 'Done' : 'Edit'}</button><button class="round-btn sm" data-act="add-songs" data-id="${p.id}" aria-label="Add songs">${ico('playlist-add')}</button><button class="round-btn sm" data-act="pl-menu" data-id="${p.id}" aria-haspopup="menu" aria-label="Playlist options">${ico('more')}</button>`
+  const icons = (canEdit ? `<button class="btn small edit-btn${plEdit ? ' on' : ''}" data-act="edit-order" aria-pressed="${plEdit}">${ico(plEdit ? 'check' : 'edit')}${plEdit ? 'Done' : 'Edit'}</button><button class="round-btn sm ci-add" data-act="add-songs" data-id="${p.id}" aria-label="Add songs" title="Add songs">${ico('plus')}</button><button class="round-btn sm ci-more" data-act="pl-menu" data-id="${p.id}" aria-haspopup="menu" aria-label="Playlist options" title="More">${ico('more')}</button>`
     : kind === 'artist' ? `<button class="round-btn sm" data-act="save-list" data-list="${esc(key)}" data-name="${esc(name)}" aria-label="Save as playlist" title="Save as playlist">${ico('playlist-add')}</button><button class="btn small" data-act="manage-artists" data-name="${esc(name)}">${ico('edit')}Manage</button>`
     : (kind === 'mix' || kind === 'liked') && ids.length ? `<button class="round-btn sm" data-act="save-list" data-list="${esc(key)}" data-name="${esc(name)}" aria-label="Save as playlist" title="Save as playlist">${ico('playlist-add')}</button>` : '');
   h += `<div class="col-meta"><p class="kind">${label}</p><h1 dir="auto">${esc(name)}</h1><div class="pills"><span>${plural(ids.length, 'song')}</span>${total ? `<span>${longTime(total)}</span>` : ''}</div>${icons ? `<div class="col-icons">${icons}</div>` : ''}</div></header>`;
   h += `<div class="col-bar"><button class="btn-wide play" data-act="play-list" data-list="${esc(key)}">${ico('play', 'fillicon')}Play</button><button class="btn-wide ghost" data-act="shuffle-list" data-list="${esc(key)}">${ico('shuffle')}Shuffle</button></div>`;
   if (canEdit && plEdit && ids.length) h += `<p class="edit-hint${editFresh ? ' fresh' : ''}">${ico('grip')}<span>Hold the handle and drag a song to move it. Or tap a number to send it to any spot. Press Done when you’re finished.</span></p>`;
-  if (colFilter.key !== key) { colFilter.key = key; colReset(); }
-  const ed = canEdit && plEdit;
-  if (ed) colReset();
-  colCtx = { key, ids, ed };
-  if (ids.length && !ed) h += filterBarHTML(canEdit ? 'Filter this playlist' : 'Filter songs');
   if (ids.length) h += `<div class="lib-songs numbered${ed ? ' edit' : ''}${ed && editFresh ? ' fresh' : ''}" id="colSongs">${colSongsHTML()}</div>`;
   if (canEdit && ids.length && !plEdit) h += `<button class="add-row" data-act="add-songs" data-id="${p.id}">${ico('plus')}Add more songs</button>`;
   else if (!ids.length) h += `<div class="empty"><h3>${empty[0]}</h3><p>${empty[1]}</p>${canEdit ? `<button class="btn primary" data-act="add-songs" data-id="${p.id}">${ico('plus')}Add songs</button>` : ''}</div>`;
@@ -4904,7 +4931,7 @@ function renderView(animate) {
   document.body.classList.toggle('view-home', view.name === 'home' && tracks.length > 0);
   const mainEl = $('#main');
   if (isCol && heroColor) mainEl.style.setProperty('--hero', heroColor); else mainEl.style.removeProperty('--hero');
-  setupColBar(isCol);
+  setupColBar(isCol); cfMeasure();
   if (animate) { v.classList.remove('view-in'); void v.offsetWidth; v.classList.add('view-in'); }
   markCurrent(); syncLikes(); onColScroll(); watchMoreRows();
 }
@@ -4930,7 +4957,22 @@ function setupColBar(isCol) {
   bar.style.setProperty('--hero', heroColor || '#222');
   bar.innerHTML = `<span class="cs-bg"></span><button class="col-back" data-act="back" aria-label="Back">${ico('chevron-left')}</button><span class="cs-title trunc" dir="auto">${esc(colBar.name)}</span><button class="fab small" data-act="play-list" data-list="${esc(colBar.key)}" aria-label="Play">${ico('play', 'fillicon')}</button>`;
 }
-let scrollTick = 0, colCache = null;
+let scrollTick = 0, colCache = null, colOff = 0, snapT = 0;
+function cfMeasure() { const sl = $('#cfSlot'); colOff = sl ? sl.offsetHeight + 12 : 0; return colOff; }
+function cfRest() {                                              // open a page with the filter bar tucked away above; pull down to see it
+  const off = cfMeasure(); if (!off || colActive() || colFilter.q) return;
+  if (document.documentElement.scrollHeight - window.innerHeight < off + 60) return;
+  window.scrollTo(0, off);
+}
+window.addEventListener('scroll', () => {                         // a half-shown bar settles open or closed
+  clearTimeout(snapT);
+  if (!colOff || !document.body.classList.contains('view-col')) return;
+  snapT = setTimeout(() => {
+    const y = window.scrollY, i = $('#cfInput');
+    if (y <= 2 || y >= colOff - 2 || (i && document.activeElement === i) || colActive()) return;
+    window.scrollTo({ top: y > colOff * 0.5 ? colOff : 0, behavior: 'smooth' });
+  }, 140);
+}, { passive: true });
 function onColScroll() {
   if (!document.body.classList.contains('view-col')) return;
   if (!colCache || !colCache.hero.isConnected) {
@@ -4939,7 +4981,7 @@ function onColScroll() {
     colCache = { hero, bar, cover: $('.col-cover'), h: hero.offsetHeight || 240 };
   }
   const { hero, cover, bar, h } = colCache;
-  const y = Math.max(0, window.scrollY);
+  const y = Math.max(0, window.scrollY - colOff);
   const p = clamp(y / (h * 0.9), 0, 1);
   hero.style.transform = `translate3d(0,${(y * 0.2).toFixed(1)}px,0) scale(${(1 - p * 0.1).toFixed(3)})`;
   hero.style.opacity = String(Math.max(0, 1 - p * 1.15).toFixed(3));
@@ -4980,7 +5022,7 @@ function go(name, id = null, opts = {}) {
   if (query && name !== 'search') { query = ''; $('#search').value = ''; updateSearchUI(); }
   if (!opts.back && (view.name !== name || view.id !== id)) { navStack.push({ name: view.name, id: view.id, y: window.scrollY }); if (navStack.length > 25) navStack.shift(); }
   view = { name, id }; prevView = null;
-  closeMenu(); renderView(true); setNavState(); window.scrollTo(0, opts.y || 0);
+  closeMenu(); renderView(true); setNavState(); window.scrollTo(0, opts.y || 0); if (!opts.y) cfRest();
 }
 function goBack() {
   const p = navStack.pop();
