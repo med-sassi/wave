@@ -1842,6 +1842,18 @@ dialog.cf-dlg{width:min(560px,100vw);max-height:88dvh;margin:auto auto 0;border-
 .pk2-tick{width:32px;height:32px}
 .pk2-tick svg{width:18px;height:18px}
 .lib-songs .t-title{font-size:14px}
+
+/* ================================================================
+   v3.6: big-player tools (sleep timer, speed, share)
+   ================================================================ */
+.np-tools{display:flex;gap:10px;justify-content:center;margin:16px 0 6px}
+.np-tool{flex:1;max-width:136px;height:48px;display:flex;align-items:center;justify-content:center;gap:8px;border-radius:17px;color:var(--text);font-size:13.5px;font-weight:700;
+  background:linear-gradient(135deg,rgba(255,255,255,.08),rgba(255,255,255,.03));border:1px solid rgba(255,255,255,.08);transition:transform .15s,background .2s,border-color .2s,color .2s}
+.np-tool svg{width:19px;height:19px;flex:none}
+.np-tool span{white-space:nowrap}
+.np-tool:active{transform:scale(.94)}
+.np-tool.on{color:var(--acc);border-color:color-mix(in srgb,var(--acc) 55%,transparent);background:color-mix(in srgb,var(--acc) 18%,rgba(255,255,255,.04))}
+.np-tool[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -1887,6 +1899,12 @@ dialog.cf-dlg{width:min(560px,100vw);max-height:88dvh;margin:auto auto 0;border-
     <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol>
     <symbol id="i-merge" viewBox="0 0 24 24"><path d="M6 3v4a5 5 0 0 0 5 5h2a5 5 0 0 1 5 5v4M18 3v4a5 5 0 0 1-5 5"/></symbol>
     <symbol id="i-camera" viewBox="0 0 24 24"><path d="M3.5 8h3.2L8.4 5.5h7.2L17.3 8h3.2a1 1 0 0 1 1 1v9.5a1 1 0 0 1-1 1h-17a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.2" r="3.6"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.6A8.5 8.5 0 1 1 9.4 4a6.9 6.9 0 0 0 10.6 10.6z"/></symbol>
+    <symbol id="i-share" viewBox="0 0 24 24"><circle cx="18" cy="5.5" r="2.6"/><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="18.5" r="2.6"/><path d="M8.3 10.8l7.4-4.1M8.3 13.2l7.4 4.1"/></symbol>
+    <symbol id="i-gauge" viewBox="0 0 24 24"><path d="M4.6 18a8.4 8.4 0 1 1 14.8 0"/><path d="M12 14l3.6-4.2"/><circle cx="12" cy="14.4" r="1.2"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.6l4.5 4.5 4.5-4.5M5 19.5h14"/></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 15.5V4.5M7.5 9l4.5-4.5L16.5 9M5 19.5h14"/></symbol>
+    <symbol id="i-battery" viewBox="0 0 24 24"><rect x="2.5" y="7.5" width="16" height="9.5" rx="2.2"/><path d="M21.5 10.8v3.4M6 12.2h6"/></symbol>
     <symbol id="i-logo" viewBox="0 0 40 40"><defs><linearGradient id="lgrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5df08c"/><stop offset="1" stop-color="#12b8a0"/></linearGradient></defs><rect width="40" height="40" rx="12" fill="url(#lgrad)"/><path d="M11 22v-4M17 28V12M23 25v-9M29 22v-4" stroke="#06121a" stroke-width="3.4" stroke-linecap="round" fill="none"/></symbol>
     <symbol id="i-wave" viewBox="0 0 24 24"><path d="M4 15V9M9 19V5M14 17V7M19 15v-4"/></symbol>
   </defs>
@@ -1995,6 +2013,11 @@ dialog.cf-dlg{width:min(560px,100vw);max-height:88dvh;margin:auto auto 0;border-
         <div class="np-vol">
           <button class="icon-btn" data-ctl="mute" aria-label="Mute"><svg class="i"><use href="#i-volume"/></svg></button>
           <input class="vol" type="range" min="0" max="1" step="0.01" value="0.8" aria-label="Volume">
+        </div>
+        <div class="np-tools">
+          <button class="np-tool" data-act="np-sleep" id="toolSleep" aria-label="Sleep timer" aria-haspopup="menu"><svg class="i"><use href="#i-moon"/></svg><span>Sleep</span></button>
+          <button class="np-tool" data-act="np-speed" id="toolSpeed" aria-label="Playback speed" aria-haspopup="menu"><svg class="i"><use href="#i-gauge"/></svg><span>1×</span></button>
+          <button class="np-tool" data-act="np-share" id="toolShare" aria-label="Share song"><svg class="i"><use href="#i-share"/></svg><span>Share</span></button>
         </div>
         <div class="queue" id="npQueue"></div>
       </div>
@@ -4419,7 +4442,7 @@ function updateMeta() {
   const t = T(curId);
   document.body.classList.toggle('has-player', !!t);
   $('#dock').hidden = !t;
-  $$('.js-title').forEach(e => e.textContent = t ? t.name : '');
+  $$('.js-title').forEach(e => e.textContent = t ? (e.closest('#np') ? cleanTitle(t.name) : t.name) : '');
   $$('.js-artist').forEach(e => e.textContent = t ? t.artist : '');
   $$('.js-art').forEach(e => { const k = t ? t.id : ''; if (e.dataset.tid !== k) { e.innerHTML = art(t); e.dataset.tid = k; } });
   $$('.js-note').forEach(e => e.textContent = t && t.remote === 'deezer' ? '30-second preview · Deezer' : t && t.remote === 'audius' ? 'Full song · Audius' : '');
@@ -5161,7 +5184,9 @@ function trackMenu(id, anchor, listKey, withPlay) {
   if (t.remote && NATIVE) items.push({ label: 'Find full song on YouTube', icon: 'globe', run: () => { try { WaveNative.openExternal('https://www.youtube.com/results?search_query=' + encodeURIComponent(t.name + ' ' + t.artist)); } catch (e) {} } });
   if (listKey && listKey.startsWith('pl:')) items.push({ label: 'Remove from this playlist', icon: 'close', run: () => { const p = playlists.find(x => x.id === listKey.slice(3)); if (p) { p.ids = p.ids.filter(x => x !== id); save(); render(); toast(`Removed from ${p.name}`); } } });
   if (!NATIVE) items.push({ label: 'Remove from library', icon: 'trash', danger: true, run: async () => { if (await confirmDialog({ title: 'Remove this song?', text: `“${t.name}” will be deleted from your library and all playlists. The original file on your device isn’t touched.`, ok: 'Remove' })) { removeTrack(id); toast('Song removed'); } } });
+  if (NATIVE && t.native) items.push({ label: 'Share song', icon: 'share', run: () => shareTrack(id) });
   if (NATIVE) items.push({ label: 'Hide from Wave', icon: 'trash', danger: true, run: () => hideTrack(id) });
+  if (NATIVE && t.native) items.push({ label: 'Delete from phone', icon: 'trash', danger: true, run: () => deleteFromPhone(id) });
   openMenu(anchor, items, t.name);
 }
 function playlistPicker(id, anchor) {
@@ -5300,7 +5325,18 @@ function updatePickBar() {
   const bd = $('#pickDone'); bd.disabled = !n; bd.textContent = n > 1 ? `Add ${n}` : 'Add';
   $('#pickBar').classList.toggle('has', n > 0);
 }
-const shortTitle = n => { const r = String(n).replace(/\s*[\(\[]\s*(official|lyric|lyrics|audio|video|music video|visuali[sz]er|clip|live|hd|4k)[^\)\]]*[\)\]]/gi, '').replace(/\s{2,}/g, ' ').trim(); return r || String(n); };
+const shortTitleOld = n => { const r = String(n).replace(/\s*[\(\[]\s*(official|lyric|lyrics|audio|video|music video|visuali[sz]er|clip|live|hd|4k)[^\)\]]*[\)\]]/gi, '').replace(/\s{2,}/g, ' ').trim(); return r || String(n); };
+
+/* Takes tags like (Official Music Video), [Lyrics], - Official Audio, | Clip Officiel off a song title. */
+function cleanTitle(n) {
+  const tag = '(?:official|officiel(?:le)?|lyric|lyrics|audio|video|vid[eé]o|music video|visuali[sz]er|clip|live|hd|4k|1080p|mv|paroles|remaster(?:ed)?|explicit|full (?:song|video|audio))';
+  let r = String(n || '');
+  r = r.replace(new RegExp('\\s*[\\(\\[]\\s*' + tag + '[^\\)\\]]*[\\)\\]]', 'gi'), '');                 // (Official Video)  [Lyrics]
+  r = r.replace(new RegExp('\\s*[-–—|:]\\s*' + tag + '\\b.*$', 'i'), '');                            // - Official Video   | Lyrics
+  r = r.replace(/\s{2,}/g, ' ').replace(/[\s\-–—|:]+$/, '').trim();
+  return r || String(n);
+}
+const shortTitle = n => cleanTitle(n);
 function pickRow(t, inn) {
   const sel = pickSel.has(t.id);
   return `<div class="pk-row${sel ? ' is-sel' : ''}${inn ? ' is-in' : ''}" data-id="${t.id}">
@@ -5504,6 +5540,12 @@ function act(a, el) {
     case 'pick-cover': coverMode = 'pl:' + el.dataset.id; $('#coverInput').click(); break;
     case 'grant': try { WaveNative.requestPermission(); } catch (e) {} break;
     case 'rescan': window.__waveSync(true); toast('Library updated'); break;
+    case 'np-sleep': sleepMenu(el); break;
+    case 'np-speed': speedMenu(el); break;
+    case 'np-share': shareTrack(curId); break;
+    case 'backup-save': saveBackup(); break;
+    case 'backup-restore': restoreBackup(); break;
+    case 'battery': try { WaveNative.openBatterySettings(); } catch (e) {} break;
     case 'import': importTarget = null; $('#filePicker').click(); break;
     case 'new-playlist': createPlaylist(); break;
     case 'resume': { const id = (curId && tmap.has(curId)) ? curId : (recent[0] || tracks[0]?.id); if (!id) break; if (id === curId) togglePlay(); else playFromList('all', id); break; }
@@ -5580,7 +5622,7 @@ audio.addEventListener('pause', () => {
   }
 });
 audio.addEventListener('playing', () => { errorStreak = 0; });
-audio.addEventListener('ended', () => advance(1, true));
+audio.addEventListener('ended', () => { if (sleepT.mode === 'song') { sleepFire(); return; } advance(1, true); });
 audio.addEventListener('timeupdate', () => {
   if (loadedId === curId) lastTime = audio.currentTime;
   if (!raf) syncTime();
@@ -5956,8 +5998,13 @@ function renderSettings() {
     ${NATIVE ? `<button class="set-row" data-act="rescan">${ico('list')}<span class="sr-text"><b>Scan music again</b><small>${plural(tracks.length, 'song')} found on your phone</small></span>${ico('chevron-left', 'chev')}</button>` : ''}
     ${hidden.size ? `<button class="set-row" data-act="unhide-all">${ico('close')}<span class="sr-text"><b>Show hidden songs</b><small>${plural(hidden.size, 'song')} hidden from Wave</small></span>${ico('chevron-left', 'chev')}</button>` : ''}
   </div></section>
+  ${NATIVE ? `<section class="set-group"><p class="set-title">Backup</p><div class="set-card">
+    <button class="set-row" data-act="backup-save">${ico('download')}<span class="sr-text"><b>Save a backup</b><small>Playlists, liked songs, play counts, artists, pictures and settings in one file</small></span>${ico('chevron-left', 'chev')}</button>
+    <button class="set-row" data-act="backup-restore">${ico('upload')}<span class="sr-text"><b>Restore a backup</b><small>Bring everything back, even on a new phone</small></span>${ico('chevron-left', 'chev')}</button>
+  </div></section>` : ''}
   ${NATIVE ? `<section class="set-group"><p class="set-title">Playback</p><div class="set-card pad">
     <div class="set-row"><span class="sr-text"><b>Keep playing when closed</b><small>On: music keeps playing after you close Wave from recent apps. Off: closing the app stops the music and the app.</small></span><button class="switch${theme.keepBg ? ' on' : ''}" role="switch" aria-checked="${!!theme.keepBg}" aria-label="Keep playing when the app is closed" data-act="set-keepbg" data-v="${theme.keepBg ? 0 : 1}"></button></div>
+    <button class="set-row" data-act="battery">${ico('battery')}<span class="sr-text"><b>Background playback</b><small>${batteryOk() ? 'Allowed. Android will not stop Wave to save battery.' : 'Android may stop the music when the screen is off. Tap to allow it.'}</small></span>${ico('chevron-left', 'chev')}</button>
   </div></section>` : ''}
   <section class="set-group"><p class="set-title">Artist names</p><div class="set-card pad">
     <p class="note" style="margin:0 0 12px">For songs with no artist, Wave reads the song title (like “Artist - Song”) and looks for these names. ${plural(KNOWN.size, 'name')} known${unk ? ` · ${plural(unk, 'song')} still “Unknown artist”` : ''}.${smartOn ? '' : ' Turn on Smart artists to use them.'}</p>
@@ -5965,7 +6012,7 @@ function renderSettings() {
     <button class="btn primary small" data-act="known-add" style="margin-top:10px">${ico('plus')}Add names</button>
     ${knownUser.length ? `<p class="set-label" style="margin-top:16px">Added by you</p><div class="kn-list">${knownUser.map(n => `<span class="kn-chip" dir="auto">${esc(n)}<button data-act="known-del" data-name="${esc(n)}" aria-label="Remove ${esc(n)}">${ico('close')}</button></span>`).join('')}</div>` : ''}
   </div></section>
-  <p class="set-foot">Wave 1.4 · ${plural(tracks.length, 'song')} · ${plural(artistList().length, 'artist')} · ${plural(playlists.length, 'playlist')}</p>`;
+  <p class="set-foot">Wave 3.6 · ${plural(tracks.length, 'song')} · ${plural(artistList().length, 'artist')} · ${plural(playlists.length, 'playlist')}</p>`;
   if (typed) $('#knownIn').value = typed;
   body.scrollTop = keepY;
 }
@@ -6126,6 +6173,171 @@ window.__waveBack = () => {
   if (navStack.length || view.name !== 'home') { goBack(); return true; }
   return false;
 };
+
+
+/* ---------- sleep timer ---------- */
+const SLEEP_MIN = [5, 15, 30, 45, 60, 90];
+const sleepT = { mode: '', end: 0, set: 0, timer: 0 };
+function sleepLabel() {
+  if (sleepT.mode === 'song') return 'End of song';
+  if (sleepT.mode === 'time') return Math.max(1, Math.ceil((sleepT.end - Date.now()) / 60000)) + ' min';
+  return 'Sleep';
+}
+function sleepCancel(silent) {
+  clearTimeout(sleepT.timer); sleepT.mode = ''; sleepT.end = 0; sleepT.set = 0;
+  if (!audio.muted) audio.volume = volume;
+  paintTools(); if (!silent) toast('Sleep timer off');
+}
+function sleepFire() {
+  clearTimeout(sleepT.timer); sleepT.mode = ''; sleepT.end = 0; sleepT.set = 0;
+  wantPlay = false; audio.pause(); if (!audio.muted) audio.volume = volume;
+  paintTools(); toast('Sleep timer: the music stopped. Good night!', 4200);
+}
+function sleepStart(min) {
+  sleepCancel(true);
+  sleepT.mode = 'time'; sleepT.set = min; sleepT.end = Date.now() + min * 60000;
+  sleepT.timer = setTimeout(sleepFire, min * 60000);
+  paintTools(); toast(`The music will stop in ${min >= 60 ? (min === 60 ? '1 hour' : '1 hour 30 min') : min + ' minutes'}`);
+}
+function sleepAfterSong() { sleepCancel(true); sleepT.mode = 'song'; paintTools(); toast('The music will stop after this song'); }
+let sleepShown = '';
+function sleepTick() {                                    // runs while a song plays: fades the last 15 seconds, and stops on time even if timers are slowed down
+  if (sleepT.mode !== 'time') return;
+  const left = sleepT.end - Date.now();
+  if (left <= 0) { sleepFire(); return; }
+  if (left < 15000 && !audio.muted) audio.volume = clamp(volume * (left / 15000), 0, 1);
+  if (sleepLabel() !== sleepShown) paintTools();
+}
+audio.addEventListener('timeupdate', sleepTick);
+function sleepMenu(anchor) {
+  const items = [];
+  if (sleepT.mode) items.push({ label: `Turn off timer (${sleepLabel()})`, icon: 'close', danger: true, run: () => sleepCancel() });
+  SLEEP_MIN.forEach(m => items.push({ label: m === 60 ? '1 hour' : m === 90 ? '1 hour 30 min' : `${m} minutes`, icon: sleepT.mode === 'time' && sleepT.set === m ? 'check' : 'moon', run: () => sleepStart(m) }));
+  items.push({ label: 'End of this song', icon: sleepT.mode === 'song' ? 'check' : 'moon', run: sleepAfterSong });
+  openMenu(anchor, items, 'Sleep timer');
+}
+
+/* ---------- playback speed ---------- */
+const SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 2];
+let speed = 1;
+try { const v = parseFloat(localStorage.getItem('wave.speed')); if (SPEEDS.includes(v)) speed = v; } catch (e) {}
+function applySpeed() { audio.defaultPlaybackRate = speed; audio.playbackRate = speed; paintTools(); }
+function setSpeed(v) { speed = v; try { localStorage.setItem('wave.speed', String(v)); } catch (e) {} applySpeed(); toast(v === 1 ? 'Normal speed' : `Speed ${v}×`); }
+function speedMenu(anchor) {
+  openMenu(anchor, SPEEDS.map(v => ({ label: v === 1 ? 'Normal (1×)' : v + '×', icon: v === speed ? 'check' : 'gauge', run: () => setSpeed(v) })), 'Playback speed');
+}
+function paintTools() {
+  const a = $('#toolSleep'), b = $('#toolSpeed');
+  sleepShown = sleepLabel();
+  if (a) { a.classList.toggle('on', !!sleepT.mode); a.querySelector('span').textContent = sleepShown; }
+  if (b) { b.classList.toggle('on', speed !== 1); b.querySelector('span').textContent = speed + '×'; }
+}
+
+/* ---------- share + delete a song ---------- */
+function shareTrack(id) {
+  const t = T(id);
+  if (!t || !t.native || !NATIVE || !WaveNative.shareSong) { toast('This song can’t be shared.'); return; }
+  try { WaveNative.shareSong(Number(t.mid), t.name); } catch (e) { toast('Couldn’t open the share list.'); }
+}
+async function deleteFromPhone(id) {
+  const t = T(id); if (!t || !t.native) return;
+  if (id === curId) { toast('Play another song first, then delete this one.'); return; }
+  if (!WaveNative.deleteSong) { toast('Update the app to delete songs.'); return; }
+  const ok = await confirmDialog({ title: 'Delete from your phone?', text: `“${t.name}” will be deleted for good and can’t be brought back. Android will ask you to confirm.`, ok: 'Delete' });
+  if (!ok) return;
+  try { WaveNative.deleteSong(Number(t.mid)); } catch (e) { toast('Couldn’t start the delete.'); }
+}
+window.__waveDeleted = ok => { if (ok) { toast('Song deleted from your phone'); setTimeout(() => window.__waveSync(true), 500); } else toast('Nothing was deleted'); };
+
+/* ---------- backup + restore ---------- */
+function backupData() {
+  save(true);
+  const keys = {};
+  for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith('wave.')) keys[k] = localStorage.getItem(k); }
+  const used = new Set();
+  try {
+    const st = JSON.parse(keys[LS_KEY] || '{}');
+    [st.liked, st.recent, st.queue, st.base].forEach(a => (a || []).forEach(i => used.add(i)));
+    (st.playlists || []).forEach(p => (p.ids || []).forEach(i => used.add(i)));
+    Object.keys(st.plays || {}).forEach(i => used.add(i));
+  } catch (e) {}
+  try { const am = JSON.parse(keys[AM_KEY] || '{}'); Object.keys(am.songs || {}).forEach(i => used.add(i)); } catch (e) {}
+  hidden.forEach(i => used.add(i));
+  const songs = {};                                         // what each song is, so playlists can be rebuilt on another phone
+  used.forEach(id => { const t = tmap.get(id); if (t && t.native) songs[id] = [t.name0 || t.name, t.artist0 || t.artist, Math.round(t.duration || 0)]; });
+  return JSON.stringify({ app: 'wave', v: 1, date: new Date().toISOString(), keys, songs });
+}
+function saveBackup() {
+  if (!NATIVE || !WaveNative.saveBackup) { toast('Backup needs the Android app.'); return; }
+  const d = new Date(), p = n => String(n).padStart(2, '0');
+  try { WaveNative.saveBackup(backupData(), `wave-backup-${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}.json`); }
+  catch (e) { toast('Couldn’t start the backup.'); }
+}
+window.__waveBackupDone = ok => toast(ok ? 'Backup saved. Keep the file somewhere safe.' : 'Couldn’t save the backup.', 4200);
+function restoreBackup() {
+  if (!NATIVE || !WaveNative.pickBackup) { toast('Restore needs the Android app.'); return; }
+  try { WaveNative.pickBackup(); } catch (e) { toast('Couldn’t open the file picker.'); }
+}
+window.__waveRestoreReady = async ok => {
+  if (ok === false) { toast('Couldn’t read that file.'); return; }
+  let data = null;
+  try { data = JSON.parse(WaveNative.takeRestoreText()); } catch (e) {}
+  if (!data || data.app !== 'wave' || !data.keys || typeof data.keys !== 'object') { toast('That is not a Wave backup file.', 4200); return; }
+  let n = 0; try { n = (JSON.parse(data.keys[LS_KEY] || '{}').playlists || []).length; } catch (e) {}
+  const when = data.date ? new Date(data.date).toLocaleDateString() : 'an earlier day';
+  const yes = await confirmDialog({ title: 'Restore this backup?', text: `Backup from ${when} with ${plural(n, 'playlist')}. It replaces your current playlists, liked songs, play counts, artists and settings. Your music files are not touched.`, ok: 'Restore' });
+  if (yes) applyBackup(data);
+};
+function applyBackup(data) {
+  const info = data.songs && typeof data.songs === 'object' ? data.songs : {};
+  const fp = (n, a) => norm(n) + '|' + norm(a);
+  const exact = new Map(), loose = new Map();               // title+artist+length -> id, title+artist -> id (null if two songs match)
+  tracks.forEach(t => {
+    if (!t.native) return;
+    const k2 = fp(t.name0 || t.name, t.artist0 || t.artist), k = k2 + '|' + Math.round(t.duration || 0);
+    if (!exact.has(k)) exact.set(k, t.id);
+    loose.set(k2, loose.has(k2) ? null : t.id);
+  });
+  const map = new Map(); let found = 0, lost = 0;
+  Object.keys(info).forEach(id => {
+    const [n, a, d] = info[id], k2 = fp(n, a), cur = tmap.get(id);
+    const hit = (cur && fp(cur.name0 || cur.name, cur.artist0 || cur.artist) === k2) ? id : (exact.get(k2 + '|' + d) || loose.get(k2) || null);
+    if (hit) { map.set(id, hit); found++; } else lost++;
+  });
+  const mp = id => Object.prototype.hasOwnProperty.call(info, id) ? (map.get(id) || null) : id;
+  const mapArr = a => Array.from(new Set((a || []).map(mp).filter(Boolean)));
+  const keys = Object.assign({}, data.keys);
+  try {
+    const st = JSON.parse(keys[LS_KEY]);
+    if (st && typeof st === 'object') {
+      st.playlists = (st.playlists || []).map(p => Object.assign({}, p, { ids: mapArr(p.ids) }));
+      st.liked = mapArr(st.liked); st.recent = mapArr(st.recent); st.queue = mapArr(st.queue); st.base = mapArr(st.base);
+      st.curId = st.curId ? mp(st.curId) : null; st.qi = -1;
+      const pl = {}; Object.keys(st.plays || {}).forEach(i => { const m = mp(i); if (m) pl[m] = (pl[m] || 0) + (Number(st.plays[i]) || 0); });
+      st.plays = pl; keys[LS_KEY] = JSON.stringify(st);
+    }
+  } catch (e) {}
+  try { const am = JSON.parse(keys[AM_KEY]); if (am && am.songs) { const o = {}; Object.keys(am.songs).forEach(i => { const m = mp(i); if (m) o[m] = am.songs[i]; }); am.songs = o; keys[AM_KEY] = JSON.stringify(am); } } catch (e) {}
+  try { const h = JSON.parse(keys[HID_KEY]); if (Array.isArray(h)) keys[HID_KEY] = JSON.stringify(mapArr(h)); } catch (e) {}
+  const old = {};
+  try {
+    dbOk = false; clearTimeout(saveTimer);                  // stop the app from writing its old state over the backup
+    Object.keys(localStorage).filter(k => k.startsWith('wave.')).forEach(k => { old[k] = localStorage.getItem(k); localStorage.removeItem(k); });
+    Object.keys(keys).filter(k => k.startsWith('wave.')).forEach(k => localStorage.setItem(k, keys[k]));
+  } catch (e) {                                             // not enough space: put everything back as it was
+    try { Object.keys(localStorage).filter(k => k.startsWith('wave.')).forEach(k => localStorage.removeItem(k)); Object.keys(old).forEach(k => localStorage.setItem(k, old[k])); } catch (e2) {}
+    dbOk = true; toast('Not enough space to restore that backup.', 4200); return;
+  }
+  toast(`Restored. ${plural(found, 'song')} matched${lost ? `, ${lost} not found on this phone` : ''}.`, 3500);
+  setTimeout(() => location.reload(), 1000);
+}
+
+/* ---------- battery status refresh when you come back from Android's screen ---------- */
+function batteryOk() { try { return !NATIVE || !WaveNative.batteryUnrestricted || WaveNative.batteryUnrestricted(); } catch (e) { return true; } }
+document.addEventListener('visibilitychange', () => { if (!document.hidden && $('#settingsDlg').open) renderSettings(); });
+
+applySpeed();
+{ const sh = $('#toolShare'); if (sh) sh.hidden = !NATIVE; }
 
 })();
 

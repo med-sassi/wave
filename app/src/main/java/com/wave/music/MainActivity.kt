@@ -2,6 +2,7 @@ package com.wave.music
 
 import android.Manifest
 import android.annotation.SuppressLint
+import android.content.ClipData
 import android.content.ContentUris
 import android.content.Context
 import android.content.MutableContextWrapper
@@ -10,6 +11,7 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.PowerManager
 import android.provider.MediaStore
 import android.provider.Settings
 import android.view.ViewGroup
@@ -21,6 +23,7 @@ import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.activity.OnBackPressedCallback
+import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.ActivityCompat
@@ -91,6 +94,60 @@ class MainActivity : AppCompatActivity() {
 
     private val permissionLauncher =
         registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { syncLibrary() }
+
+    // ---- backup file, restore file, delete songs ----
+    private var pendingBackup: String? = null
+    private var restoreText: String? = null
+
+    private fun js(code: String) { if (::web.isInitialized) web.evaluateJavascript(code, null) }
+
+    /** "Save a backup": the user picks where the file goes, then we write it. */
+    private val backupSaver = registerForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        val text = pendingBackup
+        pendingBackup = null
+        if (uri != null) {
+            var ok = false
+            if (text != null) {
+                try {
+                    contentResolver.openOutputStream(uri, "wt")?.use { it.write(text.toByteArray(Charsets.UTF_8)); ok = true }
+                } catch (e: Exception) { }
+            }
+            js("window.__waveBackupDone && window.__waveBackupDone($ok)")
+        }
+    }
+
+    /** "Restore a backup": the user picks the file, the page then asks for its text. */
+    private val backupPicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            try {
+                val bytes = contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                if (bytes != null && bytes.size < 60_000_000) {
+                    restoreText = String(bytes, Charsets.UTF_8)
+                    js("window.__waveRestoreReady && window.__waveRestoreReady(true)")
+                } else js("window.__waveRestoreReady && window.__waveRestoreReady(false)")
+            } catch (e: Exception) { js("window.__waveRestoreReady && window.__waveRestoreReady(false)") }
+        }
+    }
+
+    /** Android shows its own "Delete this song?" box; we only hear whether it was confirmed. */
+    private val deleteLauncher = registerForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { r ->
+        js("window.__waveDeleted && window.__waveDeleted(${r.resultCode == RESULT_OK})")
+    }
+
+    private fun deleteMedia(id: Long) {
+        try {
+            val uri = ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, id)
+            if (Build.VERSION.SDK_INT >= 30) {
+                val pi = MediaStore.createDeleteRequest(contentResolver, listOf(uri))
+                deleteLauncher.launch(IntentSenderRequest.Builder(pi.intentSender).build())
+            } else {
+                val n = contentResolver.delete(uri, null, null)
+                js("window.__waveDeleted && window.__waveDeleted(${n > 0})")
+            }
+        } catch (e: Exception) {
+            js("window.__waveDeleted && window.__waveDeleted(false)")
+        }
+    }
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -275,6 +332,77 @@ class MainActivity : AppCompatActivity() {
             a.runOnUiThread {
                 try { a.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) } catch (e: Exception) { }
             }
+        }
+
+        /** Save a backup file (the phone shows its own "save as" screen). */
+        @JavascriptInterface
+        fun saveBackup(json: String, fileName: String) {
+            val a = current ?: return
+            a.runOnUiThread { a.pendingBackup = json; a.backupSaver.launch(fileName) }
+        }
+
+        /** Let the user pick a backup file; the page is told when it has been read. */
+        @JavascriptInterface
+        fun pickBackup() {
+            val a = current ?: return
+            a.runOnUiThread { a.backupPicker.launch(arrayOf("*/*")) }
+        }
+
+        /** The text of the backup file that was just picked (given out once). */
+        @JavascriptInterface
+        fun takeRestoreText(): String {
+            val a = current ?: return ""
+            val t = a.restoreText ?: ""
+            a.restoreText = null
+            return t
+        }
+
+        /** Share the song file with another app (WhatsApp, Bluetooth, ...). */
+        @JavascriptInterface
+        fun shareSong(mediaId: Double, title: String) {
+            val a = current ?: return
+            a.runOnUiThread {
+                try {
+                    val uri = ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, mediaId.toLong())
+                    val send = Intent(Intent.ACTION_SEND).apply {
+                        type = "audio/*"
+                        putExtra(Intent.EXTRA_STREAM, uri)
+                        putExtra(Intent.EXTRA_SUBJECT, title)
+                        clipData = ClipData.newRawUri(title, uri)
+                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    }
+                    a.startActivity(Intent.createChooser(send, "Share song"))
+                } catch (e: Exception) { }
+            }
+        }
+
+        /** True when Android is NOT limiting Wave's battery use in the background. */
+        @JavascriptInterface
+        fun batteryUnrestricted(): Boolean {
+            val ctx = appContext ?: return true
+            return try {
+                (ctx.getSystemService(Context.POWER_SERVICE) as PowerManager).isIgnoringBatteryOptimizations(ctx.packageName)
+            } catch (e: Exception) { true }
+        }
+
+        /** Asks Android to let Wave keep playing with the screen off. */
+        @JavascriptInterface
+        fun openBatterySettings() {
+            val a = current ?: return
+            a.runOnUiThread {
+                try {
+                    a.startActivity(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:" + a.packageName)))
+                } catch (e: Exception) {
+                    try { a.startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) } catch (e2: Exception) { }
+                }
+            }
+        }
+
+        /** Delete the song file from the phone (Android asks the user to confirm). */
+        @JavascriptInterface
+        fun deleteSong(mediaId: Double) {
+            val a = current ?: return
+            a.runOnUiThread { a.deleteMedia(mediaId.toLong()) }
         }
 
         /** Settings switch "Keep playing when closed". */

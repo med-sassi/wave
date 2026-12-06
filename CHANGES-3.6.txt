@@ -1,0 +1,8 @@
+Wave 3.6
+- Big player: the title no longer shows tags such as (Official Music Video), [Lyrics], - Official Audio, | Clip Officiel.
+- Big player: new row with Sleep timer (5 min to 1h30 or end of song, fades out the last 15 s), Playback speed (0.5x to 2x), Share.
+- Settings > Backup: save every playlist, like, play count, artist, picture and setting to one file, and restore it
+  (works on a new phone too: songs are matched by title, artist and length).
+- Settings > Playback: "Background playback" asks Android to stop limiting Wave's battery use, so the music is not killed.
+- Song menu: Share song, Delete from phone (Android asks you to confirm).
+Files: assets/index.html, MainActivity.kt, AndroidManifest.xml (battery permission), app/build.gradle.kts
