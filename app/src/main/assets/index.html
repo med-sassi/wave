@@ -4484,17 +4484,33 @@ function setupMediaSession() {
 
 /* ---------- live visualizer (Now playing) ---------- */
 let actx = null, analyser = null, vizData = null, vizRaf = 0, npOpen = false;
-function ensureAnalyser() {
-  if (analyser || reduceMotion) return;
-  try {
-    actx = new (window.AudioContext || window.webkitAudioContext)();
-    const src = actx.createMediaElementSource(audio);
-    analyser = actx.createAnalyser(); analyser.fftSize = 128; analyser.smoothingTimeConstant = 0.8;
-    src.connect(analyser); analyser.connect(actx.destination);
-    vizData = new Uint8Array(analyser.frequencyBinCount);
-    actx.resume().catch(() => {});
-  } catch (e) { analyser = null; actx = null; }
+let vizStream = null, vizSrc = null, vizTrack = null;
+/* The visualizer only LISTENS to a copy of the sound (captureStream). The real sound keeps going straight to the
+   speaker, so opening the big player can never change how loud the music is (before, the whole song was re-routed
+   through a Web Audio graph, which on some phones made it quieter for good). */
+function hookViz() {
+  if (!actx || !analyser || !vizStream) return;
+  const tr = vizStream.getAudioTracks().find(t => t.readyState === 'live');
+  if (!tr || tr === vizTrack) return;
+  vizTrack = tr;
+  try { if (vizSrc) vizSrc.disconnect(); vizSrc = actx.createMediaStreamSource(new MediaStream([tr])); vizSrc.connect(analyser); } catch (e) {}
 }
+function ensureAnalyser() {
+  if (analyser) { hookViz(); return; }
+  if (reduceMotion) return;
+  try {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx || !audio.captureStream) return;                    // no safe way to listen: the bars just stay still
+    vizStream = audio.captureStream();
+    actx = new Ctx({ latencyHint: 'playback' });
+    analyser = actx.createAnalyser(); analyser.fftSize = 128; analyser.smoothingTimeConstant = 0.8;   // NOT connected to the speaker
+    vizData = new Uint8Array(analyser.frequencyBinCount);
+    vizStream.addEventListener('addtrack', hookViz);
+    hookViz();
+    actx.resume().catch(() => {});
+  } catch (e) { analyser = null; actx = null; vizStream = null; }
+}
+audio.addEventListener('playing', hookViz);
 audio.addEventListener('play', () => { if (actx && actx.state !== 'running') actx.resume().catch(() => {}); });
 function resizeViz() {
   const c = $('#viz'), d = Math.min(devicePixelRatio || 1, 2);

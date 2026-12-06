@@ -1,0 +1,5 @@
+Wave 3.5
+- Fix: the song could become quieter (and stay quiet even with the phone volume up) after a while. Cause: the first time the
+  big player opened, the visualizer took over the real audio output (Web Audio) and some phones play that path quieter.
+  Now the visualizer only listens to a copy of the sound; the music itself is never touched.
+Files: assets/index.html, app/build.gradle.kts
