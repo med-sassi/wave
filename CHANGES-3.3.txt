@@ -1,0 +1,6 @@
+Wave 3.3
+- Playlist Edit now does everything on one page: change the picture (tap it), rename (type in the name field), remove songs (red x), reorder (drag the handle or tap the number). Done saves; a trash button deletes the playlist.
+- Playlist search bar redesigned (rounder, glowing when focused, clear button, round filter button).
+- Smaller song names in playlists and in Add songs.
+- Swipe ring: after the player closes, keeping your finger down and moving it no longer brings the ring back.
+Files: assets/index.html, app/build.gradle.kts

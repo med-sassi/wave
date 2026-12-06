@@ -1796,6 +1796,42 @@ dialog.cf-dlg{width:min(560px,100vw);max-height:88dvh;margin:auto auto 0;border-
 .col-icons .ci-add:active{transform:scale(.9)}
 .col-icons .ci-more{width:40px;height:40px;background:none;border:0;box-shadow:none;color:var(--muted)}
 .col-icons .ci-more:active{background:rgba(255,255,255,.1)}
+
+/* ===== Wave 3.3 ===== */
+/* edit mode */
+.cover-edit{position:relative;display:block;width:100%;border-radius:inherit;padding:0;background:none}
+.cover-edit>.art,.cover-edit>*:first-child{border-radius:inherit}
+.cover-cam2{position:absolute;left:8px;right:8px;bottom:8px;height:34px;border-radius:12px;display:flex;align-items:center;justify-content:center;gap:7px;color:#fff;font-size:13px;font-weight:750;background:rgba(0,0,0,.55);box-shadow:inset 0 1px 0 rgba(255,255,255,.2)}
+.cover-cam2 svg{width:16px;height:16px}
+.cover-edit:active{transform:scale(.97)}
+.name-edit{display:block;margin-top:2px}
+.name-edit input{width:100%;height:50px;padding:0 14px;border-radius:16px;font-size:19px;font-weight:800;letter-spacing:-.02em;color:var(--text);background:rgba(255,255,255,.08);border:1.5px solid rgba(255,255,255,.16);outline:0;transition:border-color .2s,box-shadow .2s}
+.name-edit input:focus{border-color:var(--acc);box-shadow:0 0 0 4px color-mix(in srgb,var(--acc) 22%,transparent)}
+.col-icons .ci-del{width:42px;height:42px;color:#ff7a7a;background:rgba(255,90,90,.12);border:0;box-shadow:inset 0 0 0 1px rgba(255,110,110,.35)}
+.col-icons .ci-del:active{background:rgba(255,90,90,.25)}
+.rm-btn{flex:none;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;color:#ff7a7a;background:rgba(255,90,90,.12);box-shadow:inset 0 0 0 1px rgba(255,110,110,.3);transition:transform .2s,background .2s}
+.rm-btn svg{width:17px;height:17px;stroke-width:2.6}
+.rm-btn:active{transform:scale(.86);background:rgba(255,90,90,.3)}
+.lib-songs.edit .tracks.editing{--cols:44px minmax(0,1fr) 38px 44px!important}
+.lib-songs.edit .track.rm-out{opacity:0;transform:translateX(-26px);transition:opacity .22s,transform .22s}
+/* playlist search bar */
+.cf-top{gap:10px}
+.cf-search{height:50px;border-radius:25px;padding:0 8px 0 16px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.08);box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
+.cf-search:focus-within{background:rgba(255,255,255,.1);border-color:color-mix(in srgb,var(--acc) 60%,transparent);box-shadow:0 0 0 4px color-mix(in srgb,var(--acc) 16%,transparent)}
+.cf-search:focus-within svg{color:var(--acc)}
+.cf-search input{font-size:15px;font-weight:600}
+.cf-search input::-webkit-search-cancel-button{-webkit-appearance:none;appearance:none;width:26px;height:26px;margin-left:4px;border-radius:50%;cursor:pointer;background:rgba(255,255,255,.16) url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round'><path d='M7 7l10 10M17 7L7 17'/></svg>") center/12px no-repeat}
+.cf-btn{width:50px;height:50px;border-radius:50%;background:rgba(255,255,255,.07)}
+/* smaller song names, less crowded */
+.lib-songs .t-title{font-size:14.5px;font-weight:700}
+.lib-songs .t-artist{font-size:12.5px}
+.tracks.plain .t-title{font-size:14.5px}
+.pk2 .pk-title{font-size:14.5px;font-weight:650}
+.pk2 .pk-artist{font-size:12.5px}
+.pk2 .pk-row,body.glass .pk2 .pk-row{gap:12px}
+.pk2 .pk-row .pv{width:50px;height:50px;border-radius:12px}
+.pk2-tick{width:34px;height:34px}
+.pk2-tick svg{width:19px;height:19px}
 </style>
 </head>
 <body>
@@ -4517,7 +4553,7 @@ function closePlayer() {
 let dockSwiped = 0, dockRaf = 0, dockTimer = 0;
 // Swipe the bar left: it follows your finger with soft resistance and a round X bubble appears behind it.
 // Past the mark the bubble turns red; let go there and the bar slides away and the player closes. Let go earlier and it springs back.
-const sw = { pull: 0, armed: false, drag: false, rest: null, x0: 0 };
+const sw = { pull: 0, armed: false, drag: false, rest: null, x0: 0, locked: false };
 const SW_DEAD = 12, SW_MARK = 300, SW_MAX = 66, RING_C = 125.7;   // the ring is full after pulling 300px: a heavy pull
 function dockGeom() {
   const d = $('#dock'), ring = $('#dockRing'), r = d.getBoundingClientRect();
@@ -4541,7 +4577,7 @@ function dockRender() {
 }
 function ringComplete() {                                  // full circle: it turns red and the player closes
   const ring = $('#dockRing');
-  sw.drag = false; ring.classList.add('full');
+  sw.drag = false; sw.locked = true; ring.classList.add('full');
   try { if (navigator.vibrate) navigator.vibrate([18, 30, 24]); } catch (e) {}
   clearTimeout(dockTimer); dockTimer = setTimeout(dismissPlayer, 240);
 }
@@ -4607,11 +4643,11 @@ function peekDock() {}
   let ds = null, dxs = 0, dmode = null;
   dock.addEventListener('touchstart', e => {
     if (e.touches.length !== 1 || e.target.closest('input[type=range]') || dock.classList.contains('closing')) { ds = null; dmode = null; return; }
-    dock.classList.add('noanim'); dockClear(); dockGeom();
+    sw.locked = false; dock.classList.add('noanim'); dockClear(); dockGeom();
     ds = e.touches[0].clientY; dxs = e.touches[0].clientX; dmode = 'pending';
   }, { passive: true });
   dock.addEventListener('touchmove', e => {
-    if (!dmode || dmode === 'skip' || !e.touches[0]) return;
+    if (!dmode || dmode === 'skip' || sw.locked || !e.touches[0]) return;
     const x = e.touches[0].clientX - dxs, y = e.touches[0].clientY - ds;
     if (dmode === 'pending') {
       if (Math.abs(x) < 8 && Math.abs(y) < 8) return;
@@ -4626,13 +4662,13 @@ function peekDock() {}
     const t = e.changedTouches[0], mode = dmode; dmode = null;
     if (mode === 'drag') {
       dockSwiped = Date.now(); ds = null;
-      if (sw.armed) return; swSettle();
+      if (sw.armed || sw.locked) return; swSettle();
       return;
     }
     if (ds != null && t && ds - t.clientY > 36) openNp();
     ds = null;
   });
-  dock.addEventListener('touchcancel', () => { if (dmode === 'drag' && !sw.armed) swSettle(); ds = null; dmode = null; });
+  dock.addEventListener('touchcancel', () => { if (dmode === 'drag' && !sw.armed && !sw.locked) swSettle(); ds = null; dmode = null; });
   document.addEventListener('click', e => { if (dockSwiped && Date.now() - dockSwiped < 450 && dock.contains(e.target)) { e.preventDefault(); e.stopPropagation(); } }, true);
   new MutationObserver(() => { if (dock.hidden) resetDockSwipe(); else setTimeout(peekDock, 1800); }).observe(dock, { attributes: true, attributeFilter: ['hidden'] });
 })();
@@ -4647,7 +4683,7 @@ function rowHTML(t, n, plain, edit) {
     <div class="t-main">${art(t)}<div class="t-text"><div class="t-title" dir="auto">${nm}${t.remote === 'deezer' ? '<span class="tag">30s</span>' : ''}</div><div class="t-artist" dir="auto">${esc(t.artist)}${t.duration ? `<span class="t-inl"> · ${time(t.duration)}</span>` : ''}</div></div></div>
     <div class="t-album" dir="auto">${esc(t.album)}</div>
     <div class="t-time">${t.duration ? time(t.duration) : ''}</div>
-    ${edit ? `<div class="mv-stack"><button class="mv" data-act="mv-up" aria-label="Move up">${ico('up')}</button><button class="mv" data-act="mv-down" aria-label="Move down">${ico('down')}</button></div><button class="grip" aria-label="Drag to move ${nm}" title="Drag to move">${ico('grip')}</button>` : `<button class="icon-btn like${l ? ' liked' : ''}" data-act="like" aria-pressed="${l}" aria-label="${l ? 'Remove from Liked songs' : 'Save to Liked songs'}">${ico('heart')}</button>
+    ${edit ? `<button class="rm-btn" data-act="rm-song" aria-label="Remove ${nm} from this playlist">${ico('close')}</button><button class="grip" aria-label="Drag to move ${nm}" title="Drag to move">${ico('grip')}</button>` : `<button class="icon-btn like${l ? ' liked' : ''}" data-act="like" aria-pressed="${l}" aria-label="${l ? 'Remove from Liked songs' : 'Save to Liked songs'}">${ico('heart')}</button>
     <button class="icon-btn more" data-act="more" aria-haspopup="menu" aria-label="More options for ${nm}">${ico('more')}</button>`}
   </div>`;
 }
@@ -4895,13 +4931,15 @@ function collectionView(kind, id) {
   if (ed) colReset();
   colCtx = { key, ids, ed };
   let h = (ids.length && !ed ? `<div class="cf-slot" id="cfSlot">${filterBarHTML(canEdit ? 'Filter this playlist' : 'Filter songs')}</div>` : '') + `<header class="col-hero" style="--hero:${hero}">`;
-  h += `<div class="col-cover${round ? ' round' : ''}">${artHtml}</div>`;
-  const icons = (canEdit ? `<button class="btn small edit-btn${plEdit ? ' on' : ''}" data-act="edit-order" aria-pressed="${plEdit}">${ico(plEdit ? 'check' : 'edit')}${plEdit ? 'Done' : 'Edit'}</button><button class="round-btn sm ci-add" data-act="add-songs" data-id="${p.id}" aria-label="Add songs" title="Add songs">${ico('plus')}</button><button class="round-btn sm ci-more" data-act="pl-menu" data-id="${p.id}" aria-haspopup="menu" aria-label="Playlist options" title="More">${ico('more')}</button>`
+  const eh = canEdit && plEdit;
+  h += eh ? `<div class="col-cover"><button class="cover-edit" data-act="pl-cover" data-id="${p.id}" aria-label="Change picture">${artHtml}<span class="cover-cam2">${ico('camera')}Change</span></button></div>` : `<div class="col-cover${round ? ' round' : ''}">${artHtml}</div>`;
+  const icons = (canEdit && plEdit ? `<button class="btn small edit-btn on" data-act="edit-order" aria-pressed="true">${ico('check')}Done</button><button class="round-btn sm ci-del" data-act="pl-del" data-id="${p.id}" aria-label="Delete playlist" title="Delete playlist">${ico('trash')}</button>`
+    : canEdit ? `<button class="btn small edit-btn${plEdit ? ' on' : ''}" data-act="edit-order" aria-pressed="${plEdit}">${ico(plEdit ? 'check' : 'edit')}${plEdit ? 'Done' : 'Edit'}</button><button class="round-btn sm ci-add" data-act="add-songs" data-id="${p.id}" aria-label="Add songs" title="Add songs">${ico('plus')}</button><button class="round-btn sm ci-more" data-act="pl-menu" data-id="${p.id}" aria-haspopup="menu" aria-label="Playlist options" title="More">${ico('more')}</button>`
     : kind === 'artist' ? `<button class="round-btn sm" data-act="save-list" data-list="${esc(key)}" data-name="${esc(name)}" aria-label="Save as playlist" title="Save as playlist">${ico('playlist-add')}</button><button class="btn small" data-act="manage-artists" data-name="${esc(name)}">${ico('edit')}Manage</button>`
     : (kind === 'mix' || kind === 'liked') && ids.length ? `<button class="round-btn sm" data-act="save-list" data-list="${esc(key)}" data-name="${esc(name)}" aria-label="Save as playlist" title="Save as playlist">${ico('playlist-add')}</button>` : '');
-  h += `<div class="col-meta"><p class="kind">${label}</p><h1 dir="auto">${esc(name)}</h1><div class="pills"><span>${plural(ids.length, 'song')}</span>${total ? `<span>${longTime(total)}</span>` : ''}</div>${icons ? `<div class="col-icons">${icons}</div>` : ''}</div></header>`;
+  h += `<div class="col-meta"><p class="kind">${eh ? 'Editing playlist' : label}</p>${eh ? `<label class="name-edit"><input id="plName" value="${esc(name)}" maxlength="60" autocomplete="off" enterkeyhint="done" aria-label="Playlist name"></label>` : `<h1 dir="auto">${esc(name)}</h1>`}<div class="pills"><span>${plural(ids.length, 'song')}</span>${total ? `<span>${longTime(total)}</span>` : ''}</div>${icons ? `<div class="col-icons">${icons}</div>` : ''}</div></header>`;
   h += `<div class="col-bar"><button class="btn-wide play" data-act="play-list" data-list="${esc(key)}">${ico('play', 'fillicon')}Play</button><button class="btn-wide ghost" data-act="shuffle-list" data-list="${esc(key)}">${ico('shuffle')}Shuffle</button></div>`;
-  if (canEdit && plEdit && ids.length) h += `<p class="edit-hint${editFresh ? ' fresh' : ''}">${ico('grip')}<span>Hold the handle and drag a song to move it. Or tap a number to send it to any spot. Press Done when you’re finished.</span></p>`;
+  if (canEdit && plEdit && ids.length) h += `<p class="edit-hint${editFresh ? ' fresh' : ''}">${ico('grip')}<span>Change the picture or the name above. Drag a song by its handle to move it, tap its number to send it to a spot, or tap ✕ to remove it.</span></p>`;
   if (ids.length) h += `<div class="lib-songs numbered${ed ? ' edit' : ''}${ed && editFresh ? ' fresh' : ''}" id="colSongs">${colSongsHTML()}</div>`;
   if (canEdit && ids.length && !plEdit) h += `<button class="add-row" data-act="add-songs" data-id="${p.id}">${ico('plus')}Add more songs</button>`;
   else if (!ids.length) h += `<div class="empty"><h3>${empty[0]}</h3><p>${empty[1]}</p>${canEdit ? `<button class="btn primary" data-act="add-songs" data-id="${p.id}">${ico('plus')}Add songs</button>` : ''}</div>`;
@@ -5096,6 +5134,16 @@ function playlistPicker(id, anchor) {
   const items = playlists.map(p => ({ label: p.name, icon: p.ids.includes(id) ? 'check' : 'list', run: () => { if (p.ids.includes(id)) { toast(`Already in ${p.name}`); return; } p.ids.push(id); save(); renderSidebar(); if (view.name === 'playlist' && view.id === p.id) renderView(); toast(`Added to ${p.name}`); } }));
   items.push({ label: 'New playlist…', icon: 'plus', run: () => createPlaylist(id) });
   openMenu(anchor, items, 'Add to playlist');
+}
+function plNameCommit() {
+  const i = $('#plName'), pp = playlists.find(x => x.id === view.id); if (!i || !pp) return;
+  const v = i.value.trim(); if (!v) { i.value = pp.name; return; }
+  if (v !== pp.name) { pp.name = v; save(true); renderSidebar(); if (colBar) colBar.name = v; const t = $('#colBar .cs-title'); if (t) t.textContent = v; }
+}
+document.addEventListener('change', e => { if (e.target && e.target.id === 'plName') plNameCommit(); });
+document.addEventListener('keydown', e => { if (e.target && e.target.id === 'plName' && e.key === 'Enter') { e.preventDefault(); e.target.blur(); } });
+async function playlistDelete(p) {
+  if (await confirmDialog({ title: 'Delete this playlist?', text: `“${p.name}” will be deleted. Your songs stay in the library.`, ok: 'Delete' })) { playlists = playlists.filter(x => x.id !== p.id); plEdit = false; save(true); go('library'); toast('Playlist deleted'); }
 }
 function playlistMenu(plId, anchor) {
   const p = playlists.find(x => x.id === plId); if (!p) return;
@@ -5321,7 +5369,10 @@ function act(a, el) {
     case 'settings': renderSettings(); $('#settingsDlg').showModal(); break;
     case 'set-theme': theme.mode = el.dataset.v; applyTheme(); renderSettings(); break;
     case 'set-accent': theme.accent = el.dataset.v; applyTheme(); renderSettings(); break;
-    case 'edit-order': plEdit = !plEdit; editFresh = plEdit; if (plEdit) colReset(); renderView(); editFresh = false; break;
+    case 'pl-cover': plNameCommit(); coverMode = 'pl:' + el.dataset.id; $('#coverInput').click(); break;
+    case 'pl-del': { const pp = playlists.find(x => x.id === el.dataset.id); if (pp) playlistDelete(pp); break; }
+    case 'rm-song': { const pp = playlists.find(x => x.id === view.id); if (!pp || !row) break; const rid = row.dataset.id, rt = T(rid); pp.ids = pp.ids.filter(x => x !== rid); save(true); row.classList.add('rm-out'); setTimeout(() => { renderView(); toast(`Removed ${rt ? '“' + rt.name + '”' : 'song'}`, 1600); }, 230); break; }
+    case 'edit-order': plNameCommit(); plEdit = !plEdit; editFresh = plEdit; if (plEdit) colReset(); renderView(); editFresh = false; break;
     case 'cf-open': renderCf(); $('#cfDlg').showModal(); break;
     case 'cf-sort': colFilter.sort = el.dataset.v; paintColSongs(); break;
     case 'cf-len': colFilter.len = el.dataset.v; paintColSongs(); break;
