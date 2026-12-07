@@ -5070,7 +5070,7 @@ function collectionView(kind, id) {
   h += eh ? `<div class="col-cover"><button class="cover-edit" data-act="pl-cover" data-id="${p.id}" aria-label="Change picture">${artHtml}<span class="cover-cam2">${ico('camera')}Change</span></button></div>` : `<div class="col-cover${round ? ' round' : ''}">${artHtml}</div>`;
   const icons = (canEdit && (plInfo || plEdit || plRm) ? `<button class="btn small edit-btn on" data-act="edit-done" aria-pressed="true">${ico('check')}Done</button>`
     : canEdit ? `<button class="btn small edit-btn" data-act="edit-info">${ico('edit')}Edit</button><button class="btn small add-btn" data-act="add-songs" data-id="${p.id}" aria-label="Add songs">${ico('plus')}Add</button><button class="round-btn sm ci-more" data-act="pl-menu" data-id="${p.id}" aria-haspopup="menu" aria-label="Playlist options" title="More">${ico('more')}</button>`
-    : kind === 'artist' ? `<button class="btn small add-btn" data-act="add-list-to-pl" data-list="${esc(key)}" data-name="${esc(name)}" aria-label="Add ${esc(name)}’s songs to a playlist">${ico('plus')}Add</button><button class="btn small" data-act="manage-artists" data-name="${esc(name)}">${ico('edit')}Manage</button>`
+    : kind === 'artist' ? `<button class="btn small add-btn" data-act="artist-add-songs" data-name="${esc(name)}" aria-label="Add songs to ${esc(name)}">${ico('plus')}Add</button><button class="btn small" data-act="manage-artists" data-name="${esc(name)}">${ico('edit')}Manage</button>`
     : (kind === 'mix' || kind === 'liked') && ids.length ? `<button class="round-btn sm" data-act="save-list" data-list="${esc(key)}" data-name="${esc(name)}" aria-label="Save as playlist" title="Save as playlist">${ico('playlist-add')}</button>` : '');
   h += `<div class="col-meta"><p class="kind">${eh ? 'Name and picture' : plRm && canEdit ? 'Remove songs' : ed && canEdit ? 'Reorder songs' : label}</p>${eh ? `<label class="name-edit"><input id="plName" value="${esc(name)}" maxlength="60" autocomplete="off" enterkeyhint="done" aria-label="Playlist name"></label>` : `<h1 dir="auto">${esc(name)}</h1>`}<div class="pills"><span>${plural(ids.length, 'song')}</span>${total ? `<span>${longTime(total)}</span>` : ''}</div>${icons ? `<div class="col-icons">${icons}</div>` : ''}</div></header>`;
   h += `<div class="col-bar"><button class="btn-wide play" data-act="play-list" data-list="${esc(key)}">${ico('play', 'fillicon')}Play</button><button class="btn-wide ghost" data-act="shuffle-list" data-list="${esc(key)}">${ico('shuffle')}Shuffle</button></div>`;
@@ -5524,7 +5524,7 @@ function act(a, el) {
     case 'set-accent': theme.accent = el.dataset.v; applyTheme(); renderSettings(); break;
     case 'pl-cover': plNameCommit(); coverMode = 'pl:' + el.dataset.id; $('#coverInput').click(); break;
     case 'rm-song': { const pp = playlists.find(x => x.id === view.id); if (!pp || !row) break; const rid = row.dataset.id, rt = T(rid); pp.ids = pp.ids.filter(x => x !== rid); save(true); row.classList.add('rm-out'); setTimeout(() => { renderView(); toast(`Removed ${rt ? '“' + rt.name + '”' : 'song'}`, 1600); }, 230); break; }
-    case 'edit-info': plInfo = true; plEdit = false; plRm = false; renderView(); break;
+    case 'edit-info': plInfo = true; plEdit = false; plRm = false; renderView(); scrollTo({ top: 0, behavior: 'instant' }); break;
     case 'edit-done': plNameCommit(); plInfo = plEdit = plRm = false; renderView(); break;
     case 'cf-open': renderCf(); $('#cfDlg').showModal(); break;
     case 'cf-sort': colFilter.sort = el.dataset.v; paintColSongs(); break;
@@ -5560,6 +5560,7 @@ function act(a, el) {
     case 'ap-def': apSetDefault(el.dataset.src); break;
     case 'ap-def-clear': delete artistDef[nameKey(ap.name)]; saveAD(); artBad.clear(); artAlias.clear(); saveAlias(); toast('Default cover removed'); render(); renderAP(); break;
     case 'ar-sort': arState.sort = el.dataset.v; renderView(); break;
+    case 'artist-add-songs': { openManager(el.dataset.name); am.view = 'add'; am.aq = ''; renderAM(); break; }
     case 'manage-artists': {
       const sd = $('#settingsDlg'); if (sd.open) sd.close();
       openManager(el.dataset.name || null); break;
