@@ -1870,9 +1870,6 @@ body.glass .pk2 .empty{background:transparent;box-shadow:none;border:1px dashed 
 body.glass #pickBar{background:rgba(26,28,38,.86);backdrop-filter:blur(22px) saturate(1.4);-webkit-backdrop-filter:blur(22px) saturate(1.4);box-shadow:inset 0 0 0 1px rgba(255,255,255,.1),0 18px 40px rgba(0,0,0,.5)}
 body.glass #pickDone{box-shadow:0 8px 20px color-mix(in srgb,var(--acc) 30%,transparent)}
 body.glass #pickDone:disabled{background:rgba(255,255,255,.09);color:var(--muted);box-shadow:none}
-.bk-more{display:flex;gap:10px;padding-top:2px}
-.bk-more button{flex:1;height:40px;border-radius:12px;background:rgba(255,255,255,.07);color:var(--muted);font-weight:650;font-size:13px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.1)}
-.bk-more button:active{background:rgba(255,255,255,.12)}
 </style>
 </head>
 <body>
@@ -1923,7 +1920,6 @@ body.glass #pickDone:disabled{background:rgba(255,255,255,.09);color:var(--muted
     <symbol id="i-gauge" viewBox="0 0 24 24"><path d="M4.6 18a8.4 8.4 0 1 1 14.8 0"/><path d="M12 14l3.6-4.2"/><circle cx="12" cy="14.4" r="1.2"/></symbol>
     <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.6l4.5 4.5 4.5-4.5M5 19.5h14"/></symbol>
     <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 15.5V4.5M7.5 9l4.5-4.5L16.5 9M5 19.5h14"/></symbol>
-    <symbol id="i-battery" viewBox="0 0 24 24"><rect x="2.5" y="7.5" width="16" height="9.5" rx="2.2"/><path d="M21.5 10.8v3.4M6 12.2h6"/></symbol>
     <symbol id="i-logo" viewBox="0 0 40 40"><defs><linearGradient id="lgrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5df08c"/><stop offset="1" stop-color="#12b8a0"/></linearGradient></defs><rect width="40" height="40" rx="12" fill="url(#lgrad)"/><path d="M11 22v-4M17 28V12M23 25v-9M29 22v-4" stroke="#06121a" stroke-width="3.4" stroke-linecap="round" fill="none"/></symbol>
     <symbol id="i-wave" viewBox="0 0 24 24"><path d="M4 15V9M9 19V5M14 17V7M19 15v-4"/></symbol>
   </defs>
@@ -3962,6 +3958,50 @@ function artistFromTitle(title, lib) {
   return names.length ? { names, title: title2 } : null;
 }
 const unknownCount = () => tracks.filter(t => (t.artists || [t.artist]).includes('Unknown artist')).length;
+/* Takes tags like (Official Music Video), [Lyrics], - Official Audio, | Clip Officiel off a song title. */
+function cleanTitle(n) {
+  const tag = '(?:official|officiel(?:le)?|lyric|lyrics|audio|video|vid[eé]o|music video|visuali[sz]er|clip|live|hd|4k|1080p|mv|paroles|remaster(?:ed)?|explicit|full (?:song|video|audio))';
+  let r = String(n || '');
+  r = r.replace(new RegExp('\\s*[\\(\\[]\\s*' + tag + '[^\\)\\]]*[\\)\\]]', 'gi'), '');                 // (Official Video)  [Lyrics]
+  r = r.replace(new RegExp('\\s*[-–—|:]\\s*' + tag + '\\b.*$', 'i'), '');                            // - Official Video   | Lyrics
+  r = r.replace(/\s{2,}/g, ' ').replace(/[\s\-–—|:]+$/, '').trim();
+  return r || String(n);
+}
+/* The big player shows only the name of the song: no artist, no feat., no (Official Video), no 128k, no extra language copies. */
+const NP_TAG = /(official|officiel|lyric|paroles|\baudio\b|\bvideo\b|vid[eé]o|visuali[sz]er|\bclip\b|\bhd\b|\b4k\b|1080p|\bmv\b|remaster|explicit|\blive\b|feat\.?|\bft\.?|featuring|prod\.?|\d{2,3}\s*k(?:bps)?\b|\bfull (?:song|video|audio)\b)/i;
+const NP_NOISE = /^(?:\d{2,4}\s*k(?:bps)?|\d{3,4}p|hd|hq|4k|mv|lyrics?|paroles|audio|video|vid[eé]o|visuali[sz]er|clip|clip officiel(?:le)?|official\b.*|officiel\b.*|(?:music|lyric|lyrics|audio|official)\s+(?:video|audio|clip)(?:\s+\d{4})?|full (?:song|video|audio)|remaster(?:ed)?(?:\s+\d{4})?|prod\.?\s.*|explicit|new|\d{1,4})$/i;
+function npTitle(t) {
+  const raw = String(t.name || ''), fallback = cleanTitle(raw);
+  const names = Array.from(new Set([...(t.artists || []), ...String(t.artist || '').split(/\s*,\s*/), t.artist0].filter(a => a && !isUnknownArtist(a))));
+  const akeys = names.map(nameKey).filter(k => k.length > 1);
+  const piece = p => { const k = nameKey(p); if (!k) return false; return akeys.some(a => a === k || (k.length >= 4 && (a.startsWith(k + ' ') || a.endsWith(' ' + k)))) || !!knownFor(p); };
+  let s0 = raw.replace(/\s*[\(\[]([^\)\]]*)[\)\]]/g, (m, inner) => NP_TAG.test(inner) ? '' : m);     // (Official Video) [Lyrics] (feat. X)
+  s0 = s0.replace(/\s+(?:feat\.?|ft\.?|featuring)\s+[^\-–—|\(\[]+/i, ' ');                                        // Title feat. X
+  s0 = s0.replace(/(?<=[\d\u0600-\u06FF])\s*_\s*|\s*_\s*(?=[\d\u0600-\u06FF])|\s+_\s*|\s*_\s+/g, ' - ');
+  let segs = s0.split(/\s+[-–—|]\s+|\s*\|\s*/).map(x => x.trim()).filter(Boolean);
+  if (!segs.length) return fallback;
+  const firstClean = segs.find(x => !NP_NOISE.test(x)) || segs[0];
+  segs = segs.filter(x => !NP_NOISE.test(x));
+  const isArtistSeg = sg => { const ps = sg.split(/\s*(?:,|&|×|\+|\/|\bx\b|\band\b)\s*/i).map(x => x.trim()).filter(Boolean); const k = ps.filter(piece).length; return k > 0 && (k === ps.length || ps.length >= 2); };
+  const rest = segs.filter(sg => !isArtistSeg(sg));
+  let title;
+  const same = rest.length > 1 && rest.every(x => nameKey(x) === nameKey(rest[0]));                    // "أصالة - أصالة": only the artist's name written twice
+  if (!rest.length || (same && rest.length < segs.length)) title = firstClean;                       // the song is called like the artist
+  else if (rest.length === 1) title = rest[0];
+  else {                                                                                             // two or more left: "Artist - Title" when we do not know the artist, else the first
+    const nameish = x => x.split(/\s+/).length <= 3 && !/\d/.test(x) && !/^(?:intro|outro|interlude|skit|part|pt\.?|remix|live|acoustic|freestyle|version|vol\.?|episode|ep)\b/i.test(x);
+    const matched = rest.length < segs.length;                                                       // an artist was found in the title: the first one left is the title
+    title = (rest.length === 2 && !matched && nameish(rest[0]) && !/^(?:part|pt\.?|remix|version|live|acoustic|freestyle|vol\.?|\d)/i.test(rest[1])) ? rest[1] : rest[0];   // "Artist - Title" is the usual way
+  }
+  const w = title.split(/\s+/);                                                                      // artist name stuck to the start or the end of the title
+  for (const a of names) {
+    const n = a.split(/\s+/).length, ak = nameKey(a); if (ak.length < 3 || w.length <= n) continue;
+    if (nameKey(w.slice(0, n).join(' ')) === ak) { w.splice(0, n); break; }
+    if (nameKey(w.slice(-n).join(' ')) === ak) { w.splice(w.length - n, n); break; }
+  }
+  title = w.join(' ').replace(/\s*\b\d{2,3}\s*k(?:bps)?\b\s*$/i, '').replace(/^[\s\-–—|:_,.]+|[\s\-–—|:_,.]+$/g, '').replace(/\s{2,}/g, ' ').trim();
+  return title || fallback;
+}
 function fixLibrary(list) {
   const smart = theme.smart !== false;
   const pre = list.map(t => {
@@ -4012,6 +4052,7 @@ function fixLibrary(list) {
     const ov = AM.songs[p.t.id];
     if (ov && ov.length) { keep = ov; shown = ov; }
     p.t.name = p.nm || p.t.name0; p.t.artists = keep; p.t.artist = shown.join(', ');
+    p.t.name = npTitle(p.t);                                                 // the clean title is the title everywhere: lists, cards, mini player, notification
   });
 }
 /* the same artist's other songs lend their cover to songs that have none */
@@ -4215,7 +4256,7 @@ function sortedTracks() {
 function searchTracks() {
   const terms = norm(query).split(/\s+/).filter(Boolean);
   if (!terms.length) return [];
-  return tracks.filter(t => { const h = norm(`${t.name} ${t.artist} ${t.album}`); return terms.every(w => h.includes(w)); });
+  return tracks.filter(t => { const h = norm(`${t.name} ${t.name0 || ''} ${t.artist} ${t.album}`); return terms.every(w => h.includes(w)); });
 }
 function listIds(key) {
   if (key === 'all') return sortedTracks().map(t => t.id);
@@ -4468,7 +4509,7 @@ function updateMeta() {
   const t = T(curId);
   document.body.classList.toggle('has-player', !!t);
   $('#dock').hidden = !t;
-  $$('.js-title').forEach(e => e.textContent = t ? (e.closest('#np') ? npTitle(t) : t.name) : '');
+  $$('.js-title').forEach(e => e.textContent = t ? (t.name) : '');
   $$('.js-artist').forEach(e => e.textContent = t ? t.artist : '');
   $$('.js-art').forEach(e => { const k = t ? t.id : ''; if (e.dataset.tid !== k) { e.innerHTML = art(t); e.dataset.tid = k; } });
   $$('.js-note').forEach(e => e.textContent = t && t.remote === 'deezer' ? '30-second preview · Deezer' : t && t.remote === 'audius' ? 'Full song · Audius' : '');
@@ -4889,7 +4930,7 @@ const sgState = { q: '' };
 function songsBodyHTML() {
   const all = listIds('all'), q = norm(sgState.q.trim());
   if (!q) return rows(all, 'all');
-  const f = all.filter(id => { const t = T(id); return t && norm(`${t.name} ${t.artist} ${t.album}`).includes(q); });
+  const f = all.filter(id => { const t = T(id); return t && norm(`${t.name} ${t.name0 || ''} ${t.artist} ${t.album}`).includes(q); });
   return f.length ? `<p class="sg-count">${plural(f.length, 'song')} found</p>` + rows(f, 'all', f.length) : `<div class="empty"><h3>No songs found</h3><p>Try another spelling.</p></div>`;
 }
 function paintSongs() { const b = $('#sgBody'); if (b) { b.innerHTML = songsBodyHTML(); markCurrent(); syncLikes(); watchMoreRows(); } }
@@ -4935,7 +4976,7 @@ const colN = () => (colFilter.sort !== colDef() ? 1 : 0) + (colFilter.len !== 'a
 const colActive = () => !!colFilter.q.trim() || colN() > 0;
 function colBase(ids) {                                             // search + length
   const terms = norm(colFilter.q).split(/\s+/).filter(Boolean);
-  return ids.filter(id => { const t = T(id); return t && lenOk(t, colFilter.len) && terms.every(w => norm(`${t.name} ${t.artist} ${t.album || ''}`).includes(w)); });
+  return ids.filter(id => { const t = T(id); return t && lenOk(t, colFilter.len) && terms.every(w => norm(`${t.name} ${t.name0 || ''} ${t.artist} ${t.album || ''}`).includes(w)); });
 }
 function colFiltered(ids) {
   let out = colBase(ids);
@@ -5329,7 +5370,7 @@ const lenOk = (t, k) => k === 'any' || (t.duration > 0 && (k === 'lt2' ? t.durat
 const artistsOf = t => (t.artists && t.artists.length ? t.artists : [t.artist]);
 function pickBase() {
   const terms = norm($('#pickSearch').value).split(/\s+/).filter(Boolean);
-  return tracks.filter(t => lenOk(t, pickState.len) && terms.every(w => norm(`${t.name} ${t.artist}`).includes(w)));
+  return tracks.filter(t => lenOk(t, pickState.len) && terms.every(w => norm(`${t.name} ${t.name0 || ''} ${t.artist}`).includes(w)));
 }
 function pickMatches() {
   let b = pickBase();
@@ -5357,49 +5398,6 @@ function updatePickBar() {
 }
 const shortTitleOld = n => { const r = String(n).replace(/\s*[\(\[]\s*(official|lyric|lyrics|audio|video|music video|visuali[sz]er|clip|live|hd|4k)[^\)\]]*[\)\]]/gi, '').replace(/\s{2,}/g, ' ').trim(); return r || String(n); };
 
-/* Takes tags like (Official Music Video), [Lyrics], - Official Audio, | Clip Officiel off a song title. */
-function cleanTitle(n) {
-  const tag = '(?:official|officiel(?:le)?|lyric|lyrics|audio|video|vid[eé]o|music video|visuali[sz]er|clip|live|hd|4k|1080p|mv|paroles|remaster(?:ed)?|explicit|full (?:song|video|audio))';
-  let r = String(n || '');
-  r = r.replace(new RegExp('\\s*[\\(\\[]\\s*' + tag + '[^\\)\\]]*[\\)\\]]', 'gi'), '');                 // (Official Video)  [Lyrics]
-  r = r.replace(new RegExp('\\s*[-–—|:]\\s*' + tag + '\\b.*$', 'i'), '');                            // - Official Video   | Lyrics
-  r = r.replace(/\s{2,}/g, ' ').replace(/[\s\-–—|:]+$/, '').trim();
-  return r || String(n);
-}
-/* The big player shows only the name of the song: no artist, no feat., no (Official Video), no 128k, no extra language copies. */
-const NP_TAG = /(official|officiel|lyric|paroles|\baudio\b|\bvideo\b|vid[eé]o|visuali[sz]er|\bclip\b|\bhd\b|\b4k\b|1080p|\bmv\b|remaster|explicit|\blive\b|feat\.?|\bft\.?|featuring|prod\.?|\d{2,3}\s*k(?:bps)?\b|\bfull (?:song|video|audio)\b)/i;
-const NP_NOISE = /^(?:\d{2,4}\s*k(?:bps)?|\d{3,4}p|hd|hq|4k|mv|lyrics?|paroles|audio|video|vid[eé]o|visuali[sz]er|clip|clip officiel(?:le)?|official\b.*|officiel\b.*|(?:music|lyric|lyrics|audio|official)\s+(?:video|audio|clip)(?:\s+\d{4})?|full (?:song|video|audio)|remaster(?:ed)?(?:\s+\d{4})?|prod\.?\s.*|explicit|new|\d{1,4})$/i;
-function npTitle(t) {
-  const raw = String(t.name || ''), fallback = cleanTitle(raw);
-  const names = Array.from(new Set([...artistsOf(t), t.artist, t.artist0].filter(a => a && !isUnknownArtist(a))));
-  const akeys = names.map(nameKey).filter(k => k.length > 1);
-  const piece = p => { const k = nameKey(p); if (!k) return false; return akeys.some(a => a === k || (k.length >= 4 && (a.startsWith(k + ' ') || a.endsWith(' ' + k)))) || !!knownFor(p); };
-  let s0 = raw.replace(/\s*[\(\[]([^\)\]]*)[\)\]]/g, (m, inner) => NP_TAG.test(inner) ? '' : m);     // (Official Video) [Lyrics] (feat. X)
-  s0 = s0.replace(/\s+(?:feat\.?|ft\.?|featuring)\s+[^\-–—|\(\[]+/i, ' ');                                        // Title feat. X
-  s0 = s0.replace(/(?<=[\d\u0600-\u06FF])\s*_\s*|\s*_\s*(?=[\d\u0600-\u06FF])|\s+_\s*|\s*_\s+/g, ' - ');
-  let segs = s0.split(/\s+[-–—|]\s+|\s*\|\s*/).map(x => x.trim()).filter(Boolean);
-  if (!segs.length) return fallback;
-  const firstClean = segs.find(x => !NP_NOISE.test(x)) || segs[0];
-  segs = segs.filter(x => !NP_NOISE.test(x));
-  const isArtistSeg = sg => { const ps = sg.split(/\s*(?:,|&|×|\+|\/|\bx\b|\band\b)\s*/i).map(x => x.trim()).filter(Boolean); const k = ps.filter(piece).length; return k > 0 && (k === ps.length || ps.length >= 2); };
-  const rest = segs.filter(sg => !isArtistSeg(sg));
-  let title;
-  const same = rest.length > 1 && rest.every(x => nameKey(x) === nameKey(rest[0]));                    // "أصالة - أصالة": only the artist's name written twice
-  if (!rest.length || (same && rest.length < segs.length)) title = firstClean;                       // the song is called like the artist
-  else if (rest.length === 1) title = rest[0];
-  else {                                                                                             // two or more left: "Artist - Title" when we do not know the artist, else the first
-    const nameish = x => x.split(/\s+/).length <= 3 && !/\d/.test(x);
-    title = (!akeys.length && nameish(rest[0])) ? rest[1] : rest[0];
-  }
-  const w = title.split(/\s+/);                                                                      // artist name stuck to the start or the end of the title
-  for (const a of names) {
-    const n = a.split(/\s+/).length, ak = nameKey(a); if (ak.length < 3 || w.length <= n) continue;
-    if (nameKey(w.slice(0, n).join(' ')) === ak) { w.splice(0, n); break; }
-    if (nameKey(w.slice(-n).join(' ')) === ak) { w.splice(w.length - n, n); break; }
-  }
-  title = w.join(' ').replace(/\s*\b\d{2,3}\s*k(?:bps)?\b\s*$/i, '').replace(/^[\s\-–—|:_,.]+|[\s\-–—|:_,.]+$/g, '').replace(/\s{2,}/g, ' ').trim();
-  return title || fallback;
-}
 const shortTitle = n => cleanTitle(n);
 function pickRow(t, inn) {
   const sel = pickSel.has(t.id);
@@ -5607,11 +5605,6 @@ function act(a, el) {
     case 'np-sleep': sleepMenu(el); break;
     case 'np-speed': speedMenu(el); break;
     case 'np-share': shareTrack(curId); break;
-    case 'backup-save': saveBackup(); break;
-    case 'backup-restore': restoreBackup(); break;
-    case 'backup-copy': saveBackupCopy(); break;
-    case 'backup-file': pickBackupFile(); break;
-    case 'battery': try { WaveNative.openBatterySettings(); } catch (e) {} break;
     case 'import': importTarget = null; $('#filePicker').click(); break;
     case 'new-playlist': createPlaylist(); break;
     case 'resume': { const id = (curId && tmap.has(curId)) ? curId : (recent[0] || tracks[0]?.id); if (!id) break; if (id === curId) togglePlay(); else playFromList('all', id); break; }
@@ -5999,7 +5992,7 @@ function amSongRow(t, mode) {
 }
 function amAddMatches() {
   const q = norm(am.aq || '').split(/\s+/).filter(Boolean);
-  return tracks.filter(t => !artistsOf(t).includes(am.name) && q.every(w => norm(`${t.name} ${t.artist}`).includes(w)));
+  return tracks.filter(t => !artistsOf(t).includes(am.name) && q.every(w => norm(`${t.name} ${t.name0 || ''} ${t.artist}`).includes(w)));
 }
 function paintAMList() { const el = $('#amList'); if (el) el.innerHTML = amArtistRows(am.q); }
 function paintAMAdd() {
@@ -6065,14 +6058,8 @@ function renderSettings() {
     ${NATIVE ? `<button class="set-row" data-act="rescan">${ico('list')}<span class="sr-text"><b>Scan music again</b><small>${plural(tracks.length, 'song')} found on your phone</small></span>${ico('chevron-left', 'chev')}</button>` : ''}
     ${hidden.size ? `<button class="set-row" data-act="unhide-all">${ico('close')}<span class="sr-text"><b>Show hidden songs</b><small>${plural(hidden.size, 'song')} hidden from Wave</small></span>${ico('chevron-left', 'chev')}</button>` : ''}
   </div></section>
-  ${NATIVE ? `<section class="set-group"><p class="set-title">Backup</p><div class="set-card">
-    <button class="set-row" data-act="backup-save">${ico('download')}<span class="sr-text"><b>Back up now</b><small>${esc(bkStatusText())}</small></span>${ico('chevron-left', 'chev')}</button>
-    <button class="set-row" data-act="backup-restore">${ico('upload')}<span class="sr-text"><b>Restore</b><small>Brings back your playlists, liked songs, play counts, artists, pictures and settings. Works after you uninstall or update Wave.</small></span>${ico('chevron-left', 'chev')}</button>
-    <div class="set-row bk-more"><button data-act="backup-copy">Save a copy somewhere else</button><button data-act="backup-file">Restore from a file</button></div>
-  </div></section>` : ''}
   ${NATIVE ? `<section class="set-group"><p class="set-title">Playback</p><div class="set-card pad">
     <div class="set-row"><span class="sr-text"><b>Keep playing when closed</b><small>On: music keeps playing after you close Wave from recent apps. Off: closing the app stops the music and the app.</small></span><button class="switch${theme.keepBg ? ' on' : ''}" role="switch" aria-checked="${!!theme.keepBg}" aria-label="Keep playing when the app is closed" data-act="set-keepbg" data-v="${theme.keepBg ? 0 : 1}"></button></div>
-    <button class="set-row" data-act="battery">${ico('battery')}<span class="sr-text"><b>Background playback</b><small>${batteryOk() ? 'Allowed. Android will not stop Wave to save battery.' : 'Android may stop the music when the screen is off. Tap to allow it.'}</small></span>${ico('chevron-left', 'chev')}</button>
   </div></section>` : ''}
   <section class="set-group"><p class="set-title">Artist names</p><div class="set-card pad">
     <p class="note" style="margin:0 0 12px">For songs with no artist, Wave reads the song title (like “Artist - Song”) and looks for these names. ${plural(KNOWN.size, 'name')} known${unk ? ` · ${plural(unk, 'song')} still “Unknown artist”` : ''}.${smartOn ? '' : ' Turn on Smart artists to use them.'}</p>
@@ -6316,136 +6303,6 @@ async function deleteFromPhone(id) {
   try { WaveNative.deleteSong(Number(t.mid)); } catch (e) { toast('Couldn’t start the delete.'); }
 }
 window.__waveDeleted = ok => { if (ok) { toast('Song deleted from your phone'); setTimeout(() => window.__waveSync(true), 500); } else toast('Nothing was deleted'); };
-
-/* ---------- backup + restore ---------- */
-function backupData() {
-  save(true);
-  const keys = {};
-  for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith('wave.')) keys[k] = localStorage.getItem(k); }
-  const used = new Set();
-  try {
-    const st = JSON.parse(keys[LS_KEY] || '{}');
-    [st.liked, st.recent, st.queue, st.base].forEach(a => (a || []).forEach(i => used.add(i)));
-    (st.playlists || []).forEach(p => (p.ids || []).forEach(i => used.add(i)));
-    Object.keys(st.plays || {}).forEach(i => used.add(i));
-  } catch (e) {}
-  try { const am = JSON.parse(keys[AM_KEY] || '{}'); Object.keys(am.songs || {}).forEach(i => used.add(i)); } catch (e) {}
-  hidden.forEach(i => used.add(i));
-  const songs = {};                                         // what each song is, so playlists can be rebuilt on another phone
-  used.forEach(id => { const t = tmap.get(id); if (t && t.native) songs[id] = [t.name0 || t.name, t.artist0 || t.artist, Math.round(t.duration || 0)]; });
-  return JSON.stringify({ app: 'wave', v: 1, date: new Date().toISOString(), keys, songs });
-}
-/* The backup lives in a folder called "Wave" on the phone. Uninstalling the app does not remove it, so Restore finds it again. */
-const bkInfo = () => { try { return JSON.parse(WaveNative.backupInfo()); } catch (e) { return {}; } };
-function bkCounts(src) {
-  try { const d = typeof src === 'string' ? JSON.parse(src) : src, st = JSON.parse(d.keys[LS_KEY] || '{}'); return { playlists: (st.playlists || []).length, liked: (st.liked || []).length, plays: Object.keys(st.plays || {}).length, date: d.date || '' }; }
-  catch (e) { return { playlists: 0, liked: 0, plays: 0, date: '' }; }
-}
-function bkStatusText() {
-  const i = bkInfo();
-  if (!i.perm) return 'Saved in the Wave folder of your phone. It stays there even if you uninstall Wave.';
-  if (!i.exists) return 'No backup yet. Tap to save everything in the Wave folder of your phone.';
-  const d = new Date(i.at);
-  return `Last backup: ${d.toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}, ${d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}`;
-}
-async function bkAllow() {                                 // Android asks for your OK once, so Wave can use a folder that survives uninstalling
-  if (bkInfo().perm) return true;
-  const yes = await confirmDialog({ title: 'Allow Wave to keep your backup', text: 'Android asks for this once. Wave will save its backup in a folder called “Wave” on your phone, and it stays there even if you uninstall the app. On the next screen, switch on “Allow access to manage all files” for Wave, then come back.', ok: 'Continue' });
-  if (!yes) return false;
-  return new Promise(res => { window.__waveStorage = ok => { window.__waveStorage = null; res(!!ok); }; try { WaveNative.backupAskPermission(); } catch (e) { window.__waveStorage = null; res(false); } });
-}
-async function saveBackup() {
-  if (!NATIVE || !WaveNative.backupWrite) { toast('Backup needs the Android app.'); return; }
-  if (!(await bkAllow())) { toast('The backup needs that permission to be saved on your phone.', 3800); return; }
-  const json = backupData(), mine = bkCounts(json);
-  if (bkInfo().exists) {                                   // never replace a bigger backup by mistake (the older one is also kept as "previous")
-    const old = bkCounts(WaveNative.backupRead());
-    if (old.playlists > mine.playlists + 1 || (old.liked > 10 && mine.liked < old.liked / 2)) {
-      const yes = await confirmDialog({ title: 'Replace your older backup?', text: `The backup on your phone has ${plural(old.playlists, 'playlist')} and ${plural(old.liked, 'liked song')}. Now you have ${plural(mine.playlists, 'playlist')} and ${plural(mine.liked, 'liked song')}. The older one stays saved as “previous”.`, ok: 'Replace' });
-      if (!yes) return;
-    }
-  }
-  let ok = false; try { ok = WaveNative.backupWrite(json); } catch (e) {}
-  if (ok) { toast(`Backup saved · ${plural(mine.playlists, 'playlist')}, ${plural(mine.liked, 'liked song')}`, 3500); if ($('#settingsDlg').open) renderSettings(); }
-  else toast('Couldn’t save the backup.', 3500);
-}
-async function restoreBackup() {
-  if (!NATIVE || !WaveNative.backupRead) { toast('Restore needs the Android app.'); return; }
-  if (!(await bkAllow())) { toast('Restore needs that permission to find your backup.', 3800); return; }
-  const txt = WaveNative.backupRead();
-  if (!txt) {
-    const pick = await confirmDialog({ title: 'No backup found', text: 'There is no backup in the Wave folder of this phone. If you saved a backup file somewhere else, you can choose it.', ok: 'Choose a file' });
-    if (pick) pickBackupFile();
-    return;
-  }
-  restoreFromText(txt);
-}
-function saveBackupCopy() {                                // a copy somewhere else (Drive, another folder...)
-  if (!NATIVE || !WaveNative.saveBackup) { toast('Backup needs the Android app.'); return; }
-  const d = new Date(), p = n => String(n).padStart(2, '0');
-  try { WaveNative.saveBackup(backupData(), `wave-backup-${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}.json`); } catch (e) { toast('Couldn’t start the backup.'); }
-}
-function pickBackupFile() { if (!NATIVE || !WaveNative.pickBackup) { toast('Restore needs the Android app.'); return; } try { WaveNative.pickBackup(); } catch (e) { toast('Couldn’t open the file picker.'); } }
-window.__waveBackupDone = ok => toast(ok ? 'Backup copy saved.' : 'Couldn’t save the backup.', 3500);
-window.__waveRestoreReady = ok => {
-  if (ok === false) { toast('Couldn’t read that file.'); return; }
-  let txt = ''; try { txt = WaveNative.takeRestoreText(); } catch (e) {}
-  restoreFromText(txt);
-};
-async function restoreFromText(txt) {
-  let data = null; try { data = JSON.parse(txt); } catch (e) {}
-  if (!data || data.app !== 'wave' || !data.keys || typeof data.keys !== 'object') { toast('That is not a Wave backup file.', 4200); return; }
-  const c = bkCounts(data), when = data.date ? new Date(data.date).toLocaleString(undefined, { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : 'an earlier day';
-  const yes = await confirmDialog({ title: 'Restore this backup?', text: `Backup from ${when}: ${plural(c.playlists, 'playlist')}, ${plural(c.liked, 'liked song')}, ${plural(c.plays, 'song')} with play counts. It replaces your current playlists, liked songs, play counts, artists, pictures and settings. Your music files are not touched.`, ok: 'Restore' });
-  if (yes) applyBackup(data);
-}
-function applyBackup(data) {
-  const info = data.songs && typeof data.songs === 'object' ? data.songs : {};
-  const fp = (n, a) => norm(n) + '|' + norm(a);
-  const exact = new Map(), loose = new Map();               // title+artist+length -> id, title+artist -> id (null if two songs match)
-  tracks.forEach(t => {
-    if (!t.native) return;
-    const k2 = fp(t.name0 || t.name, t.artist0 || t.artist), k = k2 + '|' + Math.round(t.duration || 0);
-    if (!exact.has(k)) exact.set(k, t.id);
-    loose.set(k2, loose.has(k2) ? null : t.id);
-  });
-  const map = new Map(); let found = 0, lost = 0;
-  Object.keys(info).forEach(id => {
-    const [n, a, d] = info[id], k2 = fp(n, a), cur = tmap.get(id);
-    const hit = (cur && fp(cur.name0 || cur.name, cur.artist0 || cur.artist) === k2) ? id : (exact.get(k2 + '|' + d) || loose.get(k2) || null);
-    if (hit) { map.set(id, hit); found++; } else lost++;
-  });
-  const mp = id => Object.prototype.hasOwnProperty.call(info, id) ? (map.get(id) || null) : id;
-  const mapArr = a => Array.from(new Set((a || []).map(mp).filter(Boolean)));
-  const keys = Object.assign({}, data.keys);
-  try {
-    const st = JSON.parse(keys[LS_KEY]);
-    if (st && typeof st === 'object') {
-      st.playlists = (st.playlists || []).map(p => Object.assign({}, p, { ids: mapArr(p.ids) }));
-      st.liked = mapArr(st.liked); st.recent = mapArr(st.recent); st.queue = mapArr(st.queue); st.base = mapArr(st.base);
-      st.curId = st.curId ? mp(st.curId) : null; st.qi = -1;
-      const pl = {}; Object.keys(st.plays || {}).forEach(i => { const m = mp(i); if (m) pl[m] = (pl[m] || 0) + (Number(st.plays[i]) || 0); });
-      st.plays = pl; keys[LS_KEY] = JSON.stringify(st);
-    }
-  } catch (e) {}
-  try { const am = JSON.parse(keys[AM_KEY]); if (am && am.songs) { const o = {}; Object.keys(am.songs).forEach(i => { const m = mp(i); if (m) o[m] = am.songs[i]; }); am.songs = o; keys[AM_KEY] = JSON.stringify(am); } } catch (e) {}
-  try { const h = JSON.parse(keys[HID_KEY]); if (Array.isArray(h)) keys[HID_KEY] = JSON.stringify(mapArr(h)); } catch (e) {}
-  const old = {};
-  try {
-    dbOk = false; clearTimeout(saveTimer);                  // stop the app from writing its old state over the backup
-    Object.keys(localStorage).filter(k => k.startsWith('wave.')).forEach(k => { old[k] = localStorage.getItem(k); localStorage.removeItem(k); });
-    Object.keys(keys).filter(k => k.startsWith('wave.')).forEach(k => localStorage.setItem(k, keys[k]));
-  } catch (e) {                                             // not enough space: put everything back as it was
-    try { Object.keys(localStorage).filter(k => k.startsWith('wave.')).forEach(k => localStorage.removeItem(k)); Object.keys(old).forEach(k => localStorage.setItem(k, old[k])); } catch (e2) {}
-    dbOk = true; toast('Not enough space to restore that backup.', 4200); return;
-  }
-  toast(`Restored. ${plural(found, 'song')} matched${lost ? `, ${lost} not found on this phone` : ''}.`, 3500);
-  setTimeout(() => location.reload(), 1000);
-}
-
-/* ---------- battery status refresh when you come back from Android's screen ---------- */
-function batteryOk() { try { return !NATIVE || !WaveNative.batteryUnrestricted || WaveNative.batteryUnrestricted(); } catch (e) { return true; } }
-document.addEventListener('visibilitychange', () => { if (!document.hidden && $('#settingsDlg').open) renderSettings(); });
 
 applySpeed();
 { const sh = $('#toolShare'); if (sh) sh.hidden = !NATIVE; }

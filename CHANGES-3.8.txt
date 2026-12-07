@@ -1,0 +1,7 @@
+Wave 3.8
+- Removed Backup and Restore (the Settings card, the code in the page and the Android code, and the "All files access" permission).
+- Removed "Background playback" (the battery setting row and its code + permission). "Keep playing when closed" is still there.
+- Clean titles everywhere: every song now uses the same clean title the big player showed: no artist name, no (Official Music Video),
+  [Lyrics], feat. ..., 4K / 128k tags, and no second-language copy. It is used in all lists, cards, the mini player, the queue, the
+  notification and the lock screen. Search still finds songs by their original wording.
+Files: assets/index.html, MainActivity.kt, AndroidManifest.xml, app/build.gradle.kts
