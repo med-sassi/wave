@@ -11,6 +11,9 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.Environment
+import android.app.backup.BackupManager
+import java.io.File
 import android.os.PowerManager
 import android.provider.MediaStore
 import android.provider.Settings
@@ -127,6 +130,28 @@ class MainActivity : AppCompatActivity() {
                 } else js("window.__waveRestoreReady && window.__waveRestoreReady(false)")
             } catch (e: Exception) { js("window.__waveRestoreReady && window.__waveRestoreReady(false)") }
         }
+    }
+
+    // ---- the backup lives in the "Wave" folder of the phone: it stays there when the app is uninstalled ----
+    private fun hasAllFiles(): Boolean =
+        if (Build.VERSION.SDK_INT >= 30) Environment.isExternalStorageManager()
+        else ContextCompat.checkSelfPermission(this, Manifest.permission.WRITE_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED
+    private fun backupDir(): File = File(Environment.getExternalStorageDirectory(), "Wave")
+    private fun backupFile(): File = File(backupDir(), "wave-backup.json")
+    private val allFilesLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+        js("window.__waveStorage && window.__waveStorage(${hasAllFiles()})")
+    }
+    private val writePermLauncher = registerForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
+        js("window.__waveStorage && window.__waveStorage($ok)")
+    }
+    private fun askAllFiles() {
+        if (Build.VERSION.SDK_INT >= 30) {
+            try { allFilesLauncher.launch(Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:$packageName"))) }
+            catch (e: Exception) {
+                try { allFilesLauncher.launch(Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION)) }
+                catch (e2: Exception) { js("window.__waveStorage && window.__waveStorage(false)") }
+            }
+        } else writePermLauncher.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
     }
 
     /** Android shows its own "Delete this song?" box; we only hear whether it was confirmed. */
@@ -332,6 +357,47 @@ class MainActivity : AppCompatActivity() {
             a.runOnUiThread {
                 try { a.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) } catch (e: Exception) { }
             }
+        }
+
+        /** Is the Wave backup folder usable, is there a backup, and when was it made. */
+        @JavascriptInterface
+        fun backupInfo(): String {
+            val a = current ?: return "{}"
+            val ok = a.hasAllFiles()
+            val f = a.backupFile()
+            val has = ok && f.exists()
+            return "{\"perm\":$ok,\"exists\":$has,\"at\":${if (has) f.lastModified() else 0},\"size\":${if (has) f.length() else 0}}"
+        }
+
+        /** Writes the backup into /Wave/wave-backup.json. The old one is kept as wave-backup-previous.json. */
+        @JavascriptInterface
+        fun backupWrite(json: String): Boolean {
+            val a = current ?: return false
+            if (!a.hasAllFiles()) return false
+            return try {
+                val dir = a.backupDir(); dir.mkdirs()
+                val main = a.backupFile(); val tmp = File(dir, "wave-backup.tmp")
+                tmp.writeText(json, Charsets.UTF_8)
+                if (main.exists()) { main.copyTo(File(dir, "wave-backup-previous.json"), true); main.delete() }
+                if (!tmp.renameTo(main)) { tmp.copyTo(main, true); tmp.delete() }
+                try { BackupManager(a.applicationContext).dataChanged() } catch (e: Exception) { }   // also ask Google's backup to run soon
+                true
+            } catch (e: Exception) { false }
+        }
+
+        /** The text of the backup in the Wave folder ("" when there is none). */
+        @JavascriptInterface
+        fun backupRead(): String {
+            val a = current ?: return ""
+            if (!a.hasAllFiles()) return ""
+            return try { val f = a.backupFile(); if (f.exists() && f.length() < 60_000_000) f.readText(Charsets.UTF_8) else "" } catch (e: Exception) { "" }
+        }
+
+        /** Opens Android's "All files access" screen for Wave (once); the page is told the answer. */
+        @JavascriptInterface
+        fun backupAskPermission() {
+            val a = current ?: return
+            a.runOnUiThread { a.askAllFiles() }
         }
 
         /** Save a backup file (the phone shows its own "save as" screen). */

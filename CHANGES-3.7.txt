@@ -1,0 +1,11 @@
+Wave 3.7
+- Backup is now one tap. Settings > Backup > "Back up now" saves everything (playlists, liked songs, play counts, artists, pictures,
+  settings, where you stopped) in a folder called "Wave" on the phone: /Wave/wave-backup.json. The folder stays when you uninstall the app.
+  "Restore" reads it from there: uninstall, install again (or update), press Restore, everything comes back.
+  Android asks once for "All files access" (Wave opens that screen for you). The older backup is kept as wave-backup-previous.json,
+  and Wave asks before it replaces a bigger backup with a smaller one. "Save a copy somewhere else" / "Restore from a file" are still there.
+- Big player: the title shows only the name of the song (no artist, no feat., no (Official Music Video), no 128k, no copy in a second language).
+- Continue listening: after you close the player from the bottom bar the card keeps the exact second (shows "Continue listening - 1:23" and the
+  progress bar) and play carries on from there.
+- Add songs in glass mode: calmer chips and search, no cut-off glow under the chips, clean bottom bar, calm empty state.
+Files: assets/index.html, MainActivity.kt, AndroidManifest.xml (All files access), app/build.gradle.kts
