@@ -1893,6 +1893,9 @@ body.glass #pickDone:disabled{background:rgba(255,255,255,.09);color:var(--muted
 .bk-create{width:100%;height:50px;border-radius:16px;margin-bottom:6px}
 .bk-row .sr-text b{font-size:14px}
 .bk-foot{margin:10px 4px 0;font-size:12px}
+.bk-ok{color:var(--accent,#4ade80);font-weight:700}
+.bk-warn{color:#ffb454;font-weight:700}
+.bk-create{margin:0 0 12px}
 #confirmText{white-space:pre-line}
 .track.is-missing .t-main,.track.is-missing .t-album,.track.is-missing .t-time{opacity:.45}
 .track.is-missing .t-title::after{content:" · missing";font-size:11px;font-weight:500;color:var(--muted)}
@@ -5414,10 +5417,10 @@ $('#coverInput').addEventListener('change', async e => {
     }
   } catch (err) { toast('Couldn’t use that picture. Try a JPG or PNG.'); }
 });
-function confirmDialog({ title, text, ok }) {
+function confirmDialog({ title, text, ok, cancel, calm }) {
   return new Promise(res => {
     const d = $('#confirmDlg'); let result = false;
-    $('#confirmTitle').textContent = title; $('#confirmText').textContent = text; $('#confirmOk').textContent = ok;
+    $('#confirmTitle').textContent = title; $('#confirmText').textContent = text; $('#confirmOk').textContent = ok; $('#confirmCancel').textContent = cancel || 'Cancel'; $('#confirmOk').classList.toggle('danger', !calm); $('#confirmOk').classList.toggle('primary', !!calm);
     $('#confirmForm').onsubmit = e => { e.preventDefault(); result = true; d.close(); };
     $('#confirmCancel').onclick = () => d.close();
     d.onclose = () => res(result);
@@ -5588,8 +5591,18 @@ function act(a, el) {
     case 'bk-create': {
       if (bkBusy) break; bkBusy = '*';
       const r = createBackup(''); bkBusy = '';
-      toast(r.ok ? `Backup saved: ${r.name}` : bkError(r.error), r.ok ? 3400 : 6000); renderSettings(); break;
+      toast(r.ok ? `Backup created · ${fmtSize(r.size || 0)}`.replace(' · 0 B', '') : bkError(r.error), r.ok ? 3400 : 6000); renderSettings(); break;
     }
+    case 'bk-auto-now': {
+      if (autoRec && autoRec.state !== 'on') { toast('Automatic preservation starts once recovery is finished.'); break; }
+      const r = autoSync(true);
+      toast(r === 'ok' ? 'Saved' : r === 'nospace' ? 'Not enough storage on this phone. Nothing was deleted.' : r === 'denied' ? 'Wave needs storage access first.' : r === 'skip' ? 'Try again in a moment.' : 'The save failed. Your earlier saved data is untouched.', r === 'ok' ? 2200 : 5000);
+      renderSettings(); break;
+    }
+    case 'bk-perm': { const rb = bridge('requestStorageAccess'); if (rb) rb.requestStorageAccess(); break;
+    }
+    case 'bk-find': autoRecover(true); break;
+
     case 'bk-menu': {                      // a small menu inside the settings page (the shared menu would sit behind the open dialog)
       const pop = el.parentElement.querySelector('.bk-pop'), wasOpen = !pop.hidden;
       $$('.bk-pop').forEach(p => { p.hidden = true; });
@@ -5597,7 +5610,7 @@ function act(a, el) {
       break;
     }
     case 'bk-restore': $$('.bk-pop').forEach(p => { p.hidden = true; }); restoreBackup(el.dataset.name); break;
-    case 'bk-delete': $$('.bk-pop').forEach(p => { p.hidden = true; }); deleteBackup(el.dataset.name); break;
+    case 'bk-delete': $$('.bk-pop').forEach(p => { p.hidden = true; }); deleteBackup(el.dataset.name, el.dataset.title); break;
     case 'cache-clear':
       confirmDialog({ title: 'Clear the cover cache?', text: 'Covers are read from your songs again when needed. Your music, playlists and settings are not touched.', ok: 'Clear' }).then(yes => {
         if (!yes) return;
@@ -6144,7 +6157,7 @@ $('#artistsDlg').addEventListener('close', () => { previewStop(true); save(true)
 
 /* ---------- settings ---------- */
 /* ===================== Wave 3.13: settings pages, backups, unavailable songs ===================== */
-const WAVE_VERSION = '3.13', BK_FORMAT = 1, BK_KEEP = 10, MISSING_KEY = 'wave.missing';
+const WAVE_VERSION = '3.14', BK_FORMAT = 1, BK_KEEP = 10, MISSING_KEY = 'wave.missing';
 const LOCAL_ID = /^a\d+$/;
 let setPage = 'home', setAnim = false, bkBusy = '';
 const bridge = fn => { try { return NATIVE && WaveNative[fn] ? WaveNative : null; } catch (e) { return null; } };
@@ -6244,7 +6257,7 @@ function waveStorage() {
   });
   return out;
 }
-function buildBackup() {
+function buildBackup(kind) {
   save(true);
   const storage = waveStorage(), v8 = storage[LS_KEY] || {}, ids = new Set();
   const add = a => { if (Array.isArray(a)) a.forEach(i => { if (typeof i === 'string' && (LOCAL_ID.test(i) || ghosts.has(i))) ids.add(i); }); };
@@ -6255,7 +6268,7 @@ function buildBackup() {
   const now = new Date(), payload = { songs, native, storage };
   const pics = Object.keys(storage[AP_KEY] || {}).length, defs = Object.keys(storage[AD_KEY] || {}).length;
   const bk = {
-    app: 'Wave', formatVersion: BK_FORMAT, appVersion: WAVE_VERSION,
+    app: 'Wave', formatVersion: BK_FORMAT, appVersion: WAVE_VERSION, kind: kind || 'manual',
     created: isoLocal(now), createdDate: `${now.getFullYear()}-${pad2(now.getMonth() + 1)}-${pad2(now.getDate())}`, createdTime: `${pad2(now.getHours())}:${pad2(now.getMinutes())}`,
     checksum: bkHash(JSON.stringify(payload)),
     counts: { playlists: (v8.playlists || []).length, liked: (v8.liked || []).length, recent: (v8.recent || []).length, songs: songs.length, artistPictures: pics, artistCovers: defs },
@@ -6336,56 +6349,209 @@ function pruneBackups(keepName) {
 function createBackup(tag) {
   const b = bridge('backupWrite'); if (!b) return { ok: false, error: 'error' };
   let json; try { json = buildBackup().json; } catch (e) { return { ok: false, error: 'error' }; }
-  const d = new Date(), stem = `Wave_${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}_${pad2(d.getHours())}-${pad2(d.getMinutes())}${tag ? '_' + tag : ''}`;
+  const d = new Date(), stem = `Wave_${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}_${pad2(d.getHours())}-${pad2(d.getMinutes())}-${pad2(d.getSeconds())}${tag ? '_' + tag : ''}`;
   const have = new Set(bkList().map(x => x.name));
   let name = stem + '.json', n = 2; while (have.has(name)) name = `${stem}_${n++}.json`;
   const r = b.backupWrite(name, json);
   if (r !== 'ok') return { ok: false, error: r };
   pruneBackups(name);
-  return { ok: true, name };
+  return { ok: true, name, size: json.length };
 }
 function backupWhen(x) {
   const d = x.created ? new Date(x.created) : new Date(x.modified);
   if (isNaN(d)) return '';
   return `${pad2(d.getDate())} ${MONTHS[d.getMonth()]} ${d.getFullYear()} · ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
 }
-async function deleteBackup(name) {
+async function deleteBackup(name, title) {
   if (bkBusy === name) { toast('This backup is being restored.'); return; }
-  if (!await confirmDialog({ title: 'Delete this backup?', text: `“${name}” will be deleted. This cannot be undone.`, ok: 'Delete' })) return;
+  if (!await confirmDialog({ title: 'Delete this backup?', text: `“${title || name}” will be deleted. This cannot be undone.`, ok: 'Delete' })) return;
   const b = bridge('backupDelete');
   toast(b && b.backupDelete(name) ? 'Backup deleted' : 'The backup could not be deleted.');
   renderSettings();
 }
 async function restoreBackup(name) {
   const b = bridge('backupRead'); if (!b || bkBusy) return;
-  bkBusy = name; let reloading = false;
+  const raw = b.backupRead(name);
+  if (!raw) { toast('This backup could not be read. It may have been removed.', 5000); return; }
+  await runRestore(raw, { label: name, confirm: true, safety: true });
+}
+/* One restore path for manual backups, automatic recovery and a file the user picked.
+   opts: label, confirm (ask first), safety (save the current data first), auto (silent recovery after a reinstall) */
+async function runRestore(raw, opts) {
+  if (bkBusy) return false;
+  bkBusy = opts.label || '*'; let reloading = false;
   try {
-    const raw = b.backupRead(name);
-    if (!raw) { toast('This backup could not be read. It may have been removed.', 5000); return; }
     const v = validateBackup(raw);
-    if (!v.ok) { toast(v.error, 6000); return; }
-    if (!tracks.length && v.bk.songs.some(m => LOCAL_ID.test(m.id))) { toast('Allow access to your music first, so Wave can match your songs.', 5500); return; }
+    if (!v.ok) { toast(v.error, 6000); return false; }
+    if (!opts.auto && !tracks.length && v.bk.songs.some(m => LOCAL_ID.test(m.id))) { toast('Allow access to your music first, so Wave can match your songs.', 5500); return false; }
     const plan = planRestore(v.bk), st = plan.stats, c = v.bk;
-    const when = c.createdDate ? `${c.createdDate} at ${c.createdTime || ''}` : 'an unknown date';
-    const lines = [`Backup from ${when} (Wave ${c.appVersion || '?'}).`, '', `${plural(st.playlists, 'playlist')}, ${plural(st.liked, 'liked song')}, ${plural(st.recent, 'recent song')}${st.pictures ? `, ${plural(st.pictures, 'artist picture')}` : ''}.`, '',
-      'Restoring replaces your current playlists, liked songs, history, artist pictures and settings with this backup. Wave saves a safety copy of your current data first.'];
-    if (st.missing) lines.push('', `${plural(st.missing, 'song')} ${st.missing === 1 ? 'is' : 'are'} not on this phone right now. ${st.missing === 1 ? 'It stays' : 'They stay'} in the playlists, greyed out, and ${st.missing === 1 ? 'is' : 'are'} matched again when the files come back.`);
-    if (!await confirmDialog({ title: 'Restore this backup?', text: lines.join('\n'), ok: 'Restore' })) return;
-    const safety = createBackup('before-restore');
-    if (!safety.ok) { toast(`${bkError(safety.error)} Restore cancelled.`, 6000); return; }
+    if (opts.confirm) {
+      const when = c.createdDate ? `${c.createdDate} at ${c.createdTime || ''}` : 'an unknown date';
+      const lines = [`Backup from ${when} (Wave ${c.appVersion || '?'}).`, '', `${plural(st.playlists, 'playlist')}, ${plural(st.liked, 'liked song')}, ${plural(st.recent, 'recent song')}${st.pictures ? `, ${plural(st.pictures, 'artist picture')}` : ''}.`, '',
+        'Restoring replaces your current playlists, liked songs, history, artist pictures and settings with this backup. Wave saves a safety copy of your current data first.'];
+      if (st.missing) lines.push('', `${plural(st.missing, 'song')} ${st.missing === 1 ? 'is' : 'are'} not on this phone right now. ${st.missing === 1 ? 'It stays' : 'They stay'} in the playlists, greyed out, and ${st.missing === 1 ? 'is' : 'are'} matched again when the files come back.`);
+      if (!await confirmDialog({ title: 'Restore this backup?', text: lines.join('\n'), ok: 'Restore' })) return false;
+    }
+    if (opts.safety) {
+      const safety = createBackup('before-restore');
+      if (!safety.ok) { toast(`${bkError(safety.error)} Restore cancelled.`, 6000); return false; }
+    }
     saveLocked = true; clearTimeout(saveTimer);
-    if (!applyStorage(plan.S)) { saveLocked = false; toast('Not enough storage to restore. Nothing was changed.', 6000); return; }
+    if (!applyStorage(plan.S)) { saveLocked = false; toast('Not enough storage to restore. Nothing was changed.', 6000); return false; }
     const nb = bridge('setMinSongSeconds'); const ms = c.native && c.native.minSongSeconds;
     if (nb && Number.isFinite(ms)) { try { nb.setMinSongSeconds(ms); } catch (e) {} }
-    try { sessionStorage.setItem('wave.restored', JSON.stringify({ missing: st.missing })); } catch (e) {}
+    // the automatic recovery package must now follow the restored state: it is rewritten right after the reload
+    autoRec = Object.assign(autoRec || { v: 1 }, { state: 'on', dirty: 1, sum: '', err: '', waiting: false, skipped: false, fail: '' }); saveAutoRec();
+    try { sessionStorage.setItem('wave.restored', JSON.stringify({ missing: st.missing, auto: !!opts.auto })); } catch (e) {}
     try { audio.pause(); } catch (e) {}
     reloading = true;
-    toast('Backup restored');
-    setTimeout(() => { const rb = bridge('reloadApp'); if (rb) rb.reloadApp(); else location.reload(); }, 450);
+    if (!opts.auto) toast('Backup restored');
+    setTimeout(() => { const rb = bridge('reloadApp'); if (rb) rb.reloadApp(); else location.reload(); }, opts.auto ? 150 : 450);
+    return true;
   } catch (e) {
-    saveLocked = false; toast('The restore failed. Your data was not changed.', 5500);
+    saveLocked = false; toast('The restore failed. Your data was not changed.', 5500); return false;
   } finally { bkBusy = ''; if (!reloading) renderSettings(); }
 }
+
+/* ===================== Wave 3.14: automatic data preservation ===================== */
+/* A complete copy of the user's data (same format as a manual backup) is kept in Downloads/Wave/Auto on the phone,
+   so it is still there after Wave is uninstalled or its data is cleared. It is rewritten shortly after anything changes.
+   A new copy is written completely before an old one is removed, and a copy that fails its own check is never written. */
+const AUTO_KEY = 'wave.auto', AUTO_SKIP = new Set([AUTO_KEY, 'wave.resume']);
+let autoRec = null, autoTimer = 0, autoRetry = 0, autoBusy = false, autoRecBusy = false;
+function readAutoRec() { try { const o = JSON.parse(localStorage.getItem(AUTO_KEY) || 'null'); return o && typeof o === 'object' ? o : null; } catch (e) { return null; } }
+function saveAutoRec() { try { localStorage.setItem(AUTO_KEY, JSON.stringify(autoRec)); } catch (e) {} }
+const autoOn = () => !!(NATIVE && autoRec && autoRec.state === 'on' && bridge('autoWrite'));
+(function hookStorage() {
+  const set = Storage.prototype.setItem, del = Storage.prototype.removeItem;
+  Storage.prototype.setItem = function (k, v) {
+    let same = false; try { same = this === localStorage && this.getItem(k) === String(v); } catch (e) {}
+    const r = set.apply(this, arguments);
+    if (!same && this === localStorage && typeof k === 'string' && k.startsWith('wave.') && !AUTO_SKIP.has(k)) autoChanged();
+    return r;
+  };
+  Storage.prototype.removeItem = function (k) {
+    const r = del.apply(this, arguments);
+    if (this === localStorage && typeof k === 'string' && k.startsWith('wave.') && !AUTO_SKIP.has(k)) autoChanged();
+    return r;
+  };
+})();
+function autoChanged() {
+  if (!autoOn()) return;
+  clearTimeout(autoTimer); autoTimer = setTimeout(() => autoSync(false), 6000);
+}
+function autoSync(force) {
+  const b = bridge('autoWrite'); if (!b || !autoOn() || saveLocked || bkBusy || autoBusy) return 'skip';
+  clearTimeout(autoTimer); clearTimeout(autoRetry);
+  let r; try { r = buildBackup('auto'); } catch (e) { return 'error'; }
+  if (!force && !autoRec.dirty && autoRec.last && r.bk.checksum === autoRec.sum) return 'same';
+  if (!validateBackup(r.json).ok) { autoRec.err = 'error'; saveAutoRec(); return 'error'; }      // never write a package that does not check out
+  autoBusy = true; let res = 'error';
+  try { res = String(b.autoWrite(r.json)); } catch (e) {}
+  autoBusy = false;
+  if (res === 'ok') { autoRec.last = Date.now(); autoRec.sum = r.bk.checksum; autoRec.err = ''; autoRec.dirty = 0; }
+  else { autoRec.err = res; autoRetry = setTimeout(() => autoSync(false), 120000); }
+  saveAutoRec();
+  if (setPage === 'backup' && $('#settingsDlg').open) renderSettings();
+  return res;
+}
+function flushAuto() { if (autoOn() && autoTimer) autoSync(false); }
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden') flushAuto();
+  else if (NATIVE && autoRec && autoRec.waiting) { autoRec.waiting = false; saveAutoRec(); autoRecover(false); }
+});
+window.addEventListener('pagehide', flushAuto);
+setInterval(() => { if (autoOn() && (autoRec.dirty || !autoRec.last || Date.now() - autoRec.last > 6 * 3600e3)) autoSync(false); }, 300000);
+window.__waveStorageChanged = () => { if (autoRec) { if (autoRec.state === 'pending' || autoRec.skipped || autoRec.fail) autoRecover(true); else autoSync(true); } };
+
+const waitLibrary = ms => new Promise(res => {
+  if (!NATIVE || tracks.length) return res();
+  const t0 = Date.now(), iv = setInterval(() => { if (tracks.length || Date.now() - t0 > ms) { clearInterval(iv); res(); } }, 300);
+});
+const storageStatus = () => { try { const b = bridge('storageStatus'); return b ? JSON.parse(b.storageStatus()) : {}; } catch (e) { return {}; } };
+const hasUserData = () => { try { const v = JSON.parse(localStorage.getItem(LS_KEY) || 'null'); return !!v && ((v.playlists || []).length + (v.liked || []).length + (v.recent || []).length + Object.keys(v.plays || {}).length > 0); } catch (e) { return false; } };
+
+/* Looks for the newest recovery package that passes every check. */
+function findPackage() {
+  const b = bridge('autoList'); if (!b) return { raw: null, found: 0 };
+  let list = []; try { list = JSON.parse(b.autoList() || '[]'); } catch (e) {}
+  for (const e of list) {
+    let t = ''; try { t = b.autoRead(e.name); } catch (e2) {}
+    if (t && validateBackup(t).ok) return { raw: t, found: list.length, name: e.name };
+  }
+  return { raw: null, found: list.length };
+}
+/* user: the person asked for it from the Backup page; otherwise this is the automatic check after (re)installing. */
+async function autoRecover(user) {
+  if (autoRecBusy || !NATIVE) return; autoRecBusy = true;
+  try {
+    if (!user) await waitLibrary(6000);
+    const pk = findPackage();
+    if (pk.raw) {
+      if (user && hasUserData()) {
+        await runRestore(pk.raw, { label: 'auto-recover', confirm: true, safety: true });
+      } else await runRestore(pk.raw, { label: 'auto-recover', auto: true });
+      return;
+    }
+    const st = storageStatus();
+    if (pk.found) {                       // packages exist but none can be used: nothing is changed, the person decides
+      autoRec.fail = 'damaged'; autoRec.skipped = true; saveAutoRec();
+      const pick = await confirmDialog({ title: 'Saved data could not be read', text: 'Wave found saved data from before, but it is damaged and cannot be used. Nothing was changed or deleted. You can choose a Wave data file yourself, or start fresh.', ok: 'Choose a file', cancel: 'Start fresh' , calm: true});
+      finishPending();
+      if (pick) { const pb = bridge('pickRecoveryFile'); if (pb) pb.pickRecoveryFile(); }
+      return;
+    }
+    if (st.needs && st.needs !== 'none' && !autoRec.asked) {
+      autoRec.asked = true; saveAutoRec();
+      const why = st.needs === 'permission' && st.canWrite === false ? 'Wave needs storage access to keep your data safe on this phone.' : 'If you reinstalled Wave, it can look for the data it saved before. Android needs your permission to let Wave see those files.';
+      const yes = await confirmDialog({ title: 'Look for your previous data?', text: why + ' Wave only reads its own Wave folder.', ok: 'Allow', cancel: 'Start fresh' , calm: true});
+      if (yes) { autoRec.waiting = true; saveAutoRec(); const rb = bridge('requestStorageAccess'); if (rb) rb.requestStorageAccess(); return; }
+      autoRec.skipped = true; finishPending(); return;
+    }
+    // nothing there
+    autoRec.skipped = user || st.needs !== 'none' ? true : false;
+    finishPending();
+    if (user) {
+      const pick = await confirmDialog({ title: 'No saved data found', text: 'Wave could not find saved data on this phone. If you have a Wave data file, you can choose it yourself.', ok: 'Choose a file', cancel: 'Close' , calm: true});
+      if (pick) { const pb = bridge('pickRecoveryFile'); if (pb) pb.pickRecoveryFile(); }
+    } else if (autoRec.asked) toast('No saved Wave data was found. Starting fresh.', 4200);
+  } finally { autoRecBusy = false; if (setPage === 'backup' && $('#settingsDlg').open) renderSettings(); }
+}
+function finishPending() { autoRec.state = 'on'; autoRec.waiting = false; saveAutoRec(); autoChanged(); }
+window.__waveRecoveryPicked = async ok => {
+  if (!ok) return;
+  const b = bridge('pickedText'); const raw = b ? b.pickedText() : ''; if (!raw) { toast('That file could not be read.', 4000); return; }
+  const had = hasUserData();
+  await runRestore(raw, { label: 'picked-file', confirm: had, safety: had });
+};
+function autoInit() {
+  if (!NATIVE || !bridge('autoWrite')) return;
+  autoRec = readAutoRec();
+  if (!autoRec) {
+    autoRec = { v: 1, state: hasUserData() ? 'on' : 'pending' };      // a phone that already has Wave data (an update) starts saving at once
+    saveAutoRec();
+  }
+  if (autoRec.state === 'pending') { setTimeout(() => autoRecover(false), 900); return; }
+  setTimeout(() => autoSync(!autoRec.last || !!autoRec.dirty), 8000);
+}
+const autoStatusInfo = () => {
+  if (!autoRec) return { ok: false, label: 'Off' };
+  if (autoRec.state === 'pending') return { ok: false, label: 'Waiting' };
+  if (autoRec.err === 'denied') return { ok: false, label: 'Needs storage access', fix: 'perm' };
+  if (autoRec.err === 'nospace') return { ok: false, label: 'Not enough storage', fix: 'retry' };
+  if (autoRec.err) return { ok: false, label: 'Last save failed', fix: 'retry' };
+  return { ok: true, label: 'On' };
+};
+function whenText(ms) {
+  if (!ms) return 'Not yet';
+  const d = new Date(ms), n = new Date(), t = `${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+  if (d.toDateString() === n.toDateString()) return `Today, ${t}`;
+  return `${d.getDate()} ${MONTHS[d.getMonth()]}${d.getFullYear() !== n.getFullYear() ? ' ' + d.getFullYear() : ''}, ${t}`;
+}
+const bkTitle = x => {
+  const d = x.created ? new Date(x.created) : new Date(x.modified);
+  return isNaN(d) ? 'Wave Backup' : `Wave Backup — ${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`;
+};
 
 /* ----- settings pages ----- */
 const SET_PAGES = {
@@ -6457,10 +6623,17 @@ function renderSettings() {
     if (!can) h = `<section class="set-group"><p class="note">Backups are available in the Wave app on your phone.</p></section>`;
     else {
       const list = bkList();
-      h = `<p class="note bk-note">Saves your playlists, liked songs, history, artist pictures and settings inside Wave. Your music files are not included. Backups stay on this phone: they are lost if you uninstall Wave or clear its data.</p>
+      const as = autoStatusInfo(), canFind = autoRec && (autoRec.skipped || autoRec.fail);
+      h = `<section class="set-group"><p class="set-title">Automatic data preservation</p><div class="set-card">
+    ${infoRow('Status', `<span class="${as.ok ? 'bk-ok' : 'bk-warn'}">${as.label}</span>`)}
+    ${infoRow('Last saved', whenText(autoRec && autoRec.last))}
+    <button class="set-row" data-act="${as.fix === 'perm' ? 'bk-perm' : 'bk-auto-now'}">${ico('upload')}<span class="sr-text"><b>${as.fix === 'perm' ? 'Allow storage access' : as.ok ? 'Save now' : 'Try again'}</b><small>${as.fix === 'perm' ? 'Needed to keep your data safe on this phone' : 'Saves your latest data right away'}</small></span></button>
+    ${canFind ? `<button class="set-row" data-act="bk-find">${ico('list')}<span class="sr-text"><b>Find previous data</b><small>Look for data saved before Wave was reinstalled</small></span></button>` : ''}
+  </div><p class="note bk-foot">Wave keeps your latest data in the Downloads/Wave folder on your phone and saves it again whenever something changes. It stays there if you uninstall Wave, and Wave brings it back by itself after you install it again. Please don’t delete that folder.</p></section>
+  <section class="set-group"><p class="set-title">Your backups</p>
   <button class="btn primary bk-create" data-act="bk-create" type="button">${ico('plus')}Create backup</button>
-  <section class="set-group"><p class="set-title">Your backups</p>${list.length ? `<div class="set-card">${list.map(x => `<div class="set-row bk-row"><span class="sr-text"><b class="trunc" dir="auto">${esc(x.name)}</b><small>${esc(backupWhen(x))} · ${fmtSize(x.size)}${x.fv ? ` · v${x.fv}` : ''}</small></span><button class="icon-btn" data-act="bk-menu" aria-haspopup="menu" aria-label="Options for ${esc(x.name)}">${ico('more')}</button><div class="bk-pop" role="menu" hidden><button role="menuitem" data-act="bk-restore" data-name="${esc(x.name)}">${ico('upload')}Restore</button><button role="menuitem" class="danger" data-act="bk-delete" data-name="${esc(x.name)}">${ico('trash')}Delete</button></div></div>`).join('')}</div>` : `<div class="set-card pad"><p class="note" style="margin:0">No backups yet.</p></div>`}
-  <p class="note bk-foot">Wave keeps the latest ${BK_KEEP} backups.</p></section>`;
+  ${list.length ? `<div class="set-card">${list.map(x => `<div class="set-row bk-row"><span class="sr-text"><b class="trunc" dir="auto">${esc(bkTitle(x))}</b><small>${esc(backupWhen(x).split(' · ').pop())}${x.name.includes('before-restore') ? ' · safety copy' : ''} · ${fmtSize(x.size)}${x.fv ? ` · v${x.fv}` : ''}</small></span><button class="icon-btn" data-act="bk-menu" aria-haspopup="menu" aria-label="Options for ${esc(bkTitle(x))}">${ico('more')}</button><div class="bk-pop" role="menu" hidden><button role="menuitem" data-act="bk-restore" data-name="${esc(x.name)}">${ico('upload')}Restore</button><button role="menuitem" class="danger" data-act="bk-delete" data-name="${esc(x.name)}" data-title="${esc(bkTitle(x))}">${ico('trash')}Delete</button></div></div>`).join('')}</div>` : `<div class="set-card pad"><p class="note" style="margin:0">No backups yet.</p></div>`}
+  <p class="note bk-foot">Separate saved versions you can restore whenever you like. Your music files are not included. Wave keeps the latest ${BK_KEEP}; they are not affected by the automatic copy above.</p></section>`;
     }
   } else if (setPage === 'notifications') {
     const nb = bridge('notificationsAllowed'); let on = false; if (nb) { try { on = !!nb.notificationsAllowed(); } catch (e) {} }
@@ -6618,13 +6791,13 @@ $('#settingsBody').addEventListener('input', e => { if (e.target.id === 'setName
     loadSaved();
     try { (await idb.all('covers')).forEach((blob, id) => { if (tmap.has(id)) covers.set(id, URL.createObjectURL(blob)); }); } catch (e) {}
   }
-  loadTheme(); syncKeepBg();
+  loadTheme(); syncKeepBg(); autoInit();
   audio.volume = volume; setVolume.last = volume || 0.8;
   syncVolume(); syncModes();
   render(); updateMeta(); syncPlayState(); setupMediaSession(); updateSearchUI();
   try {
     const r = sessionStorage.getItem('wave.restored');
-    if (r) { sessionStorage.removeItem('wave.restored'); const o = JSON.parse(r) || {}; setTimeout(() => toast(o.missing ? `Backup restored. ${plural(o.missing, 'song')} not on this phone yet.` : 'Backup restored', 4200), 600); }
+    if (r) { sessionStorage.removeItem('wave.restored'); const o = JSON.parse(r) || {}; setTimeout(() => toast(o.auto ? (o.missing ? `Your previous Wave data has been restored. ${plural(o.missing, 'song')} not on this phone yet.` : 'Your previous Wave data has been restored.') : (o.missing ? `Backup restored. ${plural(o.missing, 'song')} not on this phone yet.` : 'Backup restored'), 4800), 600); }
   } catch (e) {}
 })();
 

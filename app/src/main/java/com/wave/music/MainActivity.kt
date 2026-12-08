@@ -88,6 +88,23 @@ class MainActivity : AppCompatActivity() {
         fileCallback = null
     }
 
+    // ---- recovery: storage permission (Android 8-10) and "choose the file yourself" ----
+    private var pickedRecovery: String? = null
+    private val storagePermLauncher =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { js("window.__waveStorageChanged && window.__waveStorageChanged()") }
+    private val recoveryPicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        var ok = false
+        if (uri != null) {
+            try {
+                contentResolver.openInputStream(uri)?.use { s ->
+                    val b = s.readBytes()
+                    if (b.size in 1..64_000_000) { pickedRecovery = String(b, Charsets.UTF_8); ok = true }
+                }
+            } catch (e: Exception) { }
+        }
+        js("window.__waveRecoveryPicked && window.__waveRecoveryPicked($ok)")
+    }
+
     private lateinit var web: WebView
     private lateinit var loader: WebViewAssetLoader
     private val prefs by lazy { getSharedPreferences("wave", MODE_PRIVATE) }
@@ -337,6 +354,57 @@ class MainActivity : AppCompatActivity() {
 
         @JavascriptInterface
         fun backupDelete(name: String): Boolean { val c = bctx() ?: return false; return BackupStore.delete(c, name) }
+
+        // ---- automatic data preservation (Downloads/Wave/Auto) ----
+        /** "ok", "denied", "nospace" or "error". The old package is kept until the new one is complete. */
+        @JavascriptInterface
+        fun autoWrite(json: String): String { val c = bctx() ?: return "error"; return try { SharedStore.autoWrite(c, json) } catch (e: Exception) { "error" } }
+
+        /** Recovery packages Wave can see, newest first: [{name,size,modified,fv,av,created}] */
+        @JavascriptInterface
+        fun autoList(): String {
+            val c = bctx() ?: return "[]"
+            return try { SharedStore.listJson(c, SharedStore.AUTO) { SharedStore.autoStamp(it) }.toString() } catch (e: Exception) { "[]" }
+        }
+
+        @JavascriptInterface
+        fun autoRead(name: String): String { val c = bctx() ?: return ""; return try { SharedStore.read(c, SharedStore.AUTO, name) ?: "" } catch (e: Exception) { "" } }
+
+        /** {sdk, canWrite, canSeeAll, needs: none | permission | allfiles} */
+        @JavascriptInterface
+        fun storageStatus(): String { val c = bctx() ?: return "{}"; return try { SharedStore.status(c) } catch (e: Exception) { "{}" } }
+
+        /** Asks for the permission this Android version needs; the answer comes back as window.__waveStorageChanged(). */
+        @JavascriptInterface
+        fun requestStorageAccess() {
+            val a = current ?: return
+            a.runOnUiThread {
+                try {
+                    if (Build.VERSION.SDK_INT >= 30) {
+                        try {
+                            a.startActivity(Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:" + a.packageName)))
+                        } catch (e: Exception) {
+                            a.startActivity(Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION))
+                        }
+                    } else {
+                        a.storagePermLauncher.launch(if (Build.VERSION.SDK_INT >= 29) Manifest.permission.READ_EXTERNAL_STORAGE else Manifest.permission.WRITE_EXTERNAL_STORAGE)
+                    }
+                } catch (e: Exception) { a.js("window.__waveStorageChanged && window.__waveStorageChanged()") }
+            }
+        }
+
+        /** Lets the user choose a Wave data file themselves (only used when nothing could be found automatically). */
+        @JavascriptInterface
+        fun pickRecoveryFile() {
+            val a = current ?: return
+            a.runOnUiThread {
+                try { a.recoveryPicker.launch(arrayOf("application/json", "text/plain", "application/octet-stream", "*/*")) }
+                catch (e: Exception) { a.js("window.__waveRecoveryPicked && window.__waveRecoveryPicked(false)") }
+            }
+        }
+
+        @JavascriptInterface
+        fun pickedText(): String { val a = current ?: return ""; val t = a.pickedRecovery ?: ""; a.pickedRecovery = null; return t }
 
         /** Reloads the interface so restored data is read fresh. */
         @JavascriptInterface

@@ -1,0 +1,25 @@
+WAVE 3.14 - Automatic data preservation + manual backups in shared storage (versionName 3.14, versionCode 44)
+
+NEW
+- app/src/main/java/com/wave/music/SharedStore.kt   Downloads/Wave/Auto (recovery package) and Downloads/Wave/Backups (manual backups).
+                                                    Android 10+: MediaStore.Downloads, pending item -> verified -> published. Android 8-9: plain files.
+CHANGED
+- BackupStore.kt     manual backups now go to Downloads/Wave/Backups; 3.13 backups in private storage are still listed/restorable/deletable.
+- MainActivity.kt    bridge: autoWrite, autoList, autoRead, storageStatus, requestStorageAccess, pickRecoveryFile, pickedText (+ two launchers).
+- AndroidManifest.xml  WRITE_EXTERNAL_STORAGE (Android 8-9 only), MANAGE_EXTERNAL_STORAGE (optional, only to FIND data after a reinstall).
+- assets/index.html  auto-preservation engine, recovery after reinstall, one restore path (runRestore), new Backup & Restore page, friendly backup names.
+- build.gradle.kts   3.14 / 44.   CHANGES-3.14.txt (this file).
+
+HOW IT WORKS
+- Any change to Wave data (wave.* keys) schedules a save ~6 s later; also on leaving the app, every 5 min if needed, and "Save now".
+- The package has the same format as a backup (formatVersion 1, kind "auto"), is validated before it is written, written to a new file
+  (WaveData_<time>.json) and only then are older generations pruned (3 kept). A failed/interrupted write never touches older packages.
+- After a reinstall (no Wave data, no preservation record) Wave looks for the newest valid package, restores it silently, reloads and shows
+  "Your previous Wave data has been restored." Songs are re-matched by id / path / file+size / title+artist+duration; ambiguous or missing
+  songs stay in playlists as unavailable and are re-linked later.
+- If Android hides the old files (Android 10+ after reinstall), Wave asks once ("Look for your previous data?"). Android 11+: the
+  "All files access" screen for Wave; Android 10: Storage permission. Until the person decides, automatic saving is paused so the old package is never overwritten.
+- Backup & Restore > Find previous data (shown when recovery was skipped/failed) and "Choose a file" are the in-app fallbacks.
+- A manual restore (or recovery) marks the package dirty, so it is rewritten right after the reload and reflects the restored state.
+
+LIMITS: see the delivery message (Kotlin not compiled here; nothing tested on a real Android device).

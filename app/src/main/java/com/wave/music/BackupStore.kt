@@ -8,7 +8,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /**
- * Backups live in Wave's private storage (files/backups). No file picker, no external storage permission.
+ * Manual backups go to Downloads/Wave/Backups through SharedStore (they survive uninstalling Wave). Backups made by Wave 3.13 in private storage (files/backups) are still listed.
  * A backup is written to a temporary file first and renamed only when it is complete, so a failed write
  * can never damage an existing backup. They are removed if Wave is uninstalled or its data is cleared.
  */
@@ -21,8 +21,20 @@ object BackupStore {
     private fun fileFor(ctx: Context, name: String): File? =
         if (NAME_OK.matches(name) && !name.contains("..")) File(dir(ctx), name) else null
 
-    /** Newest first. Each entry: name, size, modified and (read from the start of the file) fv, av, created. */
+    /** Manual backups: Downloads/Wave/Backups (survives uninstalling). Older 3.13 backups in private storage are still listed. */
     fun list(ctx: Context): String {
+        val shared = SharedStore.listJson(ctx, SharedStore.BACKUPS) { it.modified }
+        val names = HashSet<String>()
+        val all = ArrayList<JSONObject>()
+        for (i in 0 until shared.length()) { val o = shared.getJSONObject(i); o.put("where", "shared"); names.add(o.getString("name")); all.add(o) }
+        val priv = JSONArray(listPrivate(ctx))
+        for (i in 0 until priv.length()) { val o = priv.getJSONObject(i); if (names.add(o.getString("name"))) { o.put("where", "private"); all.add(o) } }
+        all.sortWith(compareByDescending<JSONObject> { it.optLong("modified") }.thenByDescending { it.optString("name") })
+        val out = JSONArray(); all.forEach { out.put(it) }
+        return out.toString()
+    }
+
+    private fun listPrivate(ctx: Context): String {
         val d = dir(ctx)
         val now = System.currentTimeMillis()
         d.listFiles { f -> f.isFile && f.name.endsWith(".tmp") && now - f.lastModified() > 60_000 }?.forEach { it.delete() }
@@ -52,6 +64,14 @@ object BackupStore {
 
     /** "ok", "exists", "badname", "nospace" or "error". Never touches other backups. */
     fun write(ctx: Context, name: String, json: String): String {
+        if (!NAME_OK.matches(name) || name.contains("..")) return "badname"
+        val r = SharedStore.write(ctx, SharedStore.BACKUPS, name, json.toByteArray(Charsets.UTF_8))
+        if (r == "ok" || r == "exists" || r == "nospace") return r
+        // shared storage not available (for example the storage permission was refused): keep it private rather than lose it
+        return writePrivate(ctx, name, json)
+    }
+
+    private fun writePrivate(ctx: Context, name: String, json: String): String {
         val f = fileFor(ctx, name) ?: return "badname"
         if (f.exists()) return "exists"
         val bytes = json.toByteArray(Charsets.UTF_8)
@@ -70,13 +90,16 @@ object BackupStore {
         }
     }
 
-    fun read(ctx: Context, name: String): String = try {
-        fileFor(ctx, name)?.takeIf { it.isFile }?.readText(Charsets.UTF_8) ?: ""
-    } catch (e: Exception) { "" }
+    fun read(ctx: Context, name: String): String {
+        val s = SharedStore.read(ctx, SharedStore.BACKUPS, name)
+        if (s != null) return s
+        return try { fileFor(ctx, name)?.takeIf { it.isFile }?.readText(Charsets.UTF_8) ?: "" } catch (e: Exception) { "" }
+    }
 
-    fun delete(ctx: Context, name: String): Boolean = try {
-        fileFor(ctx, name)?.takeIf { it.isFile }?.delete() ?: false
-    } catch (e: Exception) { false }
+    fun delete(ctx: Context, name: String): Boolean {
+        if (SharedStore.delete(ctx, SharedStore.BACKUPS, name)) return true
+        return try { fileFor(ctx, name)?.takeIf { it.isFile }?.delete() ?: false } catch (e: Exception) { false }
+    }
 
     fun cacheBytes(ctx: Context): Long {
         val d = File(ctx.cacheDir, "art2")
