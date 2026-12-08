@@ -13,12 +13,30 @@ import org.json.JSONObject
  */
 object MusicLibrary {
 
-    private const val MIN_SONG_MS = 40_000L
+    const val DEFAULT_MIN_SEC = 40
+    private const val PREFS = "wave_native"
+    private const val KEY_MIN_SEC = "min_song_sec"
 
-    private val BLOCKED_FOLDER_WORDS = listOf(
-        "whatsapp", "recording", "recorder", "voice note", "voice message", "voice memo",
-        "voicemail", "voice recorder", "ringtone", "notification", "alarm", "audiobook",
-        "podcast", "viber", "messenger", "snapchat", "call record", "callrecord"
+    /** Shortest song to show, in seconds. Chosen in Settings; 0 shows everything that is not a voice note or recording. */
+    fun minSeconds(ctx: Context): Int =
+        ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getInt(KEY_MIN_SEC, DEFAULT_MIN_SEC)
+
+    fun setMinSeconds(ctx: Context, sec: Int) {
+        ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putInt(KEY_MIN_SEC, sec.coerceIn(0, 600)).apply()
+    }
+
+    /** Some phones leave IS_MUSIC at 0 for real songs; a file this long that is not flagged as anything else is still kept. */
+    private const val LONG_FILE_MS = 90_000L
+
+    // Folder names that mean "not music". Phrases match inside the folder name, words must be a whole word of it,
+    // so a music folder that merely contains letters like "alarm" in a longer word is no longer dropped by accident.
+    private val BLOCKED_FOLDER_PHRASES = listOf(
+        "whatsapp", "voice note", "voice message", "voice memo", "voicemail", "voice recorder",
+        "sound recorder", "call record", "callrecord", "recorder"
+    )
+    private val BLOCKED_FOLDER_WORDS = setOf(
+        "ringtone", "ringtones", "notification", "notifications", "alarm", "alarms", "audiobook", "audiobooks",
+        "podcast", "podcasts", "recording", "recordings", "viber", "messenger", "snapchat"
     )
     private val BLOCKED_FOLDER_EXACT = setOf("voice", "voices", "call", "calls", "recordings")
     private val BLOCKED_NAME = Regex(
@@ -35,12 +53,13 @@ object MusicLibrary {
         val m = MediaStore.Audio.Media.EXTERNAL_CONTENT_URI
 
         val where = StringBuilder()
-        where.append("${MediaStore.Audio.Media.IS_MUSIC} != 0")
+        val minMs = minSeconds(ctx) * 1000L
+        where.append("(${MediaStore.Audio.Media.IS_MUSIC} != 0 OR ${MediaStore.Audio.Media.DURATION} >= $LONG_FILE_MS)")
         where.append(" AND ${flagOff(MediaStore.Audio.Media.IS_RINGTONE)}")
         where.append(" AND ${flagOff(MediaStore.Audio.Media.IS_NOTIFICATION)}")
         where.append(" AND ${flagOff(MediaStore.Audio.Media.IS_ALARM)}")
         where.append(" AND ${flagOff(MediaStore.Audio.Media.IS_PODCAST)}")
-        where.append(" AND ${MediaStore.Audio.Media.DURATION} >= $MIN_SONG_MS")
+        where.append(" AND ${MediaStore.Audio.Media.DURATION} >= $minMs")
         if (Build.VERSION.SDK_INT >= 29) where.append(" AND ${flagOff(MediaStore.Audio.Media.IS_AUDIOBOOK)}")
         if (Build.VERSION.SDK_INT >= 31) where.append(" AND ${flagOff(MediaStore.Audio.Media.IS_RECORDING)}")
 
@@ -53,7 +72,8 @@ object MusicLibrary {
             MediaStore.Audio.Media.DATE_ADDED,
             MediaStore.Audio.Media.DISPLAY_NAME,
             MediaStore.Audio.Media.DATA,
-            MediaStore.Audio.Media.MIME_TYPE
+            MediaStore.Audio.Media.MIME_TYPE,
+            MediaStore.Audio.Media.SIZE
         )
         try {
             ctx.contentResolver.query(
@@ -69,18 +89,26 @@ object MusicLibrary {
                 val iName = c.getColumnIndexOrThrow(MediaStore.Audio.Media.DISPLAY_NAME)
                 val iPath = c.getColumnIndexOrThrow(MediaStore.Audio.Media.DATA)
                 val iMime = c.getColumnIndexOrThrow(MediaStore.Audio.Media.MIME_TYPE)
+                val iSize = c.getColumnIndexOrThrow(MediaStore.Audio.Media.SIZE)
+                val seenIds = HashSet<Long>()
+                val seenPaths = HashSet<String>()
                 while (c.moveToNext()) {
+                    val id = c.getLong(iId)
+                    if (!seenIds.add(id)) continue                       // the same entry twice
+                    val path = c.getString(iPath)
+                    if (!path.isNullOrBlank() && !seenPaths.add(path)) continue   // the same file listed twice
                     val fileName = clean(c.getString(iName))
-                    if (isNotMusic(c.getString(iPath), fileName, c.getString(iMime))) continue
+                    if (isNotMusic(path, fileName, c.getString(iMime))) continue
                     var title = clean(c.getString(iTitle))
                     if (title.isBlank()) title = fileName.substringBeforeLast('.')
                     val o = JSONObject()
-                    o.put("id", c.getLong(iId))
+                    o.put("id", id)
                     o.put("title", title)
                     o.put("artist", clean(c.getString(iArtist)))
                     o.put("album", clean(c.getString(iAlbum)))
                     o.put("duration", c.getLong(iDur))
                     o.put("added", c.getLong(iAdded))
+                    o.put("size", c.getLong(iSize))
                     out.put(o)
                 }
             }
@@ -98,7 +126,8 @@ object MusicLibrary {
             val folders = path.lowercase().split('/').dropLast(1)
             for (f in folders) {
                 if (f in BLOCKED_FOLDER_EXACT) return true
-                if (BLOCKED_FOLDER_WORDS.any { f.contains(it) }) return true
+                if (BLOCKED_FOLDER_PHRASES.any { f.contains(it) }) return true
+                if (f.split(Regex("[^a-z0-9]+")).any { it in BLOCKED_FOLDER_WORDS }) return true
             }
         }
         return false

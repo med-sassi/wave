@@ -1,0 +1,36 @@
+Wave 3.12 - stability update (no redesign, no new features)
+
+BUGS FOUND
+1. Notification permission was only asked together with music access, and only when music access was missing. Someone who had
+   already allowed music (for example after updating) was never asked about notifications.
+2. When music access had been refused twice, every app launch opened the Android settings page by itself.
+3. Library: songs were dropped when the phone left IS_MUSIC at 0, and when a music folder name merely contained letters such
+   as "alarm" or "recording". The 40 second minimum was fixed in the code.
+4. Library: the same file could be listed twice, and identical copies of a song showed up twice.
+5. Album covers that were not ready on the first look were remembered as "no cover" forever.
+6. A pause caused by the system (call, another app) left "play" armed, so a later seek from the lock screen could restart the music.
+7. Unplugging headphones did not pause the music.
+8. A refused notification permission could make the notification update throw.
+9. Leftover YouTube search item ("Find full song on YouTube") and its native openExternal bridge; unused online-search helper code.
+10. Data: when storage was full, saving playlists failed silently. A damaged saved state could be overwritten with no copy.
+11. Settings footer still said "Wave 3.6".
+
+FIXES
+- MainActivity: music access and notifications are two separate requests; notifications are asked once, a refusal is respected; the
+  settings page opens only when the person taps Allow access.
+- MusicLibrary: minimum song length is a setting (Settings > Library > Shortest song to show, default 40 s, 0 = show all); IS_MUSIC
+  relaxed for files of 90 s or more; folder words must be whole words; same id / same path listed twice is removed; file size added.
+- Library (JS): true copies (same title, artist, length and size) are shown once. A copy that a playlist, like, history or the
+  saved queue already uses is never hidden, so no playlist loses a song.
+- PlaybackService: pause on ACTION_AUDIO_BECOMING_NOISY; notification update is guarded.
+- ArtCache: "no cover" is remembered for 24 hours only.
+- Player (JS): a system pause no longer keeps play armed.
+- YouTube: menu item, openExternal bridge and README text removed. Unused functions removed: dzTrack, auTrack, addOnline,
+  collectionCards, playlistRows, artistCards, hasArtistPic, shortTitleOld. Songs from older playlists that came from the online
+  catalogue still play (resolveRemote kept).
+- Data safety: a copy of the saved state is kept as wave.v8.prev at each start (wave.v8.corrupt if unreadable); a warning is shown
+  when storage is full; window.__waveExport() returns every stored key for the coming backup / restore step. Nothing is deleted or reset.
+
+FILES MODIFIED
+app/src/main/java/com/wave/music/MainActivity.kt, MusicLibrary.kt, PlaybackService.kt, ArtCache.kt
+app/src/main/assets/index.html, app/build.gradle.kts, README-ANDROID.txt, CHANGES-3.12.txt

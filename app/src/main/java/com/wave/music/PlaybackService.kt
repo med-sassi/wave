@@ -5,6 +5,9 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
+import android.content.BroadcastReceiver
+import android.content.IntentFilter
+import android.media.AudioManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
@@ -101,6 +104,14 @@ class PlaybackService : Service() {
     }
 
     private lateinit var session: MediaSession
+    private var noisyRegistered = false
+
+    /** Headphones unplugged or Bluetooth disconnected: pause instead of blasting the speaker. */
+    private val noisyReceiver = object : BroadcastReceiver() {
+        override fun onReceive(c: Context?, i: Intent?) {
+            if (i?.action == AudioManager.ACTION_AUDIO_BECOMING_NOISY && playing) MainActivity.control("pause")
+        }
+    }
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onCreate() {
@@ -117,6 +128,10 @@ class PlaybackService : Service() {
             override fun onSeekTo(pos: Long) { MainActivity.seek(pos / 1000.0) }
         })
         session.isActive = true
+        try {
+            registerReceiver(noisyReceiver, IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY))
+            noisyRegistered = true
+        } catch (e: Exception) { }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -139,7 +154,9 @@ class PlaybackService : Service() {
 
     fun refresh() {
         updateSession()
-        (getSystemService(NOTIFICATION_SERVICE) as NotificationManager).notify(NOTIF_ID, buildNotification())
+        try {
+            (getSystemService(NOTIFICATION_SERVICE) as NotificationManager).notify(NOTIF_ID, buildNotification())
+        } catch (e: Exception) { /* notifications refused or unavailable: playback is not affected */ }
     }
 
     private fun updateSession() {
@@ -204,6 +221,7 @@ class PlaybackService : Service() {
     override fun onDestroy() {
         MainActivity.releaseKept()
         instance = null
+        if (noisyRegistered) { try { unregisterReceiver(noisyReceiver) } catch (e: Exception) { }; noisyRegistered = false }
         try {
             session.isActive = false
             session.release()

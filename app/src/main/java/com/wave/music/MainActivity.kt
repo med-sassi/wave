@@ -91,8 +91,11 @@ class MainActivity : AppCompatActivity() {
     private lateinit var loader: WebViewAssetLoader
     private val prefs by lazy { getSharedPreferences("wave", MODE_PRIVATE) }
 
+    // Music access and notifications are asked for separately: refusing notifications never affects the library or playback.
     private val permissionLauncher =
-        registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { syncLibrary() }
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { syncLibrary(); askNotificationPermission() }
+    private val notificationLauncher =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { /* denied is fine: music still plays */ }
 
     // ---- delete songs ----
     private fun js(code: String) { if (::web.isInitialized) web.evaluateJavascript(code, null) }
@@ -202,7 +205,7 @@ class MainActivity : AppCompatActivity() {
             }
         })
 
-        if (!hasAudioPermission()) askPermission()
+        askPermission()
     }
 
     /** Asks Android for the highest refresh rate the screen supports (same resolution). */
@@ -249,18 +252,29 @@ class MainActivity : AppCompatActivity() {
     private fun hasAudioPermission(): Boolean =
         ContextCompat.checkSelfPermission(this, audioPermission()) == PackageManager.PERMISSION_GRANTED
 
-    private fun askPermission() {
-        if (hasAudioPermission()) { syncLibrary(); return }
+    /**
+     * Asks for access to music. [fromUser] is true only when the person tapped "Allow access" in the app:
+     * then, if Android will not show the dialog any more, we open the app settings page.
+     * On a normal launch we never jump to the settings page by ourselves.
+     */
+    private fun askPermission(fromUser: Boolean = false) {
+        if (hasAudioPermission()) { syncLibrary(); askNotificationPermission(); return }
         val askedBefore = prefs.getBoolean("asked", false)
         if (askedBefore && !ActivityCompat.shouldShowRequestPermissionRationale(this, audioPermission())) {
-            // the system won't show the dialog again: send the user to the app settings
-            startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
+            if (fromUser) startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
             return
         }
         prefs.edit().putBoolean("asked", true).apply()
-        val wanted = mutableListOf(audioPermission())
-        if (Build.VERSION.SDK_INT >= 33) wanted.add(Manifest.permission.POST_NOTIFICATIONS)
-        permissionLauncher.launch(wanted.toTypedArray())
+        permissionLauncher.launch(audioPermission())
+    }
+
+    /** Android 13+: notifications are a separate permission. Asked once; a refusal is respected and playback still works. */
+    private fun askNotificationPermission() {
+        if (Build.VERSION.SDK_INT < 33) return
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) return
+        if (prefs.getBoolean("notif_asked", false)) return
+        prefs.edit().putBoolean("notif_asked", true).apply()
+        try { notificationLauncher.launch(Manifest.permission.POST_NOTIFICATIONS) } catch (e: Exception) { }
     }
 
     private fun syncLibrary() {
@@ -274,10 +288,26 @@ class MainActivity : AppCompatActivity() {
         fun hasPermission(): Boolean = current?.hasAudioPermission() ?: false
 
         @JavascriptInterface
-        fun requestPermission() { current?.let { a -> a.runOnUiThread { a.askPermission() } } }
+        fun requestPermission() { current?.let { a -> a.runOnUiThread { a.askPermission(true) } } }
 
         @JavascriptInterface
-        fun getAudioList(): String = MusicLibrary.listJson(appContext ?: current!!.applicationContext)
+        fun getAudioList(): String {
+            val ctx = appContext ?: current?.applicationContext ?: return "[]"
+            return MusicLibrary.listJson(ctx)
+        }
+
+        /** Songs shorter than this many seconds are left out of the library (Settings > Library). */
+        @JavascriptInterface
+        fun getMinSongSeconds(): Double {
+            val ctx = appContext ?: current?.applicationContext ?: return MusicLibrary.DEFAULT_MIN_SEC.toDouble()
+            return MusicLibrary.minSeconds(ctx).toDouble()
+        }
+
+        @JavascriptInterface
+        fun setMinSongSeconds(seconds: Double) {
+            val ctx = appContext ?: return
+            MusicLibrary.setMinSeconds(ctx, seconds.toInt())
+        }
 
         @JavascriptInterface
         fun setNowPlaying(playing: Boolean, title: String, artist: String, mediaId: Double, positionMs: Double, durationMs: Double, coverUrl: String) {
@@ -290,16 +320,6 @@ class MainActivity : AppCompatActivity() {
         fun clearNowPlaying() {
             val ctx = appContext ?: return
             PlaybackService.clear(ctx)
-        }
-
-        /** Opens a web page (for example a YouTube search) in the phone's browser or app. */
-        @JavascriptInterface
-        fun openExternal(url: String) {
-            if (!url.startsWith("https://")) return
-            val a = current ?: return
-            a.runOnUiThread {
-                try { a.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) } catch (e: Exception) { }
-            }
         }
 
         /** Share the song file with another app (WhatsApp, Bluetooth, ...). */

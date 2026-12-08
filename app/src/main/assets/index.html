@@ -2234,6 +2234,7 @@ const idb = {
 
 /* ---------- saved settings ---------- */
 let saveTimer = null;
+let saveWarned = false;
 function save(now) {
   if (!dbOk) return;
   clearTimeout(saveTimer);
@@ -2247,11 +2248,23 @@ function save(now) {
         tracks: NATIVE ? [] : tracks, plays, playlists, liked, recent, curId, queue, base, qi, shuffle, repeat, sortMode, volume,
         lastTime: Math.floor(lastTime)
       }));
-    } catch (e) { /* storage full or blocked */ }
+      saveWarned = false;
+    } catch (e) {
+      if (!saveWarned) { saveWarned = true; toast('Storage is full, so your latest changes may not be saved. Free some space by removing large artist pictures.', 6500); }
+    }
   };
   if (now) run(); else saveTimer = setTimeout(run, 250);
 }
 function loadSaved() {
+  try {
+    // Safety copy of what was stored when the app started: if this session ever overwrites it with something wrong,
+    // the previous version is still there under "wave.v8.prev" (or "wave.v8.corrupt" when it could not be read).
+    const rawSaved = localStorage.getItem(LS_KEY);
+    if (rawSaved && NATIVE) {
+      try { JSON.parse(rawSaved); localStorage.setItem(LS_KEY + '.prev', rawSaved); }
+      catch (e) { try { localStorage.setItem(LS_KEY + '.corrupt', rawSaved); } catch (e2) {} }
+    }
+  } catch (e) {}
   try {
     const s = JSON.parse(localStorage.getItem(LS_KEY) || 'null');
     if (!s) return;
@@ -2377,6 +2390,40 @@ let hidden = new Set();
 try { hidden = new Set(JSON.parse(localStorage.getItem(HID_KEY) || '[]')); } catch (e) {}
 const saveHidden = () => { try { localStorage.setItem(HID_KEY, JSON.stringify(Array.from(hidden))); } catch (e) {} };
 let lastScanKey = null;
+/* Ids that playlists, likes, history or the saved queue already use (read straight from storage, because the first scan runs before the saved state is loaded). */
+function referencedIds() {
+  const used = new Set([...liked, ...recent, ...Object.keys(plays)]);
+  playlists.forEach(p => p.ids.forEach(i => used.add(i)));
+  try {
+    const s = JSON.parse(localStorage.getItem(LS_KEY) || 'null');
+    if (s) {
+      (s.playlists || []).forEach(p => (p.ids || []).forEach(i => used.add(i)));
+      [].concat(s.liked || [], s.recent || [], s.queue || [], s.curId ? [s.curId] : [], Object.keys(s.plays || {})).forEach(i => used.add(i));
+    }
+  } catch (e) {}
+  return used;
+}
+/* Hides only true copies: same title, artist, length and file size. A copy that is already in a playlist is never hidden. */
+function dedupeNative(list) {
+  const seen = new Set(), uniq = [];
+  list.forEach(t => { if (!seen.has(t.id)) { seen.add(t.id); uniq.push(t); } });
+  const groups = new Map();
+  uniq.forEach(t => {
+    if (!t.size) return;
+    const k = norm(t.name0) + '|' + norm(t.artist0) + '|' + Math.round(t.duration * 1000) + '|' + t.size;
+    (groups.get(k) || groups.set(k, []).get(k)).push(t);
+  });
+  const drop = new Set();
+  let used = null;
+  groups.forEach(g => {
+    if (g.length < 2) return;
+    if (!used) used = referencedIds();
+    const keep = g.filter(t => used.has(t.id));
+    if (!keep.length) keep.push(g.slice().sort((x, y) => x.mid - y.mid)[0]);
+    g.forEach(t => { if (!keep.includes(t)) drop.add(t.id); });
+  });
+  return drop.size ? uniq.filter(t => !drop.has(t.id)) : uniq;
+}
 function nativeScan(force) {
   try {
     nativePerm = !!WaveNative.hasPermission();
@@ -2387,9 +2434,10 @@ function nativeScan(force) {
     const old = new Map(tracks.map(t => [t.id, t]));
     tracks = JSON.parse(raw).map(m => {
       const id = 'a' + m.id, o = old.get(id);
-      return { id, mid: m.id, native: true, name: m.title || 'Unknown song', name0: m.title || 'Unknown song', artist0: m.artist || '', artist: m.artist || '', album: m.album || '', duration: (m.duration || 0) / 1000, added: m.added || 0, acc: o ? o.acc : null, accTried: o ? o.accTried : false };
+      return { id, mid: m.id, native: true, name: m.title || 'Unknown song', name0: m.title || 'Unknown song', artist0: m.artist || '', artist: m.artist || '', album: m.album || '', duration: (m.duration || 0) / 1000, added: m.added || 0, acc: o ? o.acc : null, accTried: o ? o.accTried : false, size: m.size || 0 };
     });
     if (hidden.size) tracks = tracks.filter(t => !hidden.has(t.id));
+    tracks = dedupeNative(tracks);
     fixLibrary(tracks);
     reindex();
     if (curId && !tmap.has(curId) && tracks.length) { loadToken++; wantPlay = false; audio.pause(); audio.removeAttribute('src'); loadedId = null; curId = null; playing = false; qi = -1; queue = []; base = []; }
@@ -2444,13 +2492,6 @@ async function nativeSource(t) {
 /* ---------- online music (Android app): Deezer previews + Audius full songs ---------- */
 const API = u => '/proxy?u=' + encodeURIComponent(u);
 async function getJSON(u) { const r = await fetch(API(u)); if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }
-const dzTrack = d => ({ id: 'dz' + d.id, remote: 'deezer', rid: d.id, name: d.title_short || d.title || 'Unknown song', artist: (d.artist && d.artist.name) || 'Unknown artist', album: (d.album && d.album.title) || '', duration: Math.min(d.duration || 30, 30), cover: (d.album && (d.album.cover_medium || d.album.cover_big || d.album.cover)) || '' });
-const auTrack = x => ({ id: 'au' + x.id, remote: 'audius', rid: x.id, name: x.title || 'Unknown song', artist: (x.user && x.user.name) || 'Unknown artist', album: x.genre || '', duration: x.duration || 0, cover: (x.artwork && (x.artwork['480x480'] || x.artwork['150x150'])) || '' });
-function addOnline(list) {
-  const ids = [];
-  list.forEach(t => { if (!t || !t.rid) return; if (!online.has(t.id)) online.set(t.id, t); ids.push(t.id); });
-  reindex(); return ids;
-}
 async function resolveRemote(t) {
   if (t.remote === 'audius') return `https://api.audius.co/v1/tracks/${t.rid}/stream?app_name=Wave`;
   const d = await getJSON('https://api.deezer.com/track/' + t.rid);
@@ -4117,7 +4158,6 @@ const AP_KEY = 'wave.artistPics';
 let artistPics = {};
 try { const o = JSON.parse(localStorage.getItem(AP_KEY) || '{}'); if (o && typeof o === 'object') artistPics = o; } catch (e) {}
 const saveAP = () => { try { localStorage.setItem(AP_KEY, JSON.stringify(artistPics)); return true; } catch (e) { toast('Not enough storage for that picture.'); return false; } };
-const hasArtistPic = name => !!artistPics[nameKey(name)];
 const initials = n => {
   const w = String(n).split(/[\s\-_.,&+]+/).map(x => Array.from(x).find(c => /[\p{L}\p{N}]/u.test(c))).filter(Boolean);
   return (w.length > 1 ? w[0] + w[1] : (w[0] || '?')).toUpperCase();
@@ -4825,14 +4865,6 @@ function rows(ids, key, limit, plain, edit) {
 const colCard = (kind, id, name, sub, artHtml, round) => `<button class="card${round ? ' round' : ''}" data-act="open-col" data-kind="${kind}" data-id="${esc(id || '')}">${artHtml}<div class="c-title trunc" dir="auto">${esc(name)}</div><div class="c-sub trunc">${esc(sub)}</div></button>`;
 const trackCard = (id, list) => { const t = T(id); return `<button class="card" data-act="play-card" data-list="${list}" data-id="${id}"><span class="aw">${art(t)}<span class="card-fab">${ico('play', 'fillicon')}</span></span><div class="c-title trunc" dir="auto">${esc(t.name)}</div><div class="c-sub trunc" dir="auto">${esc(t.artist)}</div></button>`; };
 const section = (title, inner, link) => `<section class="sec"><div class="sec-head"><h2>${title}</h2>${link || ''}</div>${inner}</section>`;
-function collectionCards() {
-  const lk = listIds('liked'), rc = listIds('recent');
-  let h = colCard('liked', '', 'Liked songs', plural(lk.length, 'song'), specialArt('liked'));
-  h += colCard('recent', '', 'Recently played', plural(rc.length, 'song'), specialArt('recent'));
-  h += playlists.map(p => colCard('playlist', p.id, p.name, plural(p.ids.length, 'song'), plArt(p))).join('');
-  return `<div class="cards">${h}</div>`;
-}
-function artistCards(list) { return list.map(a => colCard('artist', a.name, a.name, plural(a.ids.length, 'song'), avatarHTML(a.name, a.ids), true)).join(''); }
 const SORTS = [['newest', 'Recently added'], ['title', 'Title'], ['artist', 'Artist'], ['added', 'Oldest first']];
 const sortChips = () => `<div class="chips" role="radiogroup" aria-label="Sort songs">${SORTS.map(([k, l]) => `<button class="chip${sortMode === k ? ' on' : ''}" role="radio" aria-checked="${sortMode === k}" data-act="sort" data-v="${k}">${l}</button>`).join('')}</div>`;
 function nativeEmpty() {
@@ -4893,14 +4925,6 @@ function featureCards() {
         <div class="f-actions"><button class="f-play" data-act="play-list" data-list="${f.key}" aria-label="Play ${esc(f.title)}">${ico('play', 'fillicon')}</button><button class="f-ico" data-act="shuffle-list" data-list="${f.key}" aria-label="Shuffle">${ico('shuffle')}</button><button class="f-ico" data-act="save-list" data-list="${f.key}" data-name="${esc(f.title)}" aria-label="Save as playlist">${ico('playlist-add')}</button></div></div>
       <div class="f-art" aria-hidden="true">${ids.map((id, n) => `<span class="fa fa${n}">${art(T(id))}</span>`).join('')}</div></div>`;
   }).join('')}</div>`;
-}
-function playlistRows(withNew = true) {
-  const items = [{ kind: 'liked', id: '', name: 'Liked songs', ids: listIds('liked'), art: specialArt('liked'), key: 'liked' }]
-    .concat(playlists.map(p => ({ kind: 'playlist', id: p.id, name: p.name, ids: listIds('pl:' + p.id), art: plArt(p), key: 'pl:' + p.id })));
-  return `<div class="pl-list">${items.map((it, n) => {
-    const d = totalDur(it.ids);
-    return `<div class="pl-row" style="--n:${n}" role="link" tabindex="0" data-act="open-col" data-kind="${it.kind}" data-id="${esc(it.id)}">${it.art}<div class="pl-text"><b class="trunc" dir="auto">${esc(it.name)}</b><small>${plural(it.ids.length, 'song')}${d ? ' · ' + longTime(d) : ''}</small></div><button class="round-play" data-act="play-list" data-list="${esc(it.key)}" aria-label="Play ${esc(it.name)}">${ico('play', 'fillicon')}</button></div>`;
-  }).join('')}${withNew ? `<button class="pl-row new" data-act="new-playlist"><span class="art">${ico('plus')}</span><div class="pl-text"><b>Create a playlist</b><small>Pick songs, add a picture</small></div></button>` : ''}</div>`;
 }
 function homeView() {
   if (!tracks.length && NATIVE) return nativeEmpty();
@@ -5259,7 +5283,6 @@ function trackMenu(id, anchor, listKey, withPlay) {
     { label: 'Change artist', icon: 'edit', run: () => changeArtist(id) }
   ];
   if (withPlay) items.unshift({ label: 'Play', icon: 'play', run: () => playFromList(listKey || 'all', id) });
-  if (t.remote && NATIVE) items.push({ label: 'Find full song on YouTube', icon: 'globe', run: () => { try { WaveNative.openExternal('https://www.youtube.com/results?search_query=' + encodeURIComponent(t.name + ' ' + t.artist)); } catch (e) {} } });
   if (listKey && listKey.startsWith('pl:')) items.push({ label: 'Remove from this playlist', icon: 'close', run: () => { const p = playlists.find(x => x.id === listKey.slice(3)); if (p) { p.ids = p.ids.filter(x => x !== id); save(); render(); toast(`Removed from ${p.name}`); } } });
   if (!NATIVE) items.push({ label: 'Remove from library', icon: 'trash', danger: true, run: async () => { if (await confirmDialog({ title: 'Remove this song?', text: `“${t.name}” will be deleted from your library and all playlists. The original file on your device isn’t touched.`, ok: 'Remove' })) { removeTrack(id); toast('Song removed'); } } });
   if (NATIVE && t.native) items.push({ label: 'Share song', icon: 'share', run: () => shareTrack(id) });
@@ -5403,7 +5426,6 @@ function updatePickBar() {
   const bd = $('#pickDone'); bd.disabled = !n; bd.textContent = n > 1 ? `Add ${n}` : 'Add';
   $('#pickBar').classList.toggle('has', n > 0);
 }
-const shortTitleOld = n => { const r = String(n).replace(/\s*[\(\[]\s*(official|lyric|lyrics|audio|video|music video|visuali[sz]er|clip|live|hd|4k)[^\)\]]*[\)\]]/gi, '').replace(/\s{2,}/g, ' ').trim(); return r || String(n); };
 
 const shortTitle = n => cleanTitle(n);
 function pickRow(t, inn) {
@@ -5699,6 +5721,8 @@ audio.addEventListener('pause', () => {
   if (wantPlay && !audio.ended && loadedId === curId && Date.now() - playStartAt < 3500 && resumeTries < 2) {
     resumeTries++;
     setTimeout(() => { if (wantPlay && audio.paused && !audio.ended) audio.play().catch(() => {}); }, 300);
+  } else if (!audio.ended && loadedId === curId && Date.now() - playStartAt >= 3500) {
+    wantPlay = false;   // paused by the system (call, another app): do not let a later seek restart the music by itself
   }
 });
 audio.addEventListener('playing', () => { errorStreak = 0; });
@@ -6075,6 +6099,7 @@ function renderSettings() {
   <section class="set-group"><p class="set-title">Library</p><div class="set-card">
     <div class="set-row"><span class="sr-text"><b>Smart artists</b><small>Fixes look-alike names, splits “A, B” songs and finds the artist from the song title.</small></span><button class="switch${smartOn ? ' on' : ''}" role="switch" aria-checked="${smartOn}" aria-label="Smart artists" data-act="set-smart" data-v="${smartOn ? 0 : 1}"></button></div>
     <button class="set-row" data-act="manage-artists">${ico('user')}<span class="sr-text"><b>Manage artists</b><small>Rename, merge, add or remove songs</small></span>${ico('chevron-left', 'chev')}</button>
+    ${NATIVE ? `<div class="set-row"><span class="sr-text"><b>Shortest song to show</b><small>Shorter files are left out. Voice notes and recordings are always left out.</small></span><select id="minSong" class="text-in" style="width:auto;min-width:96px" aria-label="Shortest song to show">${[[0, 'Show all'], [10, '10 sec'], [20, '20 sec'], [30, '30 sec'], [40, '40 sec'], [60, '1 min'], [90, '1 min 30'], [120, '2 min']].map(([v, l]) => `<option value="${v}"${minSongSec() === v ? ' selected' : ''}>${l}</option>`).join('')}</select></div>` : ''}
     ${NATIVE ? `<button class="set-row" data-act="rescan">${ico('list')}<span class="sr-text"><b>Scan music again</b><small>${plural(tracks.length, 'song')} found on your phone</small></span>${ico('chevron-left', 'chev')}</button>` : ''}
     ${hidden.size ? `<button class="set-row" data-act="unhide-all">${ico('close')}<span class="sr-text"><b>Show hidden songs</b><small>${plural(hidden.size, 'song')} hidden from Wave</small></span>${ico('chevron-left', 'chev')}</button>` : ''}
   </div></section>
@@ -6087,7 +6112,7 @@ function renderSettings() {
     <button class="btn primary small" data-act="known-add" style="margin-top:10px">${ico('plus')}Add names</button>
     ${knownUser.length ? `<p class="set-label" style="margin-top:16px">Added by you</p><div class="kn-list">${knownUser.map(n => `<span class="kn-chip" dir="auto">${esc(n)}<button data-act="known-del" data-name="${esc(n)}" aria-label="Remove ${esc(n)}">${ico('close')}</button></span>`).join('')}</div>` : ''}
   </div></section>
-  <p class="set-foot">Wave 3.6 · ${plural(tracks.length, 'song')} · ${plural(artistList().length, 'artist')} · ${plural(playlists.length, 'playlist')}</p>`;
+  <p class="set-foot">Wave 3.12 · ${plural(tracks.length, 'song')} · ${plural(artistList().length, 'artist')} · ${plural(playlists.length, 'playlist')}</p>`;
   if (typed) $('#knownIn').value = typed;
   body.scrollTop = keepY;
 }
@@ -6213,6 +6238,12 @@ function holdMenu(tg) {
     openMenu(el, items, pl.name);
   }
 }
+function minSongSec() { try { return Math.round(Number(WaveNative.getMinSongSeconds())); } catch (e) { return 40; } }
+$('#settingsBody').addEventListener('change', e => {
+  if (e.target.id !== 'minSong') return;
+  try { WaveNative.setMinSongSeconds(Number(e.target.value)); } catch (err) {}
+  window.__waveSync(true); renderSettings(); toast('Library updated');
+});
 $('#settingsDone').onclick = () => $('#settingsDlg').close();
 $('#settingsBody').addEventListener('input', e => { if (e.target.id === 'setName') { theme.name = e.target.value.slice(0, 24); saveTheme(); if (view.name === 'home') renderView(); } });
 
@@ -6229,6 +6260,15 @@ $('#settingsBody').addEventListener('input', e => { if (e.target.id === 'setName
   syncVolume(); syncModes();
   render(); updateMeta(); syncPlayState(); setupMediaSession(); updateSearchUI();
 })();
+
+/* Everything Wave stores on this device. Used by a future backup / restore screen. */
+const WAVE_STORE_KEYS = () => [LS_KEY, HID_KEY, THEME_KEY, AM_KEY, KNOWN_KEY, AP_KEY, AD_KEY, 'wave.alias', 'wave.resume', 'wave.lastpl', 'wave.speed'];
+function waveExportData() {
+  const data = {};
+  WAVE_STORE_KEYS().forEach(k => { try { const v = localStorage.getItem(k); if (v != null) data[k] = v; } catch (e) {} });
+  return { app: 'wave', version: '3.12', exported: Date.now(), data };
+}
+window.__waveExport = () => JSON.stringify(waveExportData());
 
 /* hooks used by the Android app */
 window.__waveSync = force => { if (!NATIVE) return; if (nativeScan(!!force)) { render(); updateMeta(); } };

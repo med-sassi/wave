@@ -22,7 +22,11 @@ object ArtCache {
         val hit = File(dir, "$id.jpg")
         val miss = File(dir, "$id.none")
         if (hit.exists()) return hit.readBytes()
-        if (miss.exists()) return null
+        if (miss.exists()) {
+            // "no artwork" is remembered for a day only, so a song whose cover was not ready yet gets another chance
+            if (System.currentTimeMillis() - miss.lastModified() < 24L * 3600 * 1000) return null
+            miss.delete()
+        }
 
         val uri = ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, id)
         var bmp: Bitmap? = null

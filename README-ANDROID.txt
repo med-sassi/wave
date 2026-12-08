@@ -114,13 +114,11 @@ NEW IN VERSION 3 - DISCOVER (needs internet)
 - New "Discover" tab: search any song by name, listen, like it, or add it to a playlist.
 - Two sources: "Hits" (30-second previews of popular songs) and "Free full songs"
   (complete tracks by independent artists on Audius).
-- Full commercial songs cannot be streamed for free outside the big music apps, so for those the
-  menu has "Find full song on YouTube", which opens YouTube on that song.
 - Online songs you add to a playlist stay in it after you restart the app.
 
 NEW IN VERSION 2
 - Only real songs: voice messages, WhatsApp audio, call/voice recordings, ringtones,
-  alarms, podcasts and audiobooks are left out (songs under 40 seconds are skipped too).
+  alarms, podcasts and audiobooks are left out (songs under 40 seconds are skipped by default; change this in Settings > Library).
 - Spotify-style home: quick tiles, Recently played, Made for you (daily mix), your playlists, your artists.
 - New logo and app icon.
 - Playlists: big cover page, play button, your own picture (tap the camera on the cover),
