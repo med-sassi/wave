@@ -1877,6 +1877,33 @@ body.glass #pickDone:disabled{background:rgba(255,255,255,.09);color:var(--muted
 .col-icons .btn.small:not(.on) svg{width:16px;height:16px;flex:0 0 auto}
 .col-icons .btn.small:not(.on):active{background:rgba(255,255,255,.14);transform:scale(.96)}
 .col-icons .ci-more{flex:0 0 auto;width:32px;height:38px}
+
+/* ===== Wave 3.13: settings pages + backups ===== */
+.set-head{display:flex;align-items:center;gap:6px;margin-bottom:12px}
+.set-head h3{margin:0}
+.set-head .icon-btn{margin-left:-8px}
+.set-nav{min-height:52px}
+.set-nav>svg.i:first-child{color:var(--text);opacity:.8}
+.set-nav .sr-text b{font-weight:650}
+.sr-val{margin-left:auto;color:var(--muted);font-size:13.5px;font-weight:600;white-space:nowrap}
+.set-page.fwd{animation:setIn .24s cubic-bezier(.2,.8,.25,1) both}
+@keyframes setIn{from{opacity:0;transform:translateX(14px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.set-page.fwd{animation:none}}
+.bk-note{margin:0 0 14px}
+.bk-create{width:100%;height:50px;border-radius:16px;margin-bottom:6px}
+.bk-row .sr-text b{font-size:14px}
+.bk-foot{margin:10px 4px 0;font-size:12px}
+#confirmText{white-space:pre-line}
+.track.is-missing .t-main,.track.is-missing .t-album,.track.is-missing .t-time{opacity:.45}
+.track.is-missing .t-title::after{content:" · missing";font-size:11px;font-weight:500;color:var(--muted)}
+.track.is-missing .t-play{pointer-events:none}
+.bk-row{position:relative}
+.bk-pop{position:absolute;right:4px;top:calc(100% - 14px);z-index:6;min-width:150px;padding:5px;border-radius:14px;background:color-mix(in srgb,var(--card) 60%,#000);border:1px solid var(--line);box-shadow:0 14px 34px rgba(0,0,0,.5)}
+.bk-pop button{display:flex;align-items:center;gap:10px;width:100%;padding:11px 12px;border-radius:10px;font-size:14.5px;font-weight:650;text-align:left;color:var(--text)}
+.bk-pop button:active{background:rgba(255,255,255,.1)}
+.bk-pop button.danger{color:#ff7a7a}
+.bk-pop svg.i{width:18px;height:18px;opacity:.85}
+.bk-pop[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -1893,6 +1920,8 @@ body.glass #pickDone:disabled{background:rgba(255,255,255,.09);color:var(--muted
     <symbol id="i-home" viewBox="0 0 24 24"><path d="m3 11 9-7.5 9 7.5V20a1 1 0 0 1-1 1h-5v-6.5H9V21H4a1 1 0 0 1-1-1z"/></symbol>
     <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></symbol>
     <symbol id="i-library" viewBox="0 0 24 24"><path d="M4 4v16M9 4v16M14 5.6l5.2-1.6v15.6L14 21z"/></symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 17v-6a6 6 0 0 1 12 0v6l1.5 2h-15zM10 21h4"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><path d="M12 11v6M12 7.5v.01M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z"/></symbol>
     <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
     <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5.5" cy="12" r="1.7" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.7" fill="currentColor" stroke="none"/><circle cx="18.5" cy="12" r="1.7" fill="currentColor" stroke="none"/></symbol>
     <symbol id="i-volume" viewBox="0 0 24 24"><path d="M4 10v4h4l5 4V6l-5 4zM16.5 9a4.5 4.5 0 0 1 0 6M19.2 6.4a8 8 0 0 1 0 11.2"/></symbol>
@@ -2079,7 +2108,7 @@ body.glass #pickDone:disabled{background:rgba(255,255,255,.09);color:var(--muted
 
 <dialog id="settingsDlg">
   <div class="dlg">
-    <h3>Settings</h3>
+    <div class="set-head"><button class="icon-btn" id="settingsBack" type="button" aria-label="Back" hidden><svg class="i"><use href="#i-chevron-left"/></svg></button><h3 id="settingsTitle">Settings</h3></div>
     <div id="settingsBody"></div>
     <div class="dlg-actions"><button class="btn primary" type="button" id="settingsDone">Done</button></div>
   </div>
@@ -2193,7 +2222,8 @@ let curUrl = null, loadToken = 0, errorStreak = 0;
 let wantPlay = false, playStartAt = 0, resumeTries = 0;   // used to recover from a pause that nobody asked for
 const T = id => tmap.get(id);
 const online = new Map();   // songs found online (Deezer / Audius), kept when saved in a playlist or liked
-const reindex = () => { tmap = new Map(); tracks.forEach(t => tmap.set(t.id, t)); online.forEach(t => tmap.set(t.id, t)); likedSet = new Set(liked); };
+const ghosts = new Map();   // songs that are in your playlists but not on this phone right now (kept, shown greyed out)
+const reindex = () => { tmap = new Map(); tracks.forEach(t => tmap.set(t.id, t)); online.forEach(t => tmap.set(t.id, t)); ghosts.forEach(t => tmap.set(t.id, t)); likedSet = new Set(liked); };
 
 /* ---------- IndexedDB (songs + covers) ---------- */
 const idb = {
@@ -2234,11 +2264,12 @@ const idb = {
 
 /* ---------- saved settings ---------- */
 let saveTimer = null;
-let saveWarned = false;
+let saveWarned = false, saveLocked = false;      // saveLocked: a restore is writing the data, nothing else may overwrite it
 function save(now) {
-  if (!dbOk) return;
+  if (!dbOk || saveLocked) return;
   clearTimeout(saveTimer);
   const run = () => {
+    if (saveLocked) return;
     try {
       const ref = new Set([...liked, ...recent]);
       playlists.forEach(p => p.ids.forEach(i => ref.add(i)));
@@ -2434,7 +2465,7 @@ function nativeScan(force) {
     const old = new Map(tracks.map(t => [t.id, t]));
     tracks = JSON.parse(raw).map(m => {
       const id = 'a' + m.id, o = old.get(id);
-      return { id, mid: m.id, native: true, name: m.title || 'Unknown song', name0: m.title || 'Unknown song', artist0: m.artist || '', artist: m.artist || '', album: m.album || '', duration: (m.duration || 0) / 1000, added: m.added || 0, acc: o ? o.acc : null, accTried: o ? o.accTried : false, size: m.size || 0 };
+      return { id, mid: m.id, native: true, name: m.title || 'Unknown song', name0: m.title || 'Unknown song', artist0: m.artist || '', artist: m.artist || '', album: m.album || '', duration: (m.duration || 0) / 1000, added: m.added || 0, acc: o ? o.acc : null, accTried: o ? o.accTried : false, size: m.size || 0, file: m.file || '', path: m.path || '' };
     });
     if (hidden.size) tracks = tracks.filter(t => !hidden.has(t.id));
     tracks = dedupeNative(tracks);
@@ -4320,7 +4351,9 @@ function listIds(key) {
 
 /* ---------- playback engine ---------- */
 const shuffled = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const playable = id => { const t = T(id); return !!t && !t.missing; };
 function setQueue(ids, startId) {
+  ids = ids.filter(playable);
   base = ids.slice();
   if (shuffle) { queue = [startId, ...shuffled(ids.filter(x => x !== startId))]; qi = 0; }
   else { queue = ids.slice(); qi = queue.indexOf(startId); }
@@ -4332,6 +4365,7 @@ async function getBlob(id) {
 }
 async function load(id, { play = true, at = 0, recover = false } = {}) {
   const t = T(id); if (!t) return;
+  if (t.missing) { toast('This song isn’t on this phone right now.', 3200); return; }
   const token = ++loadToken;
   curId = id;
   wantPlay = !!play; playStartAt = Date.now(); resumeTries = 0;
@@ -4389,7 +4423,9 @@ function playList(key, doShuffle) {
   if (!ids.length) { toast('There are no songs here yet.'); return; }
   noteList(key);
   if (doShuffle) { shuffle = true; syncModes(); }
-  const start = doShuffle ? ids[Math.floor(Math.random() * ids.length)] : ids[0];
+  const pl = ids.filter(playable);
+  if (!pl.length) { toast('None of these songs are on this phone right now.', 3200); return; }
+  const start = doShuffle ? pl[Math.floor(Math.random() * pl.length)] : pl[0];
   setQueue(ids, start); load(start); renderQueue();
 }
 function togglePlay() {
@@ -4434,11 +4470,13 @@ function cycleRepeat() {
   toast(repeat === 'off' ? 'Repeat is off' : repeat === 'all' ? 'Repeating the whole queue' : 'Repeating this song');
 }
 function queueNext(id) {
+  if (!playable(id)) { toast('This song isn’t on this phone right now.', 3200); return; }
   if (!queue.length || qi < 0) { setQueue([id], id); load(id); renderQueue(); return; }
   queue = queue.filter((x, i) => !(x === id && i > qi)); queue.splice(qi + 1, 0, id);
   base.push(id); renderQueue(); save(); toast('Will play next');
 }
 function queueAdd(id) {
+  if (!playable(id)) { toast('This song isn’t on this phone right now.', 3200); return; }
   if (!queue.length || qi < 0) { setQueue([id], id); load(id); renderQueue(); return; }
   queue.push(id); base.push(id); renderQueue(); save(); toast('Added to queue');
 }
@@ -4846,7 +4884,7 @@ const greeting = () => { const h = new Date().getHours(); return h >= 5 && h < 1
 const totalDur = ids => ids.reduce((s, id) => s + (T(id)?.duration || 0), 0);
 function rowHTML(t, n, plain, edit) {
   const l = likedSet.has(t.id), nm = esc(t.name), num = plain ? String(n).padStart(2, '0') : n;
-  return `<div class="track${t.id === curId ? ' is-current' : ''}" data-id="${t.id}" tabindex="0" style="--n:${Math.min(n, 14)}">
+  return `<div class="track${t.id === curId ? ' is-current' : ''}${t.missing ? ' is-missing' : ''}" data-id="${t.id}" tabindex="0" style="--n:${Math.min(n, 14)}">
     <div class="t-idx">${edit ? `<button class="num-btn" data-act="mv-to" aria-label="Move ${nm} to another place">${num}</button>` : ''}<span class="num">${num}</span><span class="eq" aria-hidden="true"><i></i><i></i><i></i></span><button class="t-play" data-act="row-play" tabindex="-1" aria-label="Play ${nm}">${ico('play', 'fillicon i-play')}${ico('pause', 'fillicon i-pause')}</button></div>
     <div class="t-main">${art(t)}<div class="t-text"><div class="t-title" dir="auto">${nm}${t.remote === 'deezer' ? '<span class="tag">30s</span>' : ''}</div><div class="t-artist" dir="auto">${esc(t.artist)}${t.duration ? `<span class="t-inl"> · ${time(t.duration)}</span>` : ''}</div></div></div>
     <div class="t-album" dir="auto">${esc(t.album)}</div>
@@ -5282,12 +5320,16 @@ function trackMenu(id, anchor, listKey, withPlay) {
     { label: likedSet.has(id) ? 'Remove from Liked songs' : 'Save to Liked songs', icon: 'heart', run: () => toggleLike(id) },
     { label: 'Change artist', icon: 'edit', run: () => changeArtist(id) }
   ];
-  if (withPlay) items.unshift({ label: 'Play', icon: 'play', run: () => playFromList(listKey || 'all', id) });
+  if (t.missing) {
+    const keep = items.filter(it => it.label.startsWith('Save to Liked') || it.label.startsWith('Remove from Liked'));
+    items.length = 0; keep.forEach(it => items.push(it));
+  }
+  else if (withPlay) items.unshift({ label: 'Play', icon: 'play', run: () => playFromList(listKey || 'all', id) });
   if (listKey && listKey.startsWith('pl:')) items.push({ label: 'Remove from this playlist', icon: 'close', run: () => { const p = playlists.find(x => x.id === listKey.slice(3)); if (p) { p.ids = p.ids.filter(x => x !== id); save(); render(); toast(`Removed from ${p.name}`); } } });
   if (!NATIVE) items.push({ label: 'Remove from library', icon: 'trash', danger: true, run: async () => { if (await confirmDialog({ title: 'Remove this song?', text: `“${t.name}” will be deleted from your library and all playlists. The original file on your device isn’t touched.`, ok: 'Remove' })) { removeTrack(id); toast('Song removed'); } } });
-  if (NATIVE && t.native) items.push({ label: 'Share song', icon: 'share', run: () => shareTrack(id) });
-  if (NATIVE) items.push({ label: 'Hide from Wave', icon: 'trash', danger: true, run: () => hideTrack(id) });
-  if (NATIVE && t.native) items.push({ label: 'Delete from phone', icon: 'trash', danger: true, run: () => deleteFromPhone(id) });
+  if (NATIVE && t.native && !t.missing) items.push({ label: 'Share song', icon: 'share', run: () => shareTrack(id) });
+  if (NATIVE && !t.missing) items.push({ label: 'Hide from Wave', icon: 'trash', danger: true, run: () => hideTrack(id) });
+  if (NATIVE && t.native && !t.missing) items.push({ label: 'Delete from phone', icon: 'trash', danger: true, run: () => deleteFromPhone(id) });
   openMenu(anchor, items, t.name);
 }
 function playlistPicker(id, anchor) {
@@ -5541,7 +5583,28 @@ function act(a, el) {
       playlists.push({ id: 'pl-' + uid(), name: nm, ids, cover: null, acc: null });
       save(true); renderSidebar(); toast(`Saved “${nm}” as a playlist`); break;
     }
-    case 'settings': renderSettings(); $('#settingsDlg').showModal(); break;
+    case 'settings': setPage = 'home'; setAnim = false; renderSettings(); $('#settingsDlg').showModal(); break;
+    case 'set-page': setNav(el.dataset.v); break;
+    case 'bk-create': {
+      if (bkBusy) break; bkBusy = '*';
+      const r = createBackup(''); bkBusy = '';
+      toast(r.ok ? `Backup saved: ${r.name}` : bkError(r.error), r.ok ? 3400 : 6000); renderSettings(); break;
+    }
+    case 'bk-menu': {                      // a small menu inside the settings page (the shared menu would sit behind the open dialog)
+      const pop = el.parentElement.querySelector('.bk-pop'), wasOpen = !pop.hidden;
+      $$('.bk-pop').forEach(p => { p.hidden = true; });
+      if (!wasOpen) { pop.hidden = false; pop.scrollIntoView({ block: 'nearest' }); }
+      break;
+    }
+    case 'bk-restore': $$('.bk-pop').forEach(p => { p.hidden = true; }); restoreBackup(el.dataset.name); break;
+    case 'bk-delete': $$('.bk-pop').forEach(p => { p.hidden = true; }); deleteBackup(el.dataset.name); break;
+    case 'cache-clear':
+      confirmDialog({ title: 'Clear the cover cache?', text: 'Covers are read from your songs again when needed. Your music, playlists and settings are not touched.', ok: 'Clear' }).then(yes => {
+        if (!yes) return;
+        const cb = bridge('clearCache'); let ok = false; try { ok = !!(cb && cb.clearCache()); } catch (e) {}
+        toast(ok ? 'Cover cache cleared' : 'The cache could not be cleared.'); renderSettings();
+      }); break;
+    case 'notif-open': { const nb = bridge('openNotificationSettings'); if (nb) nb.openNotificationSettings(); break; }
     case 'set-theme': theme.mode = el.dataset.v; applyTheme(); renderSettings(); break;
     case 'set-accent': theme.accent = el.dataset.v; applyTheme(); renderSettings(); break;
     case 'pl-cover': plNameCommit(); coverMode = 'pl:' + el.dataset.id; $('#coverInput').click(); break;
@@ -6080,40 +6143,337 @@ $('#amRoot').addEventListener('input', e => {
 $('#artistsDlg').addEventListener('close', () => { previewStop(true); save(true); render(); });
 
 /* ---------- settings ---------- */
+/* ===================== Wave 3.13: settings pages, backups, unavailable songs ===================== */
+const WAVE_VERSION = '3.13', BK_FORMAT = 1, BK_KEEP = 10, MISSING_KEY = 'wave.missing';
+const LOCAL_ID = /^a\d+$/;
+let setPage = 'home', setAnim = false, bkBusy = '';
+const bridge = fn => { try { return NATIVE && WaveNative[fn] ? WaveNative : null; } catch (e) { return null; } };
+const fmtSize = b => b < 1024 ? b + ' B' : b < 1048576 ? (b / 1024).toFixed(b < 10240 ? 1 : 0) + ' KB' : (b / 1048576).toFixed(1) + ' MB';
+const pad2 = n => String(n).padStart(2, '0');
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+/* ----- songs that are in a backup / playlist but not on this phone ----- */
+const libMeta = t => ({ title: t.name0 || t.name, artist: t.artist0 || t.artist || '', album: t.album || '', duration: Math.round((t.duration || 0) * 1000), file: t.file || '', size: t.size || 0, path: t.path || '' });
+function songMeta(id) {
+  const t = T(id); if (!t) return { id };
+  if (t.missing) return Object.assign({}, t.meta, { id });
+  if (t.native) return Object.assign({ id, mid: t.mid }, libMeta(t));
+  return { id, title: t.name, artist: t.artist || '', album: t.album || '', duration: Math.round((t.duration || 0) * 1000) };
+}
+const sameLen = (a, b) => !a || !b || Math.abs(a - b) <= 2000;
+function sameSong(m, l) {
+  if (!sameLen(m.duration, l.duration)) return false;
+  if (m.path && l.path && m.path === l.path) return true;
+  if (m.file && l.file && m.file === l.file && m.size && l.size && m.size === l.size) return true;
+  return !!m.title && norm(m.title) === norm(l.title) && norm(m.artist) === norm(l.artist);
+}
+function libIndex() {
+  const byPath = new Map(), byFile = new Map(), byKey = new Map();
+  const put = (m, k, t) => { (m.get(k) || m.set(k, []).get(k)).push(t); };
+  tracks.forEach(t => {
+    if (!t.native || t.missing) return;
+    const l = libMeta(t);
+    if (l.path) put(byPath, l.path, t);
+    if (l.file && l.size) put(byFile, l.file + '|' + l.size, t);
+    put(byKey, norm(l.title) + '|' + norm(l.artist), t);
+  });
+  return { byPath, byFile, byKey };
+}
+/* Finds the song on this phone. Same id first (only if it really is the same song), then the file path, then file name + size,
+   then title + artist + length. Anything ambiguous is NOT matched, so a different song is never picked by mistake. */
+function findSong(m, ix) {
+  const cur = m.id ? T(m.id) : null;
+  if (cur && cur.native && !cur.missing && sameSong(m, libMeta(cur))) return { t: cur, how: 'id' };
+  const ok = t => sameLen(m.duration, Math.round((t.duration || 0) * 1000));
+  let c = m.path ? (ix.byPath.get(m.path) || []).filter(ok) : [];
+  if (c.length === 1) return { t: c[0], how: 'path' };
+  c = m.file && m.size ? (ix.byFile.get(m.file + '|' + m.size) || []).filter(ok) : [];
+  if (c.length === 1) return { t: c[0], how: 'file' };
+  if (m.title && m.duration) {
+    c = (ix.byKey.get(norm(m.title) + '|' + norm(m.artist)) || []).filter(ok);
+    if (c.length > 1 && m.album) c = c.filter(t => norm(t.album) === norm(m.album));
+    if (c.length > 1 && m.size) c = c.filter(t => t.size === m.size);
+    if (c.length === 1) return { t: c[0], how: 'meta' };
+  }
+  return null;
+}
+/* Rewrites every place that stores song ids. Used by restore (on stored data) and when a missing song comes back (in memory). */
+function ghostTrack(g) {
+  return { id: g.id, missing: true, meta: g, name: g.title || 'Unknown song', name0: g.title || '', artist: g.artist || '', artist0: g.artist || '', album: g.album || '', duration: (g.duration || 0) / 1000, added: 0 };
+}
+function loadGhosts() {
+  ghosts.clear();
+  try {
+    const o = JSON.parse(localStorage.getItem(MISSING_KEY) || '{}');
+    Object.keys(o || {}).forEach(id => { if (o[id] && typeof o[id] === 'object') ghosts.set(id, ghostTrack(Object.assign({}, o[id], { id }))); });
+  } catch (e) {}
+  reindex(); relinkGhosts();
+}
+function saveGhosts() {
+  const o = {}; ghosts.forEach(g => { o[g.id] = g.meta; });
+  try { if (Object.keys(o).length) localStorage.setItem(MISSING_KEY, JSON.stringify(o)); else localStorage.removeItem(MISSING_KEY); } catch (e) {}
+}
+/* A missing song that is on the phone again (matched by file / title / length) is put back in all its playlists. */
+function relinkGhosts() {
+  if (!ghosts.size || !tracks.length || saveLocked) return false;
+  const ix = libIndex(), map = new Map();
+  ghosts.forEach(g => { const r = findSong(Object.assign({}, g.meta, { id: '' }), ix); if (r) map.set(g.id, r.t.id); });
+  if (!map.size) return false;
+  const mapList = a => { const seen = new Set(), out = []; a.forEach(i => { const n = map.get(i) || i; if (!seen.has(n)) { seen.add(n); out.push(n); } }); return out; };
+  playlists.forEach(p => { p.ids = mapList(p.ids); });
+  liked = mapList(liked); recent = mapList(recent);
+  queue = mapList(queue); base = mapList(base);
+  if (map.has(curId)) curId = map.get(curId);
+  Object.keys(plays).forEach(k => { if (map.has(k)) { plays[map.get(k)] = (plays[map.get(k)] || 0) + plays[k]; delete plays[k]; } });
+  Object.keys(AM.songs).forEach(k => { if (map.has(k)) { AM.songs[map.get(k)] = AM.songs[k]; delete AM.songs[k]; } }); saveAM();
+  map.forEach((to, from) => ghosts.delete(from));
+  reindex(); saveGhosts(); save(true);
+  return true;
+}
+
+/* ----- backup content ----- */
+const WAVE_STORE_KEYS = () => [LS_KEY, HID_KEY, THEME_KEY, AM_KEY, KNOWN_KEY, AP_KEY, AD_KEY, 'wave.alias', 'wave.resume', 'wave.lastpl', 'wave.speed', MISSING_KEY];
+const bkHash = str => { let h = 0x811c9dc5; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h.toString(16).padStart(8, '0'); };
+const isoLocal = d => { const o = -d.getTimezoneOffset(), a = Math.abs(o); return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}T${pad2(d.getHours())}:${pad2(d.getMinutes())}:${pad2(d.getSeconds())}${o >= 0 ? '+' : '-'}${pad2(Math.floor(a / 60))}:${pad2(a % 60)}`; };
+function waveStorage() {
+  const out = {};
+  WAVE_STORE_KEYS().forEach(k => {
+    let raw = null; try { raw = localStorage.getItem(k); } catch (e) {}
+    if (raw == null) return;
+    try { const v = JSON.parse(raw); out[k] = (v && typeof v === 'object') || typeof v === 'number' || typeof v === 'boolean' ? v : raw; } catch (e) { out[k] = raw; }
+  });
+  return out;
+}
+function buildBackup() {
+  save(true);
+  const storage = waveStorage(), v8 = storage[LS_KEY] || {}, ids = new Set();
+  const add = a => { if (Array.isArray(a)) a.forEach(i => { if (typeof i === 'string' && (LOCAL_ID.test(i) || ghosts.has(i))) ids.add(i); }); };
+  (v8.playlists || []).forEach(p => add(p.ids)); add(v8.liked); add(v8.recent); add(v8.queue); add(v8.base); add([v8.curId]); add(Object.keys(v8.plays || {}));
+  add(Array.isArray(storage[HID_KEY]) ? storage[HID_KEY] : []); add([(storage['wave.resume'] || {}).id]); add(Object.keys((storage[AM_KEY] || {}).songs || {}));
+  const songs = Array.from(ids).map(songMeta);
+  const native = { minSongSeconds: bridge('getMinSongSeconds') ? minSongSec() : null };
+  const now = new Date(), payload = { songs, native, storage };
+  const pics = Object.keys(storage[AP_KEY] || {}).length, defs = Object.keys(storage[AD_KEY] || {}).length;
+  const bk = {
+    app: 'Wave', formatVersion: BK_FORMAT, appVersion: WAVE_VERSION,
+    created: isoLocal(now), createdDate: `${now.getFullYear()}-${pad2(now.getMonth() + 1)}-${pad2(now.getDate())}`, createdTime: `${pad2(now.getHours())}:${pad2(now.getMinutes())}`,
+    checksum: bkHash(JSON.stringify(payload)),
+    counts: { playlists: (v8.playlists || []).length, liked: (v8.liked || []).length, recent: (v8.recent || []).length, songs: songs.length, artistPictures: pics, artistCovers: defs },
+    songs, native, storage
+  };
+  return { json: JSON.stringify(bk, null, 1), bk };
+}
+function waveExportData() { return buildBackup().bk; }
+window.__waveExport = () => buildBackup().json;
+
+function validateBackup(raw) {
+  const bad = error => ({ ok: false, error });
+  let bk; try { bk = JSON.parse(raw); } catch (e) { return bad('This backup is damaged and cannot be read.'); }
+  if (!bk || typeof bk !== 'object' || bk.app !== 'Wave') return bad('This is not a Wave backup.');
+  if (!Number.isInteger(bk.formatVersion) || bk.formatVersion < 1) return bad('This backup has no valid format version.');
+  if (bk.formatVersion > BK_FORMAT) return bad(`This backup was made by a newer version of Wave (format ${bk.formatVersion}). Update Wave to restore it.`);
+  if (!bk.storage || typeof bk.storage !== 'object' || Array.isArray(bk.storage) || !Array.isArray(bk.songs)) return bad('This backup is incomplete.');
+  if (bk.checksum !== bkHash(JSON.stringify({ songs: bk.songs, native: bk.native, storage: bk.storage }))) return bad('This backup is damaged: its contents do not match.');
+  const v8 = bk.storage[LS_KEY];
+  const strs = a => Array.isArray(a) && a.every(i => typeof i === 'string');
+  if (!v8 || typeof v8 !== 'object' || !Array.isArray(v8.playlists) || !strs(v8.liked) || !strs(v8.recent)) return bad('The playlists in this backup are missing or damaged.');
+  if (v8.playlists.some(p => !p || typeof p.id !== 'string' || typeof p.name !== 'string' || !strs(p.ids))) return bad('A playlist in this backup is damaged.');
+  if (bk.songs.some(m => !m || typeof m.id !== 'string')) return bad('The song list in this backup is damaged.');
+  return { ok: true, bk };
+}
+/* Works out what the restored data will look like, without changing anything. */
+function planRestore(bk) {
+  const ix = libIndex(), map = new Map(), newGhosts = {}, st = { matched: 0, sameId: 0, byDetails: 0, missing: 0 };
+  bk.songs.forEach(m => {
+    if (map.has(m.id)) return;
+    const r = findSong(m, ix);
+    if (r) { map.set(m.id, r.t.id); st.matched++; if (r.how === 'id') st.sameId++; else st.byDetails++; }
+    else { const gid = m.id.startsWith('x') ? m.id : 'x' + m.id; map.set(m.id, gid); newGhosts[gid] = Object.assign({}, m, { id: gid }); st.missing++; }
+  });
+  const mapId = id => (typeof id === 'string' && (LOCAL_ID.test(id) || id.startsWith('x')) && map.has(id)) ? map.get(id) : id;
+  const mapList = a => { const seen = new Set(), out = []; (Array.isArray(a) ? a : []).forEach(i => { const n = mapId(i); if (!seen.has(n)) { seen.add(n); out.push(n); } }); return out; };
+  const S = JSON.parse(JSON.stringify(bk.storage)), v8 = S[LS_KEY];
+  v8.playlists.forEach(p => { p.ids = mapList(p.ids); });
+  v8.liked = mapList(v8.liked); v8.recent = mapList(v8.recent); v8.queue = mapList(v8.queue); v8.base = mapList(v8.base);
+  if (v8.curId) v8.curId = mapId(v8.curId);
+  if (v8.plays && typeof v8.plays === 'object') { const np = {}; Object.keys(v8.plays).forEach(k => { const n = mapId(k); np[n] = (np[n] || 0) + (Number(v8.plays[k]) || 0); }); v8.plays = np; }
+  if (Array.isArray(S[HID_KEY])) S[HID_KEY] = mapList(S[HID_KEY]);
+  if (S['wave.resume'] && typeof S['wave.resume'] === 'object') S['wave.resume'].id = mapId(S['wave.resume'].id);
+  if (S[AM_KEY] && S[AM_KEY].songs) { const ns = {}; Object.keys(S[AM_KEY].songs).forEach(k => { ns[mapId(k)] = S[AM_KEY].songs[k]; }); S[AM_KEY].songs = ns; }
+  delete S['wave.alias'];                                    // only a cache of cover look-ups; it is rebuilt by itself
+  if (Object.keys(newGhosts).length) S[MISSING_KEY] = newGhosts; else delete S[MISSING_KEY];
+  const counts = bk.counts || {};
+  return { S, ghosts: newGhosts, stats: Object.assign(st, { playlists: v8.playlists.length, liked: v8.liked.length, recent: v8.recent.length, pictures: Object.keys(S[AP_KEY] || {}).length + Object.keys(S[AD_KEY] || {}).length, songs: bk.songs.length }) };
+}
+/* All or nothing: if anything fails, everything goes back to exactly what it was. */
+function applyStorage(S) {
+  const keys = Array.from(new Set(WAVE_STORE_KEYS().concat(Object.keys(S))));
+  const snap = {}; keys.forEach(k => { snap[k] = localStorage.getItem(k); });
+  try {
+    keys.forEach(k => {
+      if (!(k in S)) { localStorage.removeItem(k); return; }
+      const v = S[k]; localStorage.setItem(k, typeof v === 'string' ? v : JSON.stringify(v));
+    });
+    return true;
+  } catch (e) {
+    keys.forEach(k => { try { localStorage.removeItem(k); } catch (e2) {} });
+    keys.forEach(k => { try { if (snap[k] != null) localStorage.setItem(k, snap[k]); } catch (e2) {} });
+    return false;
+  }
+}
+function bkList() { try { const b = bridge('backupList'); return b ? JSON.parse(b.backupList()) : []; } catch (e) { return []; } }
+const bkError = e => e === 'nospace' ? 'Not enough storage on this phone to save a backup. Delete an old backup or free some space. Nothing was deleted.' : 'The backup could not be saved. Nothing was deleted.';
+function pruneBackups(keepName) {
+  const b = bridge('backupDelete'); if (!b) return;
+  let list = bkList();
+  while (list.length > BK_KEEP) {
+    const protectedNames = new Set([list[0].name, keepName, bkBusy]);
+    const victim = list.slice().reverse().find(x => !protectedNames.has(x.name));
+    if (!victim || !b.backupDelete(victim.name)) break;
+    list = bkList();
+  }
+}
+function createBackup(tag) {
+  const b = bridge('backupWrite'); if (!b) return { ok: false, error: 'error' };
+  let json; try { json = buildBackup().json; } catch (e) { return { ok: false, error: 'error' }; }
+  const d = new Date(), stem = `Wave_${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}_${pad2(d.getHours())}-${pad2(d.getMinutes())}${tag ? '_' + tag : ''}`;
+  const have = new Set(bkList().map(x => x.name));
+  let name = stem + '.json', n = 2; while (have.has(name)) name = `${stem}_${n++}.json`;
+  const r = b.backupWrite(name, json);
+  if (r !== 'ok') return { ok: false, error: r };
+  pruneBackups(name);
+  return { ok: true, name };
+}
+function backupWhen(x) {
+  const d = x.created ? new Date(x.created) : new Date(x.modified);
+  if (isNaN(d)) return '';
+  return `${pad2(d.getDate())} ${MONTHS[d.getMonth()]} ${d.getFullYear()} · ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+}
+async function deleteBackup(name) {
+  if (bkBusy === name) { toast('This backup is being restored.'); return; }
+  if (!await confirmDialog({ title: 'Delete this backup?', text: `“${name}” will be deleted. This cannot be undone.`, ok: 'Delete' })) return;
+  const b = bridge('backupDelete');
+  toast(b && b.backupDelete(name) ? 'Backup deleted' : 'The backup could not be deleted.');
+  renderSettings();
+}
+async function restoreBackup(name) {
+  const b = bridge('backupRead'); if (!b || bkBusy) return;
+  bkBusy = name; let reloading = false;
+  try {
+    const raw = b.backupRead(name);
+    if (!raw) { toast('This backup could not be read. It may have been removed.', 5000); return; }
+    const v = validateBackup(raw);
+    if (!v.ok) { toast(v.error, 6000); return; }
+    if (!tracks.length && v.bk.songs.some(m => LOCAL_ID.test(m.id))) { toast('Allow access to your music first, so Wave can match your songs.', 5500); return; }
+    const plan = planRestore(v.bk), st = plan.stats, c = v.bk;
+    const when = c.createdDate ? `${c.createdDate} at ${c.createdTime || ''}` : 'an unknown date';
+    const lines = [`Backup from ${when} (Wave ${c.appVersion || '?'}).`, '', `${plural(st.playlists, 'playlist')}, ${plural(st.liked, 'liked song')}, ${plural(st.recent, 'recent song')}${st.pictures ? `, ${plural(st.pictures, 'artist picture')}` : ''}.`, '',
+      'Restoring replaces your current playlists, liked songs, history, artist pictures and settings with this backup. Wave saves a safety copy of your current data first.'];
+    if (st.missing) lines.push('', `${plural(st.missing, 'song')} ${st.missing === 1 ? 'is' : 'are'} not on this phone right now. ${st.missing === 1 ? 'It stays' : 'They stay'} in the playlists, greyed out, and ${st.missing === 1 ? 'is' : 'are'} matched again when the files come back.`);
+    if (!await confirmDialog({ title: 'Restore this backup?', text: lines.join('\n'), ok: 'Restore' })) return;
+    const safety = createBackup('before-restore');
+    if (!safety.ok) { toast(`${bkError(safety.error)} Restore cancelled.`, 6000); return; }
+    saveLocked = true; clearTimeout(saveTimer);
+    if (!applyStorage(plan.S)) { saveLocked = false; toast('Not enough storage to restore. Nothing was changed.', 6000); return; }
+    const nb = bridge('setMinSongSeconds'); const ms = c.native && c.native.minSongSeconds;
+    if (nb && Number.isFinite(ms)) { try { nb.setMinSongSeconds(ms); } catch (e) {} }
+    try { sessionStorage.setItem('wave.restored', JSON.stringify({ missing: st.missing })); } catch (e) {}
+    try { audio.pause(); } catch (e) {}
+    reloading = true;
+    toast('Backup restored');
+    setTimeout(() => { const rb = bridge('reloadApp'); if (rb) rb.reloadApp(); else location.reload(); }, 450);
+  } catch (e) {
+    saveLocked = false; toast('The restore failed. Your data was not changed.', 5500);
+  } finally { bkBusy = ''; if (!reloading) renderSettings(); }
+}
+
+/* ----- settings pages ----- */
+const SET_PAGES = {
+  audio: ['Audio & Playback', 'volume'], library: ['Library', 'library'], appearance: ['Appearance', 'sliders'],
+  storage: ['Storage & Cache', 'list'], backup: ['Backup & Restore', 'upload'], notifications: ['Notifications', 'bell'], about: ['About Wave', 'info']
+};
+const navRow = k => `<button class="set-row set-nav" data-act="set-page" data-v="${k}">${ico(SET_PAGES[k][1])}<span class="sr-text"><b>${SET_PAGES[k][0]}</b></span>${ico('chevron-left', 'chev')}</button>`;
+const infoRow = (l, v) => `<div class="set-row"><span class="sr-text"><b>${l}</b></span><span class="sr-val">${v}</span></div>`;
+function setNav(page) {
+  setPage = page; setAnim = true; renderSettings();
+  const body = $('#settingsBody'); body.scrollTop = 0;
+}
 function renderSettings() {
   const body = $('#settingsBody'), keepY = body.scrollTop, typed = ($('#knownIn') || {}).value || '';
-  const sw = Object.keys(ACCENTS).map(k => {
-    const f = ACCENTS[k], on = theme.accent === k;
-    return `<div><button class="swatch${k === 'song' ? ' song' : ''}${on ? ' on' : ''}" data-act="set-accent" data-v="${k}" role="radio" aria-checked="${on}" aria-label="${k === 'song' ? 'Follow the song' : k}" style="${f ? `background:hsl(${f[0]} ${f[1]}% ${f[2]}%)` : ''}">${ico('check')}</button><div class="swatch-label">${k === 'song' ? 'Song' : ''}</div></div>`;
-  }).join('');
+  if (setPage !== 'home' && !SET_PAGES[setPage]) setPage = 'home';
+  $('#settingsTitle').textContent = setPage === 'home' ? 'Settings' : SET_PAGES[setPage][0];
+  $('#settingsBack').hidden = setPage === 'home';
   const smartOn = theme.smart !== false, unk = unknownCount();
-  body.innerHTML = `
-  <section class="set-group"><p class="set-title">Profile</p><div class="set-card pad">
+  let h = '';
+  if (setPage === 'home') {
+    h = `<section class="set-group"><p class="set-title">Playback</p><div class="set-card">${NATIVE ? navRow('audio') : ''}${navRow('library')}</div></section>
+  <section class="set-group"><p class="set-title">Personalization</p><div class="set-card">${navRow('appearance')}</div></section>
+  <section class="set-group"><p class="set-title">Data &amp; storage</p><div class="set-card">${navRow('storage')}${navRow('backup')}</div></section>
+  <section class="set-group"><p class="set-title">Other</p><div class="set-card">${NATIVE ? navRow('notifications') : ''}${navRow('about')}</div></section>`;
+  } else if (setPage === 'appearance') {
+    const sw = Object.keys(ACCENTS).map(k => {
+      const f = ACCENTS[k], on = theme.accent === k;
+      return `<div><button class="swatch${k === 'song' ? ' song' : ''}${on ? ' on' : ''}" data-act="set-accent" data-v="${k}" role="radio" aria-checked="${on}" aria-label="${k === 'song' ? 'Follow the song' : k}" style="${f ? `background:hsl(${f[0]} ${f[1]}% ${f[2]}%)` : ''}">${ico('check')}</button><div class="swatch-label">${k === 'song' ? 'Song' : ''}</div></div>`;
+    }).join('');
+    h = `<section class="set-group"><p class="set-title">Profile</p><div class="set-card pad">
     <input id="setName" class="text-in" type="text" maxlength="24" value="${esc(theme.name || '')}" placeholder="Your name (shown on the home screen)" autocomplete="off" aria-label="Your name"></div></section>
-  <section class="set-group"><p class="set-title">Appearance</p><div class="set-card pad">
+  <section class="set-group"><p class="set-title">Theme</p><div class="set-card pad">
     <div class="theme-row" role="radiogroup" aria-label="Theme">
       <button class="theme-card glass-prev${theme.mode === 'glass' ? ' on' : ''}" data-act="set-theme" data-v="glass" role="radio" aria-checked="${theme.mode === 'glass'}"><i></i>Glass</button>
       <button class="theme-card dark-prev${theme.mode === 'dark' ? ' on' : ''}" data-act="set-theme" data-v="dark" role="radio" aria-checked="${theme.mode === 'dark'}"><i></i>Classic dark</button>
     </div>
-    <p class="set-label">Accent colour</p><div class="swatches" role="radiogroup" aria-label="Accent colour">${sw}</div></div></section>
-  <section class="set-group"><p class="set-title">Library</p><div class="set-card">
+    <p class="set-label">Accent colour</p><div class="swatches" role="radiogroup" aria-label="Accent colour">${sw}</div></div></section>`;
+  } else if (setPage === 'library') {
+    h = `<section class="set-group"><div class="set-card">
     <div class="set-row"><span class="sr-text"><b>Smart artists</b><small>Fixes look-alike names, splits “A, B” songs and finds the artist from the song title.</small></span><button class="switch${smartOn ? ' on' : ''}" role="switch" aria-checked="${smartOn}" aria-label="Smart artists" data-act="set-smart" data-v="${smartOn ? 0 : 1}"></button></div>
     <button class="set-row" data-act="manage-artists">${ico('user')}<span class="sr-text"><b>Manage artists</b><small>Rename, merge, add or remove songs</small></span>${ico('chevron-left', 'chev')}</button>
     ${NATIVE ? `<div class="set-row"><span class="sr-text"><b>Shortest song to show</b><small>Shorter files are left out. Voice notes and recordings are always left out.</small></span><select id="minSong" class="text-in" style="width:auto;min-width:96px" aria-label="Shortest song to show">${[[0, 'Show all'], [10, '10 sec'], [20, '20 sec'], [30, '30 sec'], [40, '40 sec'], [60, '1 min'], [90, '1 min 30'], [120, '2 min']].map(([v, l]) => `<option value="${v}"${minSongSec() === v ? ' selected' : ''}>${l}</option>`).join('')}</select></div>` : ''}
     ${NATIVE ? `<button class="set-row" data-act="rescan">${ico('list')}<span class="sr-text"><b>Scan music again</b><small>${plural(tracks.length, 'song')} found on your phone</small></span>${ico('chevron-left', 'chev')}</button>` : ''}
     ${hidden.size ? `<button class="set-row" data-act="unhide-all">${ico('close')}<span class="sr-text"><b>Show hidden songs</b><small>${plural(hidden.size, 'song')} hidden from Wave</small></span>${ico('chevron-left', 'chev')}</button>` : ''}
   </div></section>
-  ${NATIVE ? `<section class="set-group"><p class="set-title">Playback</p><div class="set-card pad">
-    <div class="set-row"><span class="sr-text"><b>Keep playing when closed</b><small>On: music keeps playing after you close Wave from recent apps. Off: closing the app stops the music and the app.</small></span><button class="switch${theme.keepBg ? ' on' : ''}" role="switch" aria-checked="${!!theme.keepBg}" aria-label="Keep playing when the app is closed" data-act="set-keepbg" data-v="${theme.keepBg ? 0 : 1}"></button></div>
-  </div></section>` : ''}
   <section class="set-group"><p class="set-title">Artist names</p><div class="set-card pad">
     <p class="note" style="margin:0 0 12px">For songs with no artist, Wave reads the song title (like “Artist - Song”) and looks for these names. ${plural(KNOWN.size, 'name')} known${unk ? ` · ${plural(unk, 'song')} still “Unknown artist”` : ''}.${smartOn ? '' : ' Turn on Smart artists to use them.'}</p>
     <textarea id="knownIn" class="text-in" rows="3" placeholder="Add artist names, one per line" aria-label="Add artist names"></textarea>
     <button class="btn primary small" data-act="known-add" style="margin-top:10px">${ico('plus')}Add names</button>
     ${knownUser.length ? `<p class="set-label" style="margin-top:16px">Added by you</p><div class="kn-list">${knownUser.map(n => `<span class="kn-chip" dir="auto">${esc(n)}<button data-act="known-del" data-name="${esc(n)}" aria-label="Remove ${esc(n)}">${ico('close')}</button></span>`).join('')}</div>` : ''}
+  </div></section>`;
+  } else if (setPage === 'audio') {
+    h = `<section class="set-group"><div class="set-card">
+    <div class="set-row"><span class="sr-text"><b>Keep playing when closed</b><small>On: music keeps playing after you close Wave from recent apps. Off: closing the app stops the music and the app.</small></span><button class="switch${theme.keepBg ? ' on' : ''}" role="switch" aria-checked="${!!theme.keepBg}" aria-label="Keep playing when the app is closed" data-act="set-keepbg" data-v="${theme.keepBg ? 0 : 1}"></button></div>
+  </div></section>`;
+  } else if (setPage === 'storage') {
+    const pics = Object.keys(artistPics || {}).length + Object.keys(artistDef || {}).length;
+    let bytes = 0; WAVE_STORE_KEYS().forEach(k => { try { bytes += (localStorage.getItem(k) || '').length * 2; } catch (e) {} });
+    const nb = bridge('cacheSize'); let cache = 0; if (nb) { try { cache = Number(nb.cacheSize()) || 0; } catch (e) {} }
+    h = `<section class="set-group"><p class="set-title">Your data</p><div class="set-card">
+    ${infoRow('Songs on this phone', tracks.length)}${infoRow('Playlists', playlists.length)}${infoRow('Artist pictures', pics)}${ghosts.size ? infoRow('Songs not on this phone', ghosts.size) : ''}${infoRow('Saved data', fmtSize(bytes))}
   </div></section>
-  <p class="set-foot">Wave 3.12 · ${plural(tracks.length, 'song')} · ${plural(artistList().length, 'artist')} · ${plural(playlists.length, 'playlist')}</p>`;
-  if (typed) $('#knownIn').value = typed;
+  ${nb ? `<section class="set-group"><p class="set-title">Cache</p><div class="set-card">
+    ${infoRow('Cover cache', fmtSize(cache))}
+    <button class="set-row" data-act="cache-clear">${ico('trash')}<span class="sr-text"><b>Clear cover cache</b><small>Covers are read from your songs again when needed. Your music and playlists are not touched.</small></span></button>
+  </div></section>` : ''}`;
+  } else if (setPage === 'backup') {
+    const can = !!bridge('backupWrite');
+    if (!can) h = `<section class="set-group"><p class="note">Backups are available in the Wave app on your phone.</p></section>`;
+    else {
+      const list = bkList();
+      h = `<p class="note bk-note">Saves your playlists, liked songs, history, artist pictures and settings inside Wave. Your music files are not included. Backups stay on this phone: they are lost if you uninstall Wave or clear its data.</p>
+  <button class="btn primary bk-create" data-act="bk-create" type="button">${ico('plus')}Create backup</button>
+  <section class="set-group"><p class="set-title">Your backups</p>${list.length ? `<div class="set-card">${list.map(x => `<div class="set-row bk-row"><span class="sr-text"><b class="trunc" dir="auto">${esc(x.name)}</b><small>${esc(backupWhen(x))} · ${fmtSize(x.size)}${x.fv ? ` · v${x.fv}` : ''}</small></span><button class="icon-btn" data-act="bk-menu" aria-haspopup="menu" aria-label="Options for ${esc(x.name)}">${ico('more')}</button><div class="bk-pop" role="menu" hidden><button role="menuitem" data-act="bk-restore" data-name="${esc(x.name)}">${ico('upload')}Restore</button><button role="menuitem" class="danger" data-act="bk-delete" data-name="${esc(x.name)}">${ico('trash')}Delete</button></div></div>`).join('')}</div>` : `<div class="set-card pad"><p class="note" style="margin:0">No backups yet.</p></div>`}
+  <p class="note bk-foot">Wave keeps the latest ${BK_KEEP} backups.</p></section>`;
+    }
+  } else if (setPage === 'notifications') {
+    const nb = bridge('notificationsAllowed'); let on = false; if (nb) { try { on = !!nb.notificationsAllowed(); } catch (e) {} }
+    h = `<section class="set-group"><div class="set-card">
+    ${infoRow('Notifications', on ? 'Allowed' : 'Off')}
+    <button class="set-row" data-act="notif-open">${ico('bell')}<span class="sr-text"><b>Notification settings</b><small>Music plays with or without them. Turned off, you lose the controls in the notification shade.</small></span>${ico('chevron-left', 'chev')}</button>
+  </div></section>`;
+  } else if (setPage === 'about') {
+    h = `<section class="set-group"><div class="set-card">${infoRow('Version', 'Wave ' + WAVE_VERSION)}${infoRow('Songs', tracks.length)}${infoRow('Artists', artistList().length)}${infoRow('Playlists', playlists.length)}</div></section>`;
+  }
+  body.innerHTML = `<div class="set-page${setAnim ? ' fwd' : ''}">${h}</div>`;
+  setAnim = false;
+  const k = $('#knownIn'); if (typed && k) k.value = typed;
   body.scrollTop = keepY;
 }
 function addKnownFromBox() {
@@ -6245,11 +6605,14 @@ $('#settingsBody').addEventListener('change', e => {
   window.__waveSync(true); renderSettings(); toast('Library updated');
 });
 $('#settingsDone').onclick = () => $('#settingsDlg').close();
+$('#settingsBack').onclick = () => setNav('home');
+$('#settingsBody').addEventListener('click', e => { if (!e.target.closest('.bk-pop, [data-act=bk-menu]')) $$('.bk-pop').forEach(p => { p.hidden = true; }); });
+$('#settingsDlg').addEventListener('cancel', e => { if (setPage !== 'home' && !$('#confirmDlg').open) { e.preventDefault(); setNav('home'); } });
 $('#settingsBody').addEventListener('input', e => { if (e.target.id === 'setName') { theme.name = e.target.value.slice(0, 24); saveTheme(); if (view.name === 'home') renderView(); } });
 
 /* ---------- start ---------- */
 (async function init() {
-  if (NATIVE) { dbOk = true; nativeScan(); loadSaved(); }
+  if (NATIVE) { dbOk = true; nativeScan(); loadSaved(); loadGhosts(); }
   else { try { await idb.open(); dbOk = true; } catch (e) { dbOk = false; } }
   if (dbOk && !NATIVE) {
     loadSaved();
@@ -6259,19 +6622,14 @@ $('#settingsBody').addEventListener('input', e => { if (e.target.id === 'setName
   audio.volume = volume; setVolume.last = volume || 0.8;
   syncVolume(); syncModes();
   render(); updateMeta(); syncPlayState(); setupMediaSession(); updateSearchUI();
+  try {
+    const r = sessionStorage.getItem('wave.restored');
+    if (r) { sessionStorage.removeItem('wave.restored'); const o = JSON.parse(r) || {}; setTimeout(() => toast(o.missing ? `Backup restored. ${plural(o.missing, 'song')} not on this phone yet.` : 'Backup restored', 4200), 600); }
+  } catch (e) {}
 })();
 
-/* Everything Wave stores on this device. Used by a future backup / restore screen. */
-const WAVE_STORE_KEYS = () => [LS_KEY, HID_KEY, THEME_KEY, AM_KEY, KNOWN_KEY, AP_KEY, AD_KEY, 'wave.alias', 'wave.resume', 'wave.lastpl', 'wave.speed'];
-function waveExportData() {
-  const data = {};
-  WAVE_STORE_KEYS().forEach(k => { try { const v = localStorage.getItem(k); if (v != null) data[k] = v; } catch (e) {} });
-  return { app: 'wave', version: '3.12', exported: Date.now(), data };
-}
-window.__waveExport = () => JSON.stringify(waveExportData());
-
 /* hooks used by the Android app */
-window.__waveSync = force => { if (!NATIVE) return; if (nativeScan(!!force)) { render(); updateMeta(); } };
+window.__waveSync = force => { if (!NATIVE) return; if (nativeScan(!!force)) { relinkGhosts(); render(); updateMeta(); } };
 window.__waveCtl = c => {
   if (c === 'play') { if (!playing) togglePlay(); }
   else if (c === 'pause') { if (playing) togglePlay(); }
@@ -6282,7 +6640,8 @@ window.__waveCtl = c => {
 window.__waveSeek = s => seekTo(s);
 window.__waveBack = () => {
   if (!$('#menu').hidden) { closeMenu(); return true; }
-  const d = document.querySelector('dialog[open]'); if (d) { d.close(); return true; }
+  if ($('#settingsDlg').open && !$('#confirmDlg').open && setPage !== 'home') { setNav('home'); return true; }
+  const d = Array.from(document.querySelectorAll('dialog[open]')).pop(); if (d) { d.close(); return true; }
   if (npOpen) { closeNp(); return true; }
   if (query) { $('#search').value = ''; $('#search').dispatchEvent(new Event('input')); return true; }
   if (navStack.length || view.name !== 'home') { goBack(); return true; }

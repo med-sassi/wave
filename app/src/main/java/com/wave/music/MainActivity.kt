@@ -26,6 +26,7 @@ import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.ActivityCompat
+import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import androidx.webkit.WebViewAssetLoader
 import java.io.BufferedInputStream
@@ -320,6 +321,48 @@ class MainActivity : AppCompatActivity() {
         fun clearNowPlaying() {
             val ctx = appContext ?: return
             PlaybackService.clear(ctx)
+        }
+
+        // ---- backups (private storage inside Wave) ----
+        private fun bctx(): Context? = appContext ?: current?.applicationContext
+
+        @JavascriptInterface
+        fun backupList(): String { val c = bctx() ?: return "[]"; return BackupStore.list(c) }
+
+        @JavascriptInterface
+        fun backupWrite(name: String, json: String): String { val c = bctx() ?: return "error"; return BackupStore.write(c, name, json) }
+
+        @JavascriptInterface
+        fun backupRead(name: String): String { val c = bctx() ?: return ""; return BackupStore.read(c, name) }
+
+        @JavascriptInterface
+        fun backupDelete(name: String): Boolean { val c = bctx() ?: return false; return BackupStore.delete(c, name) }
+
+        /** Reloads the interface so restored data is read fresh. */
+        @JavascriptInterface
+        fun reloadApp() { current?.let { a -> a.runOnUiThread { a.web.reload() } } }
+
+        // ---- storage and notifications pages ----
+        @JavascriptInterface
+        fun cacheSize(): Double { val c = bctx() ?: return 0.0; return BackupStore.cacheBytes(c).toDouble() }
+
+        @JavascriptInterface
+        fun clearCache(): Boolean { val c = bctx() ?: return false; return BackupStore.clearCache(c) }
+
+        @JavascriptInterface
+        fun notificationsAllowed(): Boolean {
+            val c = bctx() ?: return false
+            return try { NotificationManagerCompat.from(c).areNotificationsEnabled() } catch (e: Exception) { false }
+        }
+
+        @JavascriptInterface
+        fun openNotificationSettings() {
+            val a = current ?: return
+            a.runOnUiThread {
+                try {
+                    a.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, a.packageName))
+                } catch (e: Exception) { }
+            }
         }
 
         /** Share the song file with another app (WhatsApp, Bluetooth, ...). */

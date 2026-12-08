@@ -1,0 +1,23 @@
+WAVE 3.13 - Complete Backup & Restore + Settings redesign (versionName 3.13, versionCode 43)
+
+NEW FILES
+- app/src/main/java/com/wave/music/BackupStore.kt  (private-storage backups: list/write/read/delete, atomic write, free-space check, cover-cache size/clear)
+MODIFIED
+- app/src/main/java/com/wave/music/MainActivity.kt (bridge: backupList/Write/Read/Delete, reloadApp, cacheSize, clearCache, notificationsAllowed, openNotificationSettings)
+- app/src/main/java/com/wave/music/MusicLibrary.kt (also reports file name + path per song)
+- app/src/main/assets/index.html (settings hub + pages, backup/restore engine, unavailable songs)
+- app/build.gradle.kts (version 3.13 / 43)
+- CHANGES-3.13.txt
+
+SETTINGS
+Hub -> PLAYBACK: Audio & Playback, Library | PERSONALIZATION: Appearance | DATA & STORAGE: Storage & Cache, Backup & Restore | OTHER: Notifications, About Wave.
+Every old setting moved to a page; no Language page (Wave has no language setting).
+
+BACKUP
+Stored in the app's private folder. Wave_YYYY-MM-DD_HH-mm.json. Keeps newest 10.
+Restore: validate -> confirmation -> safety backup -> all-or-nothing apply (rollback on failure) -> reload.
+Songs matched by id, path, file+size, then title+artist+duration; unmatched songs stay in playlists greyed out and re-link later.
+
+LIMITS
+Kotlin not compiled here (no Android SDK / network). Tested in a browser with a simulated bridge only.
+Backups are lost if Wave is uninstalled or its data cleared.

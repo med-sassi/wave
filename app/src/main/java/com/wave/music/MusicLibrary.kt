@@ -109,6 +109,8 @@ object MusicLibrary {
                     o.put("duration", c.getLong(iDur))
                     o.put("added", c.getLong(iAdded))
                     o.put("size", c.getLong(iSize))
+                    o.put("file", fileName)
+                    o.put("path", path ?: "")
                     out.put(o)
                 }
             }
