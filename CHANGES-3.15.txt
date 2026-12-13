@@ -1,0 +1,23 @@
+WAVE 3.15 - WORLDWIDE ARTIST SYSTEM
+===================================
+Database (v13.0, bundled offline: app/src/main/assets/artists.json)
+- 1,233 records kept. Duplicate IDs fixed, nothing merged or discarded:
+  Medusa keeps artist_1232, Cigarettes After Sex -> artist_1234;
+  Boubaker keeps artist_1233, TUL8TE -> artist_1235.
+  The file lists these in "id_corrections". No other ID collisions exist.
+- JSON and CSV compared: identical content. Aliases, identity notes, verification_status,
+  metadata_source and field_verification are preserved. Unknown = null, never invented.
+- Corrected full database (JSON, CSV, docs) is delivered separately: Wave-Artist-Database-v13.0-corrected.zip
+
+App
+- Artists screen: whole catalog + your local-only artists; grid/list; search by name and alias;
+  filters (genre, country, region, subregion, status, type, local songs) built from real values;
+  sort A-Z, Z-A, most local songs; 48-at-a-time lazy rendering; artists without local songs stay visible.
+- Profile: only available fields are shown, "Not verified / Partly verified" labels, Play All, Shuffle,
+  local songs, Change Artist Picture, Edit Artist Information, "Wrong artist?" / link to catalog artist.
+- Your changes live in their own key "wave.catalog" (edits, pictures, match corrections), separate from the catalog.
+  It is part of manual backups and the automatic recovery package.
+- Matching: exact normalized name or alias only; ambiguous names (e.g. two "Eve") are not guessed.
+- Database updates: records keyed by stable artist_id; invalid/duplicate records skipped; your edits win;
+  edits follow an artist if the database corrects its id.
+Not changed: playback, notifications, playlists, queue, backup/recovery engine, storage architecture.
