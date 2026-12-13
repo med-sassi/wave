@@ -165,6 +165,7 @@ object SharedStore {
         })
         o.put("mode", if (usesFileIo(ctx)) "files" else if (treeUri(ctx) != null) "folder" else "mediastore")
         o.put("folder", folder())
+        o.put("folderExists", try { File(folder()).exists() } catch (e: Exception) { true })
         o.put("release", Build.VERSION.RELEASE ?: "")
         o.put("auto", try { list(ctx, AUTO).size } catch (e: Exception) { -1 })
         o.put("backups", try { list(ctx, BACKUPS).size } catch (e: Exception) { -1 })

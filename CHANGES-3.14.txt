@@ -41,3 +41,10 @@ LIMITS: see the delivery message (Kotlin not compiled here; nothing tested on a 
 - Storage locations, backup format, restore logic, save triggers, song matching and retention are unchanged.
 - Save Now is a real button with states Save Now / Saving... / Saved / Try again; one save at a time; no new file when nothing changed.
 - Files: SharedStore.kt, MainActivity.kt, AndroidManifest.xml, assets/index.html, build.gradle.kts, README-ANDROID.txt, CHANGES-3.14.txt.
+
+3.14.2 (versionName 3.14.2 / 47) - storage experience
+- Android's folder screen is now needed only after a REINSTALL when Wave's old folder exists but Android hides it. Established installs and brand-new
+  installs (no Wave folder on the phone) never see it. Normal saving (MediaStore, no permission) never opens any picker.
+- Before the system screen Wave shows its own "Protect your Wave data" card (Enable Automatic Protection / Not Now). Asked once; "Find previous data" stays on the Backup page.
+- Status no longer says "Limited"; the startup folder request on established installs is removed.
+- Files: SharedStore.kt (folderExists hint), assets/index.html, build.gradle.kts, CHANGES-3.14.txt.
