@@ -169,22 +169,85 @@ object SharedStore {
         o.put("release", Build.VERSION.RELEASE ?: "")
         o.put("auto", try { list(ctx, AUTO).size } catch (e: Exception) { -1 })
         o.put("backups", try { list(ctx, BACKUPS).size } catch (e: Exception) { -1 })
+        o.put("audioRead", canReadAudio(ctx))
+        val ac = audioEntries(ctx, AUTO).size
+        o.put("audioCopies", ac)
+        o.put("reinstallSafe", ac > 0 || treeUri(ctx) != null)
         o.put("error", lastError)
         return o.toString()
     }
 
-    fun list(ctx: Context, sub: String): List<Entry> {
-        val out = LinkedHashMap<String, Entry>()
+    // ---- picker-free tier: Music/Wave/Data/<sub>/ in the MediaStore AUDIO collection ----
+    // Wave already holds the music permission (READ_MEDIA_AUDIO / READ_EXTERNAL_STORAGE). With it Android lets an app read EVERY audio
+    // entry, including the ones a previous installation of Wave created, so these copies can be found again after a reinstall without
+    // any folder screen. The entries are marked "not music" and Wave's own library scan ignores them.
+    private const val AUDIO_SUFFIX = ".mp3"
+    private fun audioRel(sub: String) = Environment.DIRECTORY_MUSIC + "/" + ROOT + "/Data/" + sub + "/"
+
+    fun canReadAudio(ctx: Context): Boolean =
+        if (Build.VERSION.SDK_INT >= 33) granted(ctx, Manifest.permission.READ_MEDIA_AUDIO) else granted(ctx, Manifest.permission.READ_EXTERNAL_STORAGE)
+
+    private fun audioEntries(ctx: Context, sub: String): List<Entry> {
+        val out = ArrayList<Entry>()
+        if (Build.VERSION.SDK_INT < 29) return out
+        try {
+            val cols = arrayOf(MediaStore.MediaColumns._ID, MediaStore.MediaColumns.DISPLAY_NAME, MediaStore.MediaColumns.SIZE, MediaStore.MediaColumns.DATE_MODIFIED)
+            ctx.contentResolver.query(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, cols,
+                MediaStore.MediaColumns.RELATIVE_PATH + " LIKE ?", arrayOf(audioRel(sub).trimEnd('/') + "%"), null)?.use { c ->
+                while (c.moveToNext()) {
+                    val disp = c.getString(1) ?: continue
+                    if (!disp.endsWith(AUDIO_SUFFIX)) continue
+                    val name = disp.removeSuffix(AUDIO_SUFFIX)
+                    if (!NAME_OK.matches(name)) continue
+                    out.add(Entry(name, c.getLong(2), c.getLong(3) * 1000L, ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, c.getLong(0)), null))
+                }
+            }
+        } catch (e: Exception) { }
+        return out
+    }
+
+    private fun writeAudio(ctx: Context, sub: String, name: String, bytes: ByteArray): String {
+        if (Build.VERSION.SDK_INT < 29) return "skip"
+        val r = ctx.contentResolver
+        var uri: Uri? = null
+        return try {
+            val v = ContentValues()
+            v.put(MediaStore.MediaColumns.DISPLAY_NAME, name + AUDIO_SUFFIX)
+            v.put(MediaStore.MediaColumns.MIME_TYPE, "audio/mpeg")
+            v.put(MediaStore.MediaColumns.RELATIVE_PATH, audioRel(sub))
+            v.put(MediaStore.Audio.Media.IS_MUSIC, 0)
+            v.put(MediaStore.MediaColumns.IS_PENDING, 1)
+            uri = r.insert(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, v) ?: return "error"
+            val os = r.openOutputStream(uri, "w") ?: throw IOException("no stream")
+            os.use { s -> s.write(bytes); s.flush(); (s as? FileOutputStream)?.fd?.sync() }
+            val size = r.openFileDescriptor(uri, "r")?.use { it.statSize } ?: -1L
+            if (size != bytes.size.toLong()) { r.delete(uri, null, null); return "error" }
+            val done = ContentValues(); done.put(MediaStore.MediaColumns.IS_PENDING, 0)
+            if (r.update(uri, done, null, null) < 1) { r.delete(uri, null, null); return "error" }
+            "ok"
+        } catch (e: Exception) {
+            try { if (uri != null) r.delete(uri, null, null) } catch (e2: Exception) { }
+            audioError = e.message ?: "audio store error"
+            val m = (e.message ?: "").lowercase()
+            if (m.contains("enospc") || m.contains("no space")) "nospace" else "error"
+        }
+    }
+    @Volatile var audioError: String = ""
+
+    /** Every copy of every file (the same name can exist in several places). Best place first. */
+    private fun listAll(ctx: Context, sub: String): List<Entry> {
+        val all = ArrayList<Entry>()
         val tree = treeUri(ctx)
         if (tree != null) {
             try {
                 val dir = subDirId(ctx, tree, sub, false)
                 if (dir != null) children(ctx, tree, dir).forEach { c ->
                     if (c.mime != DocumentsContract.Document.MIME_TYPE_DIR && NAME_OK.matches(c.name))
-                        out[c.name] = Entry(c.name, c.size, c.mod, DocumentsContract.buildDocumentUriUsingTree(tree, c.docId), null, true)
+                        all.add(Entry(c.name, c.size, c.mod, DocumentsContract.buildDocumentUriUsingTree(tree, c.docId), null, true))
                 }
             } catch (e: Exception) { }
         }
+        all.addAll(audioEntries(ctx, sub))
         if (Build.VERSION.SDK_INT >= 29) {
             try {
                 val cols = arrayOf(MediaStore.MediaColumns._ID, MediaStore.MediaColumns.DISPLAY_NAME, MediaStore.MediaColumns.SIZE, MediaStore.MediaColumns.DATE_MODIFIED)
@@ -193,24 +256,28 @@ object SharedStore {
                     while (c.moveToNext()) {
                         val name = c.getString(1) ?: continue
                         if (!NAME_OK.matches(name)) continue
-                        if (!out.containsKey(name)) out[name] = Entry(name, c.getLong(2), c.getLong(3) * 1000L, ContentUris.withAppendedId(MediaStore.Downloads.EXTERNAL_CONTENT_URI, c.getLong(0)), null)
+                        all.add(Entry(name, c.getLong(2), c.getLong(3) * 1000L, ContentUris.withAppendedId(MediaStore.Downloads.EXTERNAL_CONTENT_URI, c.getLong(0)), null))
                     }
                 }
             } catch (e: Exception) { }
         }
         if (usesFileIo(ctx)) {
             try {
-                dirFor(sub).listFiles { f -> f.isFile && NAME_OK.matches(f.name) }?.forEach { f ->
-                    if (!out.containsKey(f.name)) out[f.name] = Entry(f.name, f.length(), f.lastModified(), null, f)
-                }
+                dirFor(sub).listFiles { f -> f.isFile && NAME_OK.matches(f.name) }?.forEach { f -> all.add(Entry(f.name, f.length(), f.lastModified(), null, f)) }
             } catch (e: Exception) { }
         }
+        return all
+    }
+
+    fun list(ctx: Context, sub: String): List<Entry> {
+        val out = LinkedHashMap<String, Entry>()
+        for (e in listAll(ctx, sub)) if (!out.containsKey(e.name)) out[e.name] = e
         return out.values.toList()
     }
 
     private fun freeBytes(): Long = try { StatFs(Environment.getExternalStorageDirectory().path).availableBytes } catch (e: Exception) { Long.MAX_VALUE }
 
-    /** "ok", "exists", "badname", "denied", "nospace" or "error". "ok" only after the file was read back completely. */
+    /** "ok", "exists", "badname", "denied", "nospace" or "error". "ok" only after a copy was read back completely. */
     fun write(ctx: Context, sub: String, name: String, bytes: ByteArray): String {
         if (!NAME_OK.matches(name)) return "badname"
         if (!canWrite(ctx)) { lastError = "no write access"; return "denied" }
@@ -224,17 +291,25 @@ object SharedStore {
         } else if (usesFileIo(ctx)) {
             r = writeFile(ctx, sub, name, bytes)
         } else if (Build.VERSION.SDK_INT >= 29) r = writeMediaStore(ctx, sub, name, bytes)
-        if (r != "ok") return r
-        // verify: the file must be listed and read back with exactly the bytes that were written
-        val back = try { readBytes(ctx, sub, name) } catch (e: Exception) { null }
-        if (back == null || !back.contentEquals(bytes)) {
+        val a = writeAudio(ctx, sub, name, bytes)           // second copy that survives a reinstall without any folder screen
+        if (r != "ok" && a != "ok") { if (r == "nospace" || a == "nospace") return "nospace"; return r }
+        // verify: at least one stored copy must read back with exactly the bytes that were written
+        var verified = false
+        for (e in listAll(ctx, sub).filter { it.name == name }) {
+            val back = try { readEntry(ctx, e) } catch (ex: Exception) { null }
+            if (back != null && back.contentEquals(bytes)) { verified = true; break }
+        }
+        if (!verified) {
             lastError = "saved file could not be read back"
             delete(ctx, sub, name)
             return "error"
         }
-        lastError = ""
+        lastError = if (r != "ok") "Downloads copy failed" else if (a != "ok" && Build.VERSION.SDK_INT >= 29) "reinstall copy failed: " + audioError else ""
         return "ok"
     }
+
+    private fun readEntry(ctx: Context, e: Entry): ByteArray? =
+        if (e.uri != null) ctx.contentResolver.openInputStream(e.uri)?.use { it.readBytes() } else e.file?.readBytes()
 
     private fun writeMediaStore(ctx: Context, sub: String, name: String, bytes: ByteArray): String {
         val r = ctx.contentResolver
@@ -278,26 +353,24 @@ object SharedStore {
         } catch (e: Exception) { lastError = e.message ?: "error"; "error" }
     }
 
-    private fun readBytes(ctx: Context, sub: String, name: String): ByteArray? {
-        val e = list(ctx, sub).firstOrNull { it.name == name } ?: return null
-        return if (e.uri != null) ctx.contentResolver.openInputStream(e.uri)?.use { it.readBytes() } else e.file?.readBytes()
-    }
-
     fun read(ctx: Context, sub: String, name: String): String? {
-        val e = list(ctx, sub).firstOrNull { it.name == name } ?: return null
-        return try {
-            if (e.uri != null) ctx.contentResolver.openInputStream(e.uri)?.use { String(it.readBytes(), Charsets.UTF_8) }
-            else e.file?.readText(Charsets.UTF_8)
-        } catch (e2: Exception) { null }
+        for (e in listAll(ctx, sub).filter { it.name == name }) {
+            try { val b = readEntry(ctx, e); if (b != null) return String(b, Charsets.UTF_8) } catch (ex: Exception) { }
+        }
+        return null
     }
 
-    /** False when Android does not allow Wave to delete this file (for example one left by an older installation). */
+    /** Removes every copy Wave is allowed to remove. False when Android refuses all of them (files made by an older installation). */
     fun delete(ctx: Context, sub: String, name: String): Boolean {
-        val e = list(ctx, sub).firstOrNull { it.name == name } ?: return false
-        return try {
-            if (e.doc && e.uri != null) { DocumentsContract.deleteDocument(ctx.contentResolver, e.uri); true }
-            else if (e.uri != null) ctx.contentResolver.delete(e.uri, null, null) > 0 else (e.file?.delete() ?: false)
-        } catch (ex: Exception) { false }
+        var any = false
+        for (e in listAll(ctx, sub).filter { it.name == name }) {
+            try {
+                if (e.doc && e.uri != null) { DocumentsContract.deleteDocument(ctx.contentResolver, e.uri); any = true }
+                else if (e.uri != null) { if (ctx.contentResolver.delete(e.uri, null, null) > 0) any = true }
+                else if (e.file != null && e.file.delete()) any = true
+            } catch (ex: Exception) { }
+        }
+        return any
     }
 
     /** Header fields read from the start of a file: formatVersion, appVersion, created. */

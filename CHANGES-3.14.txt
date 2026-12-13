@@ -48,3 +48,14 @@ LIMITS: see the delivery message (Kotlin not compiled here; nothing tested on a 
 - Before the system screen Wave shows its own "Protect your Wave data" card (Enable Automatic Protection / Not Now). Asked once; "Find previous data" stays on the Backup page.
 - Status no longer says "Limited"; the startup folder request on established installs is removed.
 - Files: SharedStore.kt (folderExists hint), assets/index.html, build.gradle.kts, CHANGES-3.14.txt.
+
+3.14.3 (versionName 3.14.3 / 48) - no folder screen in normal use
+- The folder picker (ACTION_OPEN_DOCUMENT_TREE, in MainActivity.requestStorageAccess) is no longer opened by setup or recovery. It is reachable only from
+  Backup & Restore > Find previous data, as a last resort the person asks for.
+- New picker-free recovery copy: every save also writes the package / manual backup into the MediaStore AUDIO collection (Music/Wave/Data/Auto|Backups,
+  stored as <name>.json.mp3, IS_MUSIC=0). With the music permission Wave already has, Android lets an app read all audio entries, including those of a previous
+  installation. Wave's library scan ignores these entries. Downloads/Wave copies are still written as before.
+- In-app "Protect your Wave data" card (Enable Automatic Protection / Not Now) on a fresh start; Enable runs the first real save and shows "Automatic Protection Enabled".
+- Recovery waits for the music permission, prefers the newest package that contains data (an empty package from a fresh start never wins).
+- Status says "On · not reinstall-safe" when the phone refused the reinstall copy; counts of saved copies are shown.
+- Files: SharedStore.kt, MusicLibrary.kt, assets/index.html, build.gradle.kts, CHANGES-3.14.txt.

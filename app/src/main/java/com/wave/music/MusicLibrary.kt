@@ -123,6 +123,8 @@ object MusicLibrary {
     /** Extra safety net for voice notes and recordings that phones flag as "music". */
     private fun isNotMusic(path: String?, fileName: String, mime: String?): Boolean {
         if (mime != null && mime.lowercase() in BLOCKED_MIME) return true
+        if (fileName.startsWith("WaveData_") || fileName.startsWith("Wave_Backup") || fileName.contains(".json")) return true   // Wave's own recovery copies
+        if (path != null && path.replace('\\', '/').contains("/Wave/Data/")) return true
         if (BLOCKED_NAME.matches(fileName.substringBeforeLast('.').trim())) return true
         if (path != null) {
             val folders = path.lowercase().split('/').dropLast(1)

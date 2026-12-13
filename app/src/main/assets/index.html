@@ -1894,6 +1894,12 @@ body.glass #pickDone:disabled{background:rgba(255,255,255,.09);color:var(--muted
 .bk-row .sr-text b{font-size:14px}
 .bk-foot{margin:10px 4px 0;font-size:12px}
 .bk-ok{color:var(--acc);font-weight:700}
+.prot-badge{width:56px;height:56px;margin:2px 0 10px}
+.prot-badge svg{width:100%;height:100%;fill:none;stroke:var(--acc);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.prot-badge circle,.prot-badge svg>path:first-child{stroke-opacity:.45;stroke-dasharray:140;stroke-dashoffset:140;animation:wdraw .7s ease-out .05s forwards}
+.prot-badge svg>path:last-child{stroke-dasharray:44;stroke-dashoffset:44;animation:wdraw .45s ease-out .55s forwards}
+@keyframes wdraw{to{stroke-dashoffset:0}}
+@media (prefers-reduced-motion:reduce){.prot-badge svg *{animation-duration:.01s}}
 .save-wrap{padding:12px 14px 14px}
 .save-btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;height:48px;padding:0 18px;border-radius:14px;border:1px solid color-mix(in srgb,var(--acc) 40%,transparent);background:color-mix(in srgb,var(--acc) 14%,var(--raised));color:var(--text);font:inherit;font-weight:650;font-size:15px;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .14s ease,background .2s ease,border-color .2s ease}
 .save-btn .i{width:20px;height:20px;flex:0 0 auto;stroke:var(--acc);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
@@ -2142,6 +2148,7 @@ body.glass #pickDone:disabled{background:rgba(255,255,255,.09);color:var(--muted
 
 <dialog id="confirmDlg">
   <form class="dlg" method="dialog" id="confirmForm">
+    <div id="confirmBadge" class="prot-badge" hidden></div>
     <h3 id="confirmTitle">Are you sure?</h3>
     <p id="confirmText"></p>
     <div class="dlg-actions"><button class="btn" type="button" id="confirmCancel">Cancel</button><button class="btn danger" type="submit" id="confirmOk">Remove</button></div>
@@ -5431,10 +5438,10 @@ $('#coverInput').addEventListener('change', async e => {
     }
   } catch (err) { toast('Couldn’t use that picture. Try a JPG or PNG.'); }
 });
-function confirmDialog({ title, text, ok, cancel, calm }) {
+function confirmDialog({ title, text, ok, cancel, calm, badge, single }) {
   return new Promise(res => {
     const d = $('#confirmDlg'); let result = false;
-    $('#confirmTitle').textContent = title; $('#confirmText').textContent = text; $('#confirmOk').textContent = ok; $('#confirmCancel').textContent = cancel || 'Cancel'; $('#confirmOk').classList.toggle('danger', !calm); $('#confirmOk').classList.toggle('primary', !!calm);
+    $('#confirmTitle').textContent = title; $('#confirmText').textContent = text; $('#confirmOk').textContent = ok; $('#confirmCancel').textContent = cancel || 'Cancel'; $('#confirmOk').classList.toggle('danger', !calm); $('#confirmOk').classList.toggle('primary', !!calm); $('#confirmCancel').hidden = !!single; const bd = $('#confirmBadge'); bd.hidden = !badge; bd.className = 'prot-badge' + (badge ? ' ' + badge : ''); bd.innerHTML = badge === 'check' ? '<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="21"/><path d="m14 25 7 7 13-15"/></svg>' : badge === 'shield' ? '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 5 9 11v11c0 10 6.5 17 15 21 8.500-4 15-11 15-21V11z"/><path d="m17 24 5 5 9-10"/></svg>' : '';
     $('#confirmForm').onsubmit = e => { e.preventDefault(); result = true; d.close(); };
     $('#confirmCancel').onclick = () => d.close();
     d.onclose = () => res(result);
@@ -5611,6 +5618,7 @@ function act(a, el) {
     case 'bk-perm': { const rb = bridge('requestStorageAccess'); if (rb) rb.requestStorageAccess(); break;
     }
     case 'bk-find': autoRecover(true); break;
+    case 'bk-enable': enableProtection(); break;
 
     case 'bk-menu': {                      // a small menu inside the settings page (the shared menu would sit behind the open dialog)
       const pop = el.parentElement.querySelector('.bk-pop'), wasOpen = !pop.hidden;
@@ -6492,48 +6500,77 @@ const hasUserData = () => { try { const v = JSON.parse(localStorage.getItem(LS_K
 function findPackage() {
   const b = bridge('autoList'); if (!b) return { raw: null, found: 0 };
   let list = []; try { list = JSON.parse(b.autoList() || '[]'); } catch (e) {}
-  for (const e of list) {
+  let firstValid = null;
+  for (const e of list) {                                    // newest first
     let t = ''; try { t = b.autoRead(e.name); } catch (e2) {}
-    if (t && validateBackup(t).ok) return { raw: t, found: list.length, name: e.name };
+    if (!t) continue;
+    const v = validateBackup(t); if (!v.ok) continue;
+    const st = (v.bk.storage || {})['wave.v8'] || {};
+    const filled = ((st.playlists || []).length + (st.liked || []).length + (st.recent || []).length + Object.keys(st.plays || {}).length) > 0;
+    if (filled) return { raw: t, found: list.length, name: e.name };   // an empty package written by a fresh start never beats real data
+    if (!firstValid) firstValid = { raw: t, found: list.length, name: e.name };
   }
-  return { raw: null, found: list.length };
+  return firstValid || { raw: null, found: list.length };
 }
 /* user: the person asked for it from the Backup page; otherwise this is the automatic check after (re)installing. */
+const waitPermission = ms => new Promise(res => {
+  const b = bridge('hasPermission'); if (!b || b.hasPermission()) return res();
+  const t0 = Date.now(), iv = setInterval(() => { if (b.hasPermission() || Date.now() - t0 > ms) { clearInterval(iv); res(); } }, 600);
+});
+/* Recovery never opens a folder screen on its own. The copies Wave keeps in the music store (Music/Wave/Data) are readable with the music
+   permission Wave already has. Only "Find previous data" (the person's own request) can ask for Android's folder screen as a last resort. */
 async function autoRecover(user) {
   if (autoRecBusy || !NATIVE) return; autoRecBusy = true;
   try {
-    if (!user) await waitLibrary(6000);
+    if (!user) { await waitPermission(45000); await waitLibrary(6000); }
     const pk = findPackage();
     if (pk.raw) {
-      if (user && hasUserData()) {
-        await runRestore(pk.raw, { label: 'auto-recover', confirm: true, safety: true });
-      } else await runRestore(pk.raw, { label: 'auto-recover', auto: true });
+      if (user && hasUserData()) await runRestore(pk.raw, { label: 'auto-recover', confirm: true, safety: true });
+      else await runRestore(pk.raw, { label: 'auto-recover', auto: true });
       return;
     }
     const st = storageStatus();
     if (pk.found) {                       // packages exist but none can be used: nothing is changed, the person decides
       autoRec.fail = 'damaged'; autoRec.skipped = true; saveAutoRec();
-      const pick = await confirmDialog({ title: 'Saved data could not be read', text: 'Wave found saved data from before, but it is damaged and cannot be used. Nothing was changed or deleted. You can choose a Wave data file yourself, or start fresh.', ok: 'Choose a file', cancel: 'Start fresh' , calm: true});
-      finishPending();
+      const pick = await confirmDialog({ title: 'Saved data could not be read', text: 'Wave found saved data from before, but it is damaged and cannot be used. Nothing was changed or deleted. You can choose a Wave data file yourself, or start fresh.', ok: 'Choose a file', cancel: 'Start fresh', calm: true });
+      if (autoRec.state === 'pending') { autoRec.state = 'off'; saveAutoRec(); }
+      if (pick) { const pb = bridge('pickRecoveryFile'); if (pb) pb.pickRecoveryFile(); }
+      else if (!user) { await protectCard(); }
+      return;
+    }
+    if (user) {
+      if (st.needs === 'folder') {
+        const go = await confirmDialog({ title: 'Choose the Wave folder', text: 'Wave could not find your saved data by itself. Android needs you to confirm the Wave folder once. Its folder screen will open on Downloads › Wave: tap “Use this folder”, then “Allow”. Wave cannot see any of your other files.', ok: 'Choose folder', cancel: 'Cancel', calm: true });
+        if (go) { autoRec.waiting = true; saveAutoRec(); const rb = bridge('requestStorageAccess'); if (rb) rb.requestStorageAccess(); }
+        return;
+      }
+      const pick = await confirmDialog({ title: 'No saved data found', text: 'Wave could not find saved data on this phone. If you have a Wave data file, you can choose it yourself.', ok: 'Choose a file', cancel: 'Close', calm: true });
       if (pick) { const pb = bridge('pickRecoveryFile'); if (pb) pb.pickRecoveryFile(); }
       return;
     }
-    if (st.needs && st.needs !== 'none' && (!autoRec.asked || user)) {
-      if (st.folderExists === false && !user) { autoRec.skipped = true; finishPending(); return; }     // no Wave folder on this phone: a brand-new installation, nothing to look for
-      autoRec.asked = true; saveAutoRec();
-      const folder = st.needs === 'folder';
-      const yes = await confirmDialog({ title: 'Protect your Wave data', text: 'Wave keeps your playlists, liked songs, listening history, artist pictures and settings safe, even if you reinstall the app.\n\n' + (folder ? 'Wave found its folder from a previous installation. To bring your data back, Android will ask you once to confirm that folder: tap “Use this folder”, then “Allow”. Wave cannot see any of your other files.' : 'Android will ask you to allow storage access so Wave can bring your data back.'), ok: 'Enable Automatic Protection', cancel: 'Not Now', calm: true });
-      if (yes) { autoRec.waiting = true; saveAutoRec(); const rb = bridge('requestStorageAccess'); if (rb) rb.requestStorageAccess(); return; }
-      autoRec.skipped = true; finishPending(); return;
-    }
-    // nothing there
-    autoRec.skipped = user || st.needs !== 'none' ? true : false;
-    finishPending();
-    if (user) {
-      const pick = await confirmDialog({ title: 'No saved data found', text: 'Wave could not find saved data on this phone. If you have a Wave data file, you can choose it yourself.', ok: 'Choose a file', cancel: 'Close' , calm: true});
-      if (pick) { const pb = bridge('pickRecoveryFile'); if (pb) pb.pickRecoveryFile(); }
-    } else if (autoRec.asked) toast('No saved Wave data was found. Starting fresh.', 4200);
+    // a fresh start: nothing was found
+    if (st.folderExists !== false && st.needs === 'folder') { autoRec.skipped = true; autoRec.hidden = true; saveAutoRec(); }
+    await protectCard();
   } finally { autoRecBusy = false; if (setPage === 'backup' && $('#settingsDlg').open) renderSettings(); }
+}
+/* The in-app setup card. "Enable" starts the real thing: first save, then the result is shown inside Wave. */
+async function protectCard() {
+  const yes = await confirmDialog({ title: 'Protect your Wave data', text: 'Keep your playlists, liked songs, listening history, artist pictures and settings safe, even if you reinstall Wave.', ok: 'Enable Automatic Protection', cancel: 'Not Now', calm: true, badge: 'shield' });
+  if (yes) await enableProtection();
+  else { autoRec.state = 'off'; autoRec.waiting = false; saveAutoRec(); toast('You can turn on Automatic Protection later in Backup & Restore.', 4200); }
+}
+async function enableProtection() {
+  autoRec = Object.assign(autoRec || { v: 1 }, { state: 'on', enabled: true, waiting: false, err: '' }); saveAutoRec();
+  const r = autoSync(true);
+  if (r === 'ok' || r === 'same') {
+    const st = storageStatus();
+    const note = st.reinstallSafe === false ? '\n\nThis phone did not accept the extra copy that survives reinstalling. If you ever reinstall, use Backup & Restore › Find previous data.' : '';
+    await confirmDialog({ title: 'Automatic Protection Enabled', text: 'Your Wave data is being saved automatically.' + note, ok: 'Done', calm: true, single: true, badge: 'check' });
+    if (autoRec.hidden) toast('Wave also found an older Wave folder it cannot read by itself. See Backup & Restore › Find previous data.', 7000);
+  } else {
+    await confirmDialog({ title: 'Could not enable protection', text: (r === 'nospace' ? 'There is not enough free storage on this phone. Nothing was deleted.' : r === 'denied' ? 'Wave needs storage access on this Android version.' : 'The first save failed.') + ' Your data is safe in Wave. You can try again with Save Now.', ok: 'Close', calm: true, single: true });
+  }
+  if (setPage === 'backup' && $('#settingsDlg').open) renderSettings();
 }
 function finishPending() { autoRec.state = 'on'; autoRec.waiting = false; saveAutoRec(); autoChanged(); }
 window.__waveRecoveryPicked = async ok => {
@@ -6546,7 +6583,7 @@ function autoInit() {
   if (!NATIVE || !bridge('autoWrite')) return;
   autoRec = readAutoRec();
   if (!autoRec) {
-    autoRec = { v: 1, state: hasUserData() ? 'on' : 'pending' };      // a phone that already has Wave data (an update) starts saving at once
+    autoRec = { v: 1, state: hasUserData() ? 'on' : 'pending', enabled: hasUserData() };      // a phone that already has Wave data (an update) starts saving at once
     saveAutoRec();
   }
   if (autoRec.state === 'pending') { setTimeout(() => autoRecover(false), 900); return; }
@@ -6562,6 +6599,7 @@ function saveBtnHTML() {
 let saveDoneTimer = 0;
 function runSaveNow() {
   if (saveUi.s === 'saving') return;                                   // one save at a time
+  if (autoRec && autoRec.state === 'off') { enableProtection(); return; }
   if (autoRec && autoRec.state !== 'on') { toast('Automatic preservation starts once recovery is finished.'); return; }
   clearTimeout(saveDoneTimer);
   saveUi = { s: 'saving', msg: '' }; renderSettings();
@@ -6580,9 +6618,12 @@ function runSaveNow() {
 const autoStatusInfo = () => {
   if (!autoRec) return { ok: false, label: 'Off' };
   if (autoRec.state === 'pending') return { ok: false, label: 'Waiting' };
+  if (autoRec.state === 'off') return { ok: false, label: 'Off', fix: 'enable' };
   if (autoRec.err === 'denied') return { ok: false, label: 'Needs storage access', fix: 'perm' };
   if (autoRec.err === 'nospace') return { ok: false, label: 'Not enough storage', fix: 'retry' };
   if (autoRec.err) return { ok: false, label: 'Last save failed', fix: 'retry' };
+  const st = storageStatus();
+  if (st.reinstallSafe === false && autoRec.last) return { ok: false, label: 'On · not reinstall-safe', fix: 'none' };
   return { ok: true, label: 'On' };
 };
 function whenText(ms) {
@@ -6670,6 +6711,7 @@ function renderSettings() {
       h = `<section class="set-group"><p class="set-title">Automatic data preservation</p><div class="set-card">
     ${infoRow('Status', `<span class="${as.ok ? 'bk-ok' : 'bk-warn'}">${as.label}</span>`)}
     ${infoRow('Last saved', whenText(autoRec && autoRec.last))}
+    ${as.fix === 'enable' ? `<button class="set-row" data-act="bk-enable">${ico('upload')}<span class="sr-text"><b>Enable Automatic Protection</b><small>Keeps your data safe even if you reinstall Wave</small></span></button>` : ''}
     ${as.fix === 'perm' ? `<button class="set-row" data-act="bk-perm">${ico('upload')}<span class="sr-text"><b>Allow storage access</b><small>Needed to keep your data safe on this phone</small></span></button>` : ''}
     ${infoRow('Saved copies found', (sd.auto >= 0 ? sd.auto : '?'))}${infoRow('Manual backups found', (sd.backups >= 0 ? sd.backups : '?'))}
     ${sd.error ? infoRow('Last problem', esc(sd.error)) : ''}
