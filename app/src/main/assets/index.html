@@ -6462,6 +6462,7 @@ document.addEventListener('visibilitychange', () => {
 });
 window.addEventListener('pagehide', flushAuto);
 setInterval(() => { if (autoOn() && (autoRec.dirty || !autoRec.last || Date.now() - autoRec.last > 6 * 3600e3)) autoSync(false); }, 300000);
+window.__waveResumed = () => { if (autoRec && autoRec.waiting) { autoRec.waiting = false; saveAutoRec(); autoRecover(false); } else if (autoOn()) { const st = storageStatus(); if (st.needs === 'none' && autoRec.limited) { autoRec.limited = false; saveAutoRec(); autoSync(true); } } };
 window.__waveStorageChanged = () => { if (autoRec) { if (autoRec.state === 'pending' || autoRec.skipped || autoRec.fail) autoRecover(true); else autoSync(true); } };
 
 const waitLibrary = ms => new Promise(res => {
@@ -6533,6 +6534,14 @@ function autoInit() {
   }
   if (autoRec.state === 'pending') { setTimeout(() => autoRecover(false), 900); return; }
   setTimeout(() => autoSync(!autoRec.last || !!autoRec.dirty), 8000);
+  const st = storageStatus();
+  if (st.needs === 'allfiles' && !autoRec.askedAccess) setTimeout(askAccess, 2500);
+}
+async function askAccess() {
+  if (!autoRec || $('#confirmDlg').open) return;
+  autoRec.askedAccess = true; saveAutoRec();
+  const yes = await confirmDialog({ title: 'Keep your data after uninstalling', text: 'To bring your playlists back after you uninstall and reinstall Wave, Android needs to let Wave manage its own Wave folder in Downloads. Without this, Android may hide the saved data from the new installation. Wave does not touch your other files.', ok: 'Allow', cancel: 'Later', calm: true });
+  if (yes) { const rb = bridge('requestStorageAccess'); if (rb) rb.requestStorageAccess(); }
 }
 const autoStatusInfo = () => {
   if (!autoRec) return { ok: false, label: 'Off' };
@@ -6540,6 +6549,8 @@ const autoStatusInfo = () => {
   if (autoRec.err === 'denied') return { ok: false, label: 'Needs storage access', fix: 'perm' };
   if (autoRec.err === 'nospace') return { ok: false, label: 'Not enough storage', fix: 'retry' };
   if (autoRec.err) return { ok: false, label: 'Last save failed', fix: 'retry' };
+  const st = storageStatus();
+  if (st.needs && st.needs !== 'none') return { ok: false, label: 'Limited', fix: 'access' };
   return { ok: true, label: 'On' };
 };
 function whenText(ms) {
@@ -6623,16 +6634,20 @@ function renderSettings() {
     if (!can) h = `<section class="set-group"><p class="note">Backups are available in the Wave app on your phone.</p></section>`;
     else {
       const list = bkList();
-      const as = autoStatusInfo(), canFind = autoRec && (autoRec.skipped || autoRec.fail);
+      const as = autoStatusInfo(), sd = storageStatus(), canFind = autoRec && (autoRec.skipped || autoRec.fail);
       h = `<section class="set-group"><p class="set-title">Automatic data preservation</p><div class="set-card">
     ${infoRow('Status', `<span class="${as.ok ? 'bk-ok' : 'bk-warn'}">${as.label}</span>`)}
     ${infoRow('Last saved', whenText(autoRec && autoRec.last))}
-    <button class="set-row" data-act="${as.fix === 'perm' ? 'bk-perm' : 'bk-auto-now'}">${ico('upload')}<span class="sr-text"><b>${as.fix === 'perm' ? 'Allow storage access' : as.ok ? 'Save now' : 'Try again'}</b><small>${as.fix === 'perm' ? 'Needed to keep your data safe on this phone' : 'Saves your latest data right away'}</small></span></button>
+    <button class="set-row" data-act="${as.fix === 'perm' || as.fix === 'access' ? 'bk-perm' : 'bk-auto-now'}">${ico('upload')}<span class="sr-text"><b>${as.fix === 'perm' ? 'Allow storage access' : as.fix === 'access' ? 'Allow file access' : as.ok ? 'Save now' : 'Try again'}</b><small>${as.fix === 'perm' ? 'Needed to keep your data safe on this phone' : as.fix === 'access' ? 'Without it Android may hide your saved data after a reinstall' : 'Saves your latest data right away'}</small></span></button>
+    ${as.fix === 'access' ? `<button class="set-row" data-act="bk-auto-now">${ico('upload')}<span class="sr-text"><b>Save now</b><small>Saves your latest data right away</small></span></button>` : ''}
+    ${infoRow('Saved copies found', (sd.auto >= 0 ? sd.auto : '?'))}${infoRow('Manual backups found', (sd.backups >= 0 ? sd.backups : '?'))}
+    ${sd.error ? infoRow('Last problem', esc(sd.error)) : ''}
     ${canFind ? `<button class="set-row" data-act="bk-find">${ico('list')}<span class="sr-text"><b>Find previous data</b><small>Look for data saved before Wave was reinstalled</small></span></button>` : ''}
-  </div><p class="note bk-foot">Wave keeps your latest data in the Downloads/Wave folder on your phone and saves it again whenever something changes. It stays there if you uninstall Wave, and Wave brings it back by itself after you install it again. Please don’t delete that folder.</p></section>
+  </div><p class="note bk-foot">Wave keeps your latest data in the Downloads/Wave folder on your phone and saves it again whenever something changes. It stays there if you uninstall Wave, and Wave brings it back by itself after you install it again. Please don’t delete that folder.${sd.folder ? ` It is ${esc(sd.folder)}.` : ''}</p></section>
   <section class="set-group"><p class="set-title">Your backups</p>
   <button class="btn primary bk-create" data-act="bk-create" type="button">${ico('plus')}Create backup</button>
   ${list.length ? `<div class="set-card">${list.map(x => `<div class="set-row bk-row"><span class="sr-text"><b class="trunc" dir="auto">${esc(bkTitle(x))}</b><small>${esc(backupWhen(x).split(' · ').pop())}${x.name.includes('before-restore') ? ' · safety copy' : ''} · ${fmtSize(x.size)}${x.fv ? ` · v${x.fv}` : ''}</small></span><button class="icon-btn" data-act="bk-menu" aria-haspopup="menu" aria-label="Options for ${esc(bkTitle(x))}">${ico('more')}</button><div class="bk-pop" role="menu" hidden><button role="menuitem" data-act="bk-restore" data-name="${esc(x.name)}">${ico('upload')}Restore</button><button role="menuitem" class="danger" data-act="bk-delete" data-name="${esc(x.name)}" data-title="${esc(bkTitle(x))}">${ico('trash')}Delete</button></div></div>`).join('')}</div>` : `<div class="set-card pad"><p class="note" style="margin:0">No backups yet.</p></div>`}
+  ${as.fix === 'access' ? `<p class="note bk-foot">Backups made before a reinstall show up here once you allow file access above.</p>` : ''}
   <p class="note bk-foot">Separate saved versions you can restore whenever you like. Your music files are not included. Wave keeps the latest ${BK_KEEP}; they are not affected by the automatic copy above.</p></section>`;
     }
   } else if (setPage === 'notifications') {

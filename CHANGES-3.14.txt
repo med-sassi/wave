@@ -23,3 +23,12 @@ HOW IT WORKS
 - A manual restore (or recovery) marks the package dirty, so it is rewritten right after the reload and reflects the restored state.
 
 LIMITS: see the delivery message (Kotlin not compiled here; nothing tested on a real Android device).
+
+3.14-FIXED (critical fix after the real-device uninstall test failed)
+- Plain files in Downloads/Wave are now used whenever Android allows (Android 8-9 with storage permission; Android 11+ with "All files access").
+  MediaStore is only the fallback (limited mode). Direct files can always be found again after a reinstall once access is granted.
+- A save counts ("Last saved" updates) only after the file was listed and read back byte for byte.
+- Status is "Limited" (not "On") when Android may hide old files after a reinstall; Wave asks once to allow file access and keeps a button on the Backup page.
+- Backup page shows how many saved copies / manual backups Wave can see, the folder, and the last problem.
+- allowBackup=false: Android cloud backup can no longer put an old app state back and hide the newer recovery package.
+- onResume re-checks recovery right after the user returns from the Android access screen.

@@ -5,6 +5,7 @@ import android.content.ContentUris
 import android.content.ContentValues
 import android.content.Context
 import android.content.pm.PackageManager
+import android.media.MediaScannerConnection
 import android.net.Uri
 import android.os.Build
 import android.os.Environment
@@ -51,7 +52,11 @@ object SharedStore {
         else -> granted(ctx, Manifest.permission.WRITE_EXTERNAL_STORAGE)
     }
 
+    /** Plain files in Downloads/Wave are used whenever Android allows it (they can always be found again after a reinstall). */
     private fun usesFileIo(ctx: Context) = Build.VERSION.SDK_INT < 29 || (Build.VERSION.SDK_INT >= 30 && canSeeAll(ctx))
+
+    @Volatile var lastError: String = ""
+    fun folder(): String = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), ROOT).path
 
     fun status(ctx: Context): String {
         val o = JSONObject()
@@ -66,6 +71,12 @@ object SharedStore {
             Build.VERSION.SDK_INT == 29 -> "permission"
             else -> "none"
         })
+        o.put("mode", if (usesFileIo(ctx)) "files" else "mediastore")
+        o.put("folder", folder())
+        o.put("release", Build.VERSION.RELEASE ?: "")
+        o.put("auto", try { list(ctx, AUTO).size } catch (e: Exception) { -1 })
+        o.put("backups", try { list(ctx, BACKUPS).size } catch (e: Exception) { -1 })
+        o.put("error", lastError)
         return o.toString()
     }
 
@@ -75,7 +86,7 @@ object SharedStore {
             try {
                 val cols = arrayOf(MediaStore.MediaColumns._ID, MediaStore.MediaColumns.DISPLAY_NAME, MediaStore.MediaColumns.SIZE, MediaStore.MediaColumns.DATE_MODIFIED)
                 ctx.contentResolver.query(MediaStore.Downloads.EXTERNAL_CONTENT_URI, cols,
-                    MediaStore.MediaColumns.RELATIVE_PATH + " = ?", arrayOf(rel(sub)), null)?.use { c ->
+                    MediaStore.MediaColumns.RELATIVE_PATH + " LIKE ?", arrayOf(rel(sub).trimEnd('/') + "%"), null)?.use { c ->
                     while (c.moveToNext()) {
                         val name = c.getString(1) ?: continue
                         if (!NAME_OK.matches(name)) continue
@@ -84,7 +95,7 @@ object SharedStore {
                 }
             } catch (e: Exception) { }
         }
-        if (usesFileIo(ctx) || (Build.VERSION.SDK_INT < 29 && canWrite(ctx))) {
+        if (usesFileIo(ctx)) {
             try {
                 dirFor(sub).listFiles { f -> f.isFile && NAME_OK.matches(f.name) }?.forEach { f ->
                     if (!out.containsKey(f.name)) out[f.name] = Entry(f.name, f.length(), f.lastModified(), null, f)
@@ -96,13 +107,27 @@ object SharedStore {
 
     private fun freeBytes(): Long = try { StatFs(Environment.getExternalStorageDirectory().path).availableBytes } catch (e: Exception) { Long.MAX_VALUE }
 
-    /** "ok", "exists", "badname", "denied", "nospace" or "error". An existing file is never touched. */
+    /** "ok", "exists", "badname", "denied", "nospace" or "error". "ok" only after the file was read back completely. */
     fun write(ctx: Context, sub: String, name: String, bytes: ByteArray): String {
         if (!NAME_OK.matches(name)) return "badname"
-        if (!canWrite(ctx)) return "denied"
+        if (!canWrite(ctx)) { lastError = "no write access"; return "denied" }
         if (list(ctx, sub).any { it.name == name }) return "exists"
-        if (freeBytes() < bytes.size * 2L + 2_000_000L) return "nospace"
-        return if (Build.VERSION.SDK_INT >= 29) writeMediaStore(ctx, sub, name, bytes) else writeFile(sub, name, bytes)
+        if (freeBytes() < bytes.size * 2L + 2_000_000L) { lastError = "not enough space"; return "nospace" }
+        var r = "error"
+        if (usesFileIo(ctx)) {
+            r = writeFile(ctx, sub, name, bytes)
+            if (r == "error" && Build.VERSION.SDK_INT >= 29) r = writeMediaStore(ctx, sub, name, bytes)
+        } else if (Build.VERSION.SDK_INT >= 29) r = writeMediaStore(ctx, sub, name, bytes)
+        if (r != "ok") return r
+        // verify: the file must be listed and read back with exactly the bytes that were written
+        val back = try { readBytes(ctx, sub, name) } catch (e: Exception) { null }
+        if (back == null || !back.contentEquals(bytes)) {
+            lastError = "saved file could not be read back"
+            delete(ctx, sub, name)
+            return "error"
+        }
+        lastError = ""
+        return "ok"
     }
 
     private fun writeMediaStore(ctx: Context, sub: String, name: String, bytes: ByteArray): String {
@@ -119,29 +144,37 @@ object SharedStore {
             os.use { s -> s.write(bytes); s.flush(); (s as? FileOutputStream)?.fd?.sync() }
             // only now is the file made visible; check that all of it arrived
             val size = r.openFileDescriptor(uri, "r")?.use { it.statSize } ?: -1L
-            if (size != bytes.size.toLong()) { r.delete(uri, null, null); return "error" }
+            if (size != bytes.size.toLong()) { r.delete(uri, null, null); lastError = "MediaStore file incomplete"; return "error" }
             val done = ContentValues(); done.put(MediaStore.MediaColumns.IS_PENDING, 0)
             if (r.update(uri, done, null, null) < 1) { r.delete(uri, null, null); return "error" }
             "ok"
         } catch (e: Exception) {
             try { if (uri != null) r.delete(uri, null, null) } catch (e2: Exception) { }
             val m = (e.message ?: "").lowercase()
+            lastError = e.message ?: "MediaStore error"
             if (m.contains("enospc") || m.contains("no space")) "nospace" else "error"
         }
     }
 
-    private fun writeFile(sub: String, name: String, bytes: ByteArray): String {
+    private fun writeFile(ctx: Context, sub: String, name: String, bytes: ByteArray): String {
         val d = dirFor(sub)
         return try {
-            if (!d.exists() && !d.mkdirs() && !d.exists()) return "error"
+            if (!d.exists() && !d.mkdirs() && !d.exists()) { lastError = "cannot create " + d.path; return "error" }
             val tmp = File(d, "$name.tmp")
             FileOutputStream(tmp).use { it.write(bytes); it.fd.sync() }
             val f = File(d, name)
-            if (tmp.length() != bytes.size.toLong() || !tmp.renameTo(f)) { tmp.delete(); "error" } else "ok"
+            if (tmp.length() != bytes.size.toLong() || !tmp.renameTo(f)) { tmp.delete(); lastError = "file write incomplete"; "error" }
+            else { try { MediaScannerConnection.scanFile(ctx, arrayOf(f.path), null, null) } catch (e: Exception) { }; "ok" }
         } catch (e: IOException) {
             val m = (e.message ?: "").lowercase()
+            lastError = e.message ?: "io error"
             if (m.contains("enospc") || m.contains("no space")) "nospace" else "error"
-        } catch (e: Exception) { "error" }
+        } catch (e: Exception) { lastError = e.message ?: "error"; "error" }
+    }
+
+    private fun readBytes(ctx: Context, sub: String, name: String): ByteArray? {
+        val e = list(ctx, sub).firstOrNull { it.name == name } ?: return null
+        return if (e.uri != null) ctx.contentResolver.openInputStream(e.uri)?.use { it.readBytes() } else e.file?.readBytes()
     }
 
     fun read(ctx: Context, sub: String, name: String): String? {
