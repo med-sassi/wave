@@ -1,0 +1,19 @@
+WAVE 3.15.1 - ARTIST LIBRARY & PROFILE REDESIGN
+===============================================
+Artists library
+- Lists ONLY artists with at least one song on this phone. Catalog-only artists are never listed.
+- The worldwide database only enriches local artists (country, genres, type, bio...). Local artists missing
+  from the database still appear with local info. Counts come from the real library; new artists appear
+  after a scan, artists with no remaining songs disappear. Nothing is deleted from the database.
+- Search (name + aliases), filters (genre, country, region, subregion, status, type; values taken from the
+  local artists' real data), sorting A-Z / Z-A / most songs, grid/list. The "has/no local songs" filter was removed.
+Artist profile
+- Centered header: large artwork, name, songs + duration, small camera button, back button.
+- Compact Play All / Shuffle. Compact info: chips (type, status, genres), country/region rows, bio with
+  "Read more", small verification line. Edit Artist Information, Wrong artist?, Add, Manage are subtle links.
+- Compact song rows (44px artwork, like, more menu - all actions kept); bottom padding clears the nav.
+Database
+- Bundled database is now v13.1 (research pass 1: 9 enriched records, e.g. Travis Scott, Central Cee, Sade).
+  Its supplied file re-introduced the duplicate IDs artist_1232/artist_1233; they are corrected again
+  (Cigarettes After Sex = artist_1234, TUL8TE = artist_1235) and listed in "id_corrections".
+Unchanged: playback, queue, likes, playlists, backup/recovery engine, storage architecture, matching rules.
