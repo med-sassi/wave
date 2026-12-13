@@ -92,6 +92,10 @@ class MainActivity : AppCompatActivity() {
     private var pickedRecovery: String? = null
     private val storagePermLauncher =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { js("window.__waveStorageChanged && window.__waveStorageChanged()") }
+    private val treeLauncher = registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+        val res = if (uri == null) "cancel" else if (SharedStore.saveTree(this, uri)) "ok" else "wrong"
+        js("window.__waveFolderResult && window.__waveFolderResult('$res')")
+    }
     private val recoveryPicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         var ok = false
         if (uri != null) {
@@ -381,11 +385,9 @@ class MainActivity : AppCompatActivity() {
             a.runOnUiThread {
                 try {
                     if (Build.VERSION.SDK_INT >= 30) {
-                        try {
-                            a.startActivity(Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:" + a.packageName)))
-                        } catch (e: Exception) {
-                            a.startActivity(Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION))
-                        }
+                        // Android 11+ has no runtime dialog for a shared folder: its own folder screen opens on Downloads/Wave
+                        SharedStore.ensureFolder(a)
+                        a.treeLauncher.launch(SharedStore.pickerStart())
                     } else {
                         a.storagePermLauncher.launch(if (Build.VERSION.SDK_INT >= 29) Manifest.permission.READ_EXTERNAL_STORAGE else Manifest.permission.WRITE_EXTERNAL_STORAGE)
                     }

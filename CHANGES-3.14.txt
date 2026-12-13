@@ -32,3 +32,12 @@ LIMITS: see the delivery message (Kotlin not compiled here; nothing tested on a 
 - Backup page shows how many saved copies / manual backups Wave can see, the folder, and the last problem.
 - allowBackup=false: Android cloud backup can no longer put an old app state back and hide the newer recovery package.
 - onResume re-checks recovery right after the user returns from the Android access screen.
+
+3.14.1 (versionName 3.14.1 / 46)
+- MANAGE_EXTERNAL_STORAGE ("all files access") and the Android Settings redirect are removed.
+- Android 11+: Storage Access Framework folder screen (ACTION_OPEN_DOCUMENT_TREE) opened directly on Downloads/Wave; only that folder is accepted;
+  the grant is persisted. Android has no runtime dialog for shared folders, so this is the closest native screen.
+- Android 10: READ_EXTERNAL_STORAGE runtime dialog. Android 8-9: WRITE_EXTERNAL_STORAGE runtime dialog. Writes on Android 10+ still work without any permission (MediaStore).
+- Storage locations, backup format, restore logic, save triggers, song matching and retention are unchanged.
+- Save Now is a real button with states Save Now / Saving... / Saved / Try again; one save at a time; no new file when nothing changed.
+- Files: SharedStore.kt, MainActivity.kt, AndroidManifest.xml, assets/index.html, build.gradle.kts, README-ANDROID.txt, CHANGES-3.14.txt.

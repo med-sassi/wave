@@ -173,7 +173,7 @@ Notes
 - Only songs Android has indexed as music are listed (the same list other music apps see).
 - This is a debug-signed APK for personal use (not for the Play Store).
 
-Wave 3.14 - data that survives uninstalling
-- Wave keeps a recovery copy of your data in Downloads/Wave/Auto and manual backups in Downloads/Wave/Backups. Do not delete that folder.
-- After reinstalling, Wave restores the newest copy by itself. On Android 10+ it may ask once for permission to see its old files
-  (Android 11+: switch on "Allow access to manage all files" for Wave in the screen that opens).
+Wave 3.14.1 - data that survives uninstalling
+- Wave keeps a recovery copy in Downloads/Wave/Auto and manual backups in Downloads/Wave/Backups. Do not delete that folder.
+- Android 11+: after a reinstall Android shows its own folder screen once, already on Downloads/Wave: tap "Use this folder", then "Allow".
+- Android 10 and older: the normal storage permission dialog.

@@ -1893,7 +1893,20 @@ body.glass #pickDone:disabled{background:rgba(255,255,255,.09);color:var(--muted
 .bk-create{width:100%;height:50px;border-radius:16px;margin-bottom:6px}
 .bk-row .sr-text b{font-size:14px}
 .bk-foot{margin:10px 4px 0;font-size:12px}
-.bk-ok{color:var(--accent,#4ade80);font-weight:700}
+.bk-ok{color:var(--acc);font-weight:700}
+.save-wrap{padding:12px 14px 14px}
+.save-btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;height:48px;padding:0 18px;border-radius:14px;border:1px solid color-mix(in srgb,var(--acc) 40%,transparent);background:color-mix(in srgb,var(--acc) 14%,var(--raised));color:var(--text);font:inherit;font-weight:650;font-size:15px;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .14s ease,background .2s ease,border-color .2s ease}
+.save-btn .i{width:20px;height:20px;flex:0 0 auto;stroke:var(--acc);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.save-btn:active:not([disabled]){transform:scale(.97);background:color-mix(in srgb,var(--acc) 24%,var(--raised))}
+@media (hover:hover){.save-btn:hover:not([disabled]){background:color-mix(in srgb,var(--acc) 20%,var(--raised))}}
+.save-btn[disabled]{cursor:default}
+.save-btn[data-s=done]{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 22%,var(--raised))}
+.save-btn[data-s=error]{border-color:rgba(255,180,84,.6)}
+.save-btn[data-s=error] .i{stroke:#ffb454}
+.save-btn .spin{width:18px;height:18px;flex:0 0 auto;border-radius:50%;border:2.5px solid rgba(255,255,255,.18);border-top-color:var(--acc);animation:wspin .8s linear infinite}
+@keyframes wspin{to{transform:rotate(360deg)}}
+.save-msg{margin:9px 4px 0;font-size:12.5px;line-height:1.4;color:#ffb454;text-align:center}
+@media (prefers-reduced-motion:reduce){.save-btn,.save-btn .spin{transition:none;animation-duration:2s}}
 .bk-warn{color:#ffb454;font-weight:700}
 .bk-create{margin:0 0 12px}
 #confirmText{white-space:pre-line}
@@ -1936,6 +1949,7 @@ body.glass #pickDone:disabled{background:rgba(255,255,255,.09);color:var(--muted
     <symbol id="i-up" viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></symbol>
     <symbol id="i-music" viewBox="0 0 24 24"><path d="M9 18V5.5l11-2V16"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></symbol>
     <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+    <symbol id="i-save" viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5zM8 4v5h7V4M8 20v-6h8v6"/></symbol>
     <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></symbol>
     <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V4m0 0L7 9m5-5 5 5M5 20h14"/></symbol>
     <symbol id="i-camera" viewBox="0 0 24 24"><path d="M4 8.5h3.2L8.6 6h6.8l1.4 2.5H20V19H4z"/><circle cx="12" cy="13.4" r="3.6"/></symbol>
@@ -5593,12 +5607,7 @@ function act(a, el) {
       const r = createBackup(''); bkBusy = '';
       toast(r.ok ? `Backup created · ${fmtSize(r.size || 0)}`.replace(' · 0 B', '') : bkError(r.error), r.ok ? 3400 : 6000); renderSettings(); break;
     }
-    case 'bk-auto-now': {
-      if (autoRec && autoRec.state !== 'on') { toast('Automatic preservation starts once recovery is finished.'); break; }
-      const r = autoSync(true);
-      toast(r === 'ok' ? 'Saved' : r === 'nospace' ? 'Not enough storage on this phone. Nothing was deleted.' : r === 'denied' ? 'Wave needs storage access first.' : r === 'skip' ? 'Try again in a moment.' : 'The save failed. Your earlier saved data is untouched.', r === 'ok' ? 2200 : 5000);
-      renderSettings(); break;
-    }
+    case 'bk-auto-now': runSaveNow(); break;
     case 'bk-perm': { const rb = bridge('requestStorageAccess'); if (rb) rb.requestStorageAccess(); break;
     }
     case 'bk-find': autoRecover(true); break;
@@ -6463,6 +6472,13 @@ document.addEventListener('visibilitychange', () => {
 window.addEventListener('pagehide', flushAuto);
 setInterval(() => { if (autoOn() && (autoRec.dirty || !autoRec.last || Date.now() - autoRec.last > 6 * 3600e3)) autoSync(false); }, 300000);
 window.__waveResumed = () => { if (autoRec && autoRec.waiting) { autoRec.waiting = false; saveAutoRec(); autoRecover(false); } else if (autoOn()) { const st = storageStatus(); if (st.needs === 'none' && autoRec.limited) { autoRec.limited = false; saveAutoRec(); autoSync(true); } } };
+window.__waveFolderResult = r => {
+  if (autoRec) autoRec.waiting = false;
+  if (r === 'ok') { window.__waveStorageChanged(); return; }
+  toast(r === 'wrong' ? 'Please choose the Wave folder inside Downloads, then tap “Use this folder”.' : 'Without folder access, Android may hide your saved data after a reinstall. Music and everything else keep working.', 6000);
+  if (autoRec && autoRec.state === 'pending') { autoRec.skipped = true; finishPending(); }
+  if (setPage === 'backup' && $('#settingsDlg').open) renderSettings();
+};
 window.__waveStorageChanged = () => { if (autoRec) { if (autoRec.state === 'pending' || autoRec.skipped || autoRec.fail) autoRecover(true); else autoSync(true); } };
 
 const waitLibrary = ms => new Promise(res => {
@@ -6504,8 +6520,8 @@ async function autoRecover(user) {
     }
     if (st.needs && st.needs !== 'none' && !autoRec.asked) {
       autoRec.asked = true; saveAutoRec();
-      const why = st.needs === 'permission' && st.canWrite === false ? 'Wave needs storage access to keep your data safe on this phone.' : 'If you reinstalled Wave, it can look for the data it saved before. Android needs your permission to let Wave see those files.';
-      const yes = await confirmDialog({ title: 'Look for your previous data?', text: why + ' Wave only reads its own Wave folder.', ok: 'Allow', cancel: 'Start fresh' , calm: true});
+      const why = st.needs === 'permission' ? 'If you reinstalled Wave, it can look for the data it saved before. Android will ask you to allow storage access.' : 'If you reinstalled Wave, it can look for the data it saved before. Android will open its folder screen already on Downloads › Wave: tap “Use this folder”, then “Allow”.';
+      const yes = await confirmDialog({ title: 'Look for your previous data?', text: why + ' Wave cannot see any of your other files.', ok: 'Continue', cancel: 'Start fresh', calm: true});
       if (yes) { autoRec.waiting = true; saveAutoRec(); const rb = bridge('requestStorageAccess'); if (rb) rb.requestStorageAccess(); return; }
       autoRec.skipped = true; finishPending(); return;
     }
@@ -6535,13 +6551,38 @@ function autoInit() {
   if (autoRec.state === 'pending') { setTimeout(() => autoRecover(false), 900); return; }
   setTimeout(() => autoSync(!autoRec.last || !!autoRec.dirty), 8000);
   const st = storageStatus();
-  if (st.needs === 'allfiles' && !autoRec.askedAccess) setTimeout(askAccess, 2500);
+  if (st.needs === 'folder' && !autoRec.askedAccess) setTimeout(askAccess, 2500);
 }
 async function askAccess() {
   if (!autoRec || $('#confirmDlg').open) return;
   autoRec.askedAccess = true; saveAutoRec();
-  const yes = await confirmDialog({ title: 'Keep your data after uninstalling', text: 'To bring your playlists back after you uninstall and reinstall Wave, Android needs to let Wave manage its own Wave folder in Downloads. Without this, Android may hide the saved data from the new installation. Wave does not touch your other files.', ok: 'Allow', cancel: 'Later', calm: true });
+  const yes = await confirmDialog({ title: 'Keep your data after uninstalling', text: 'To bring your playlists back after you uninstall and reinstall Wave, Android needs you to confirm Wave’s own folder (Downloads › Wave). Android will open its folder screen already on that folder: tap “Use this folder”, then “Allow”. Wave cannot see any of your other files.', ok: 'Continue', cancel: 'Later', calm: true });
   if (yes) { const rb = bridge('requestStorageAccess'); if (rb) rb.requestStorageAccess(); }
+}
+/* "Save Now": a real save through the same path as the automatic one. States: idle -> saving -> done | error. */
+let saveUi = { s: 'idle', msg: '' };
+function saveBtnHTML() {
+  const u = saveUi, lab = { idle: 'Save Now', saving: 'Saving…', done: 'Saved', error: 'Try again' }[u.s];
+  const icon = u.s === 'saving' ? '<span class="spin" aria-hidden="true"></span>' : ico(u.s === 'done' ? 'check' : 'save');
+  return `<button class="save-btn" type="button" data-act="bk-auto-now" data-s="${u.s}" ${u.s === 'saving' ? 'disabled aria-busy="true"' : ''}>${icon}<span>${lab}</span></button>${u.s === 'error' ? `<p class="save-msg" role="alert">${esc(u.msg)}</p>` : ''}`;
+}
+let saveDoneTimer = 0;
+function runSaveNow() {
+  if (saveUi.s === 'saving') return;                                   // one save at a time
+  if (autoRec && autoRec.state !== 'on') { toast('Automatic preservation starts once recovery is finished.'); return; }
+  clearTimeout(saveDoneTimer);
+  saveUi = { s: 'saving', msg: '' }; renderSettings();
+  setTimeout(() => {                                                  // let the spinner paint first; the save below is the real one
+    const t0 = Date.now();
+    const r = autoSync(!!(autoRec && (autoRec.err || !autoRec.last)));   // already saved and unchanged: no extra file is written
+    setTimeout(() => {
+      if (r === 'ok' || r === 'same') {
+        saveUi = { s: 'done', msg: '' };
+        saveDoneTimer = setTimeout(() => { if (saveUi.s === 'done') { saveUi = { s: 'idle', msg: '' }; renderSettings(); } }, 1800);
+      } else saveUi = { s: 'error', msg: r === 'nospace' ? 'Not enough storage on this phone. Nothing was deleted.' : r === 'denied' ? 'Wave needs storage access first.' : r === 'skip' ? 'Wave is busy right now. Try again in a moment.' : 'The save failed. Your earlier saved data is untouched.' };
+      renderSettings();
+    }, Math.max(0, 650 - (Date.now() - t0)));
+  }, 60);
 }
 const autoStatusInfo = () => {
   if (!autoRec) return { ok: false, label: 'Off' };
@@ -6638,11 +6679,11 @@ function renderSettings() {
       h = `<section class="set-group"><p class="set-title">Automatic data preservation</p><div class="set-card">
     ${infoRow('Status', `<span class="${as.ok ? 'bk-ok' : 'bk-warn'}">${as.label}</span>`)}
     ${infoRow('Last saved', whenText(autoRec && autoRec.last))}
-    <button class="set-row" data-act="${as.fix === 'perm' || as.fix === 'access' ? 'bk-perm' : 'bk-auto-now'}">${ico('upload')}<span class="sr-text"><b>${as.fix === 'perm' ? 'Allow storage access' : as.fix === 'access' ? 'Allow file access' : as.ok ? 'Save now' : 'Try again'}</b><small>${as.fix === 'perm' ? 'Needed to keep your data safe on this phone' : as.fix === 'access' ? 'Without it Android may hide your saved data after a reinstall' : 'Saves your latest data right away'}</small></span></button>
-    ${as.fix === 'access' ? `<button class="set-row" data-act="bk-auto-now">${ico('upload')}<span class="sr-text"><b>Save now</b><small>Saves your latest data right away</small></span></button>` : ''}
+    ${as.fix === 'perm' || as.fix === 'access' ? `<button class="set-row" data-act="bk-perm">${ico('upload')}<span class="sr-text"><b>${as.fix === 'perm' ? 'Allow storage access' : 'Choose the Wave folder'}</b><small>${as.fix === 'perm' ? 'Needed to keep your data safe on this phone' : 'One tap in Android’s folder screen. Without it, Android may hide your saved data after a reinstall'}</small></span></button>` : ''}
     ${infoRow('Saved copies found', (sd.auto >= 0 ? sd.auto : '?'))}${infoRow('Manual backups found', (sd.backups >= 0 ? sd.backups : '?'))}
     ${sd.error ? infoRow('Last problem', esc(sd.error)) : ''}
     ${canFind ? `<button class="set-row" data-act="bk-find">${ico('list')}<span class="sr-text"><b>Find previous data</b><small>Look for data saved before Wave was reinstalled</small></span></button>` : ''}
+    <div class="save-wrap">${saveBtnHTML()}</div>
   </div><p class="note bk-foot">Wave keeps your latest data in the Downloads/Wave folder on your phone and saves it again whenever something changes. It stays there if you uninstall Wave, and Wave brings it back by itself after you install it again. Please don’t delete that folder.${sd.folder ? ` It is ${esc(sd.folder)}.` : ''}</p></section>
   <section class="set-group"><p class="set-title">Your backups</p>
   <button class="btn primary bk-create" data-act="bk-create" type="button">${ico('plus')}Create backup</button>

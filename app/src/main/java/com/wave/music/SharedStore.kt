@@ -10,7 +10,9 @@ import android.net.Uri
 import android.os.Build
 import android.os.Environment
 import android.os.StatFs
+import android.provider.DocumentsContract
 import android.provider.MediaStore
+import android.content.Intent
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
@@ -35,7 +37,7 @@ object SharedStore {
     private const val ROOT = "Wave"
     private val NAME_OK = Regex("^[A-Za-z0-9_.\\-]{1,100}\\.json$")
 
-    class Entry(val name: String, val size: Long, val modified: Long, val uri: Uri?, val file: File?)
+    class Entry(val name: String, val size: Long, val modified: Long, val uri: Uri?, val file: File?, val doc: Boolean = false)
 
     private fun rel(sub: String) = Environment.DIRECTORY_DOWNLOADS + "/" + ROOT + "/" + sub + "/"
     private fun dirFor(sub: String) = File(File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), ROOT), sub)
@@ -45,15 +47,105 @@ object SharedStore {
     fun canWrite(ctx: Context): Boolean =
         if (Build.VERSION.SDK_INT >= 29) true else granted(ctx, Manifest.permission.WRITE_EXTERNAL_STORAGE)
 
-    /** Can Wave look at every file in Downloads/Wave, also the ones from a previous installation? */
+    // ---- Android 11+: the person picks the Wave folder once in Android's own folder screen (Storage Access Framework) ----
+    private const val AUTH = "com.android.externalstorage.documents"
+    const val TREE_DOC = "primary:Download/Wave"
+    private const val PREF = "wave_native"
+    private const val KEY_TREE = "tree_uri"
+
+    fun pickerStart(): Uri = DocumentsContract.buildDocumentUri(AUTH, TREE_DOC)
+
+    fun treeUri(ctx: Context): Uri? {
+        if (Build.VERSION.SDK_INT < 30) return null
+        return try {
+            val str = ctx.getSharedPreferences(PREF, Context.MODE_PRIVATE).getString(KEY_TREE, null) ?: return null
+            val u = Uri.parse(str)
+            if (ctx.contentResolver.persistedUriPermissions.any { it.uri == u && it.isReadPermission && it.isWritePermission }) u else null
+        } catch (e: Exception) { null }
+    }
+
+    /** Remembers the chosen folder. Only Downloads/Wave is accepted. */
+    fun saveTree(ctx: Context, uri: Uri): Boolean = try {
+        if (DocumentsContract.getTreeDocumentId(uri) != TREE_DOC) false
+        else {
+            ctx.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+            ctx.getSharedPreferences(PREF, Context.MODE_PRIVATE).edit().putString(KEY_TREE, uri.toString()).apply()
+            true
+        }
+    } catch (e: Exception) { lastError = "folder not accepted: " + (e.message ?: ""); false }
+
+    /** Makes sure Downloads/Wave exists so Android's folder screen can open straight on it. */
+    fun ensureFolder(ctx: Context) {
+        if (Build.VERSION.SDK_INT < 29) return
+        try {
+            val r = ctx.contentResolver
+            val v = ContentValues()
+            v.put(MediaStore.MediaColumns.DISPLAY_NAME, "Wave_folder_info.txt")
+            v.put(MediaStore.MediaColumns.MIME_TYPE, "text/plain")
+            v.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/" + ROOT + "/")
+            val exists = r.query(MediaStore.Downloads.EXTERNAL_CONTENT_URI, arrayOf(MediaStore.MediaColumns._ID),
+                MediaStore.MediaColumns.RELATIVE_PATH + " LIKE ? AND " + MediaStore.MediaColumns.DISPLAY_NAME + " = ?",
+                arrayOf(Environment.DIRECTORY_DOWNLOADS + "/" + ROOT + "%", "Wave_folder_info.txt"), null)?.use { it.count > 0 } ?: false
+            if (exists) return
+            val u = r.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, v) ?: return
+            r.openOutputStream(u, "w")?.use { it.write("This folder holds Wave's saved data and backups. Please do not delete it.\n".toByteArray()) }
+        } catch (e: Exception) { }
+    }
+
+    private class Child(val docId: String, val name: String, val mime: String, val size: Long, val mod: Long)
+
+    private fun children(ctx: Context, tree: Uri, parent: String): List<Child> {
+        val out = ArrayList<Child>()
+        try {
+            val u = DocumentsContract.buildChildDocumentsUriUsingTree(tree, parent)
+            val cols = arrayOf(DocumentsContract.Document.COLUMN_DOCUMENT_ID, DocumentsContract.Document.COLUMN_DISPLAY_NAME,
+                DocumentsContract.Document.COLUMN_MIME_TYPE, DocumentsContract.Document.COLUMN_SIZE, DocumentsContract.Document.COLUMN_LAST_MODIFIED)
+            ctx.contentResolver.query(u, cols, null, null, null)?.use { c ->
+                while (c.moveToNext()) out.add(Child(c.getString(0), c.getString(1) ?: "", c.getString(2) ?: "", c.getLong(3), c.getLong(4)))
+            }
+        } catch (e: Exception) { }
+        return out
+    }
+
+    private fun subDirId(ctx: Context, tree: Uri, sub: String, create: Boolean): String? {
+        val root = DocumentsContract.getTreeDocumentId(tree)
+        children(ctx, tree, root).firstOrNull { it.name == sub && it.mime == DocumentsContract.Document.MIME_TYPE_DIR }?.let { return it.docId }
+        if (!create) return null
+        return try {
+            val parent = DocumentsContract.buildDocumentUriUsingTree(tree, root)
+            val u = DocumentsContract.createDocument(ctx.contentResolver, parent, DocumentsContract.Document.MIME_TYPE_DIR, sub) ?: return null
+            DocumentsContract.getDocumentId(u)
+        } catch (e: Exception) { null }
+    }
+
+    private fun writeTree(ctx: Context, tree: Uri, sub: String, name: String, bytes: ByteArray): String {
+        val r = ctx.contentResolver
+        var tmp: Uri? = null
+        return try {
+            val dirId = subDirId(ctx, tree, sub, true) ?: run { lastError = "cannot open folder " + sub; return "error" }
+            val parent = DocumentsContract.buildDocumentUriUsingTree(tree, dirId)
+            tmp = DocumentsContract.createDocument(r, parent, "application/octet-stream", "$name.tmp") ?: run { lastError = "cannot create file"; return "error" }
+            r.openOutputStream(tmp, "w")?.use { s -> s.write(bytes); s.flush(); (s as? FileOutputStream)?.fd?.sync() } ?: throw IOException("no stream")
+            val done = DocumentsContract.renameDocument(r, tmp, name)
+            if (done == null) { DocumentsContract.deleteDocument(r, tmp); lastError = "cannot finish file"; return "error" }
+            "ok"
+        } catch (e: Exception) {
+            try { if (tmp != null) DocumentsContract.deleteDocument(r, tmp) } catch (e2: Exception) { }
+            val m = (e.message ?: "").lowercase()
+            lastError = e.message ?: "folder write error"
+            if (m.contains("enospc") || m.contains("no space")) "nospace" else "error"
+        }
+    }
+
+    /** Can Wave look at the files of a previous installation? */
     fun canSeeAll(ctx: Context): Boolean = when {
-        Build.VERSION.SDK_INT >= 30 -> try { Environment.isExternalStorageManager() } catch (e: Exception) { false }
+        Build.VERSION.SDK_INT >= 30 -> treeUri(ctx) != null
         Build.VERSION.SDK_INT == 29 -> granted(ctx, Manifest.permission.READ_EXTERNAL_STORAGE)
         else -> granted(ctx, Manifest.permission.WRITE_EXTERNAL_STORAGE)
     }
 
     /** Plain files in Downloads/Wave are used whenever Android allows it (they can always be found again after a reinstall). */
-    private fun usesFileIo(ctx: Context) = Build.VERSION.SDK_INT < 29 || (Build.VERSION.SDK_INT >= 30 && canSeeAll(ctx))
+    private fun usesFileIo(ctx: Context) = Build.VERSION.SDK_INT < 29
 
     @Volatile var lastError: String = ""
     fun folder(): String = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), ROOT).path
@@ -67,11 +159,11 @@ object SharedStore {
         o.put("needs", when {
             !canWrite(ctx) -> "permission"
             canSeeAll(ctx) -> "none"
-            Build.VERSION.SDK_INT >= 30 -> "allfiles"
+            Build.VERSION.SDK_INT >= 30 -> "folder"
             Build.VERSION.SDK_INT == 29 -> "permission"
             else -> "none"
         })
-        o.put("mode", if (usesFileIo(ctx)) "files" else "mediastore")
+        o.put("mode", if (usesFileIo(ctx)) "files" else if (treeUri(ctx) != null) "folder" else "mediastore")
         o.put("folder", folder())
         o.put("release", Build.VERSION.RELEASE ?: "")
         o.put("auto", try { list(ctx, AUTO).size } catch (e: Exception) { -1 })
@@ -82,6 +174,16 @@ object SharedStore {
 
     fun list(ctx: Context, sub: String): List<Entry> {
         val out = LinkedHashMap<String, Entry>()
+        val tree = treeUri(ctx)
+        if (tree != null) {
+            try {
+                val dir = subDirId(ctx, tree, sub, false)
+                if (dir != null) children(ctx, tree, dir).forEach { c ->
+                    if (c.mime != DocumentsContract.Document.MIME_TYPE_DIR && NAME_OK.matches(c.name))
+                        out[c.name] = Entry(c.name, c.size, c.mod, DocumentsContract.buildDocumentUriUsingTree(tree, c.docId), null, true)
+                }
+            } catch (e: Exception) { }
+        }
         if (Build.VERSION.SDK_INT >= 29) {
             try {
                 val cols = arrayOf(MediaStore.MediaColumns._ID, MediaStore.MediaColumns.DISPLAY_NAME, MediaStore.MediaColumns.SIZE, MediaStore.MediaColumns.DATE_MODIFIED)
@@ -90,7 +192,7 @@ object SharedStore {
                     while (c.moveToNext()) {
                         val name = c.getString(1) ?: continue
                         if (!NAME_OK.matches(name)) continue
-                        out[name] = Entry(name, c.getLong(2), c.getLong(3) * 1000L, ContentUris.withAppendedId(MediaStore.Downloads.EXTERNAL_CONTENT_URI, c.getLong(0)), null)
+                        if (!out.containsKey(name)) out[name] = Entry(name, c.getLong(2), c.getLong(3) * 1000L, ContentUris.withAppendedId(MediaStore.Downloads.EXTERNAL_CONTENT_URI, c.getLong(0)), null)
                     }
                 }
             } catch (e: Exception) { }
@@ -114,9 +216,12 @@ object SharedStore {
         if (list(ctx, sub).any { it.name == name }) return "exists"
         if (freeBytes() < bytes.size * 2L + 2_000_000L) { lastError = "not enough space"; return "nospace" }
         var r = "error"
-        if (usesFileIo(ctx)) {
-            r = writeFile(ctx, sub, name, bytes)
+        val tree = treeUri(ctx)
+        if (tree != null) {
+            r = writeTree(ctx, tree, sub, name, bytes)
             if (r == "error" && Build.VERSION.SDK_INT >= 29) r = writeMediaStore(ctx, sub, name, bytes)
+        } else if (usesFileIo(ctx)) {
+            r = writeFile(ctx, sub, name, bytes)
         } else if (Build.VERSION.SDK_INT >= 29) r = writeMediaStore(ctx, sub, name, bytes)
         if (r != "ok") return r
         // verify: the file must be listed and read back with exactly the bytes that were written
@@ -189,7 +294,8 @@ object SharedStore {
     fun delete(ctx: Context, sub: String, name: String): Boolean {
         val e = list(ctx, sub).firstOrNull { it.name == name } ?: return false
         return try {
-            if (e.uri != null) ctx.contentResolver.delete(e.uri, null, null) > 0 else (e.file?.delete() ?: false)
+            if (e.doc && e.uri != null) { DocumentsContract.deleteDocument(ctx.contentResolver, e.uri); true }
+            else if (e.uri != null) ctx.contentResolver.delete(e.uri, null, null) > 0 else (e.file?.delete() ?: false)
         } catch (ex: Exception) { false }
     }
 
