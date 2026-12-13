@@ -1,0 +1,25 @@
+WAVE 3.15.2 - ARTIST SYSTEM FINAL UI POLISH
+===========================================
+Top bar / purple bleed
+- Cause: the artist profile tinted its whole background with a colour taken from the cover artwork
+  (purple for A.L.A) and drew a hero gradient that began just below the search/filter bar, leaving a hard edge.
+  Fix: artist screens use one neutral dark backdrop with a faint accent glow; the hero has no tint of its own;
+  the sticky title bar uses a neutral dark tint; the indigo page glow is off on artist screens.
+- Search field and filter buttons: same 48 px height, same dark surface, centred on one line; safe-area top inset respected.
+Buttons: one system - primary (Play All, Shuffle 44 px), secondary (Add, Manage: dark surface, 40 px),
+  utility (Edit Artist Information, Wrong artist?, More options: quiet outline). Press feedback on all.
+  "More options" (...) opens: Play, Shuffle, Change artist picture, Edit artist information, Wrong artist?, rename/merge, etc.
+Bottom sheets: new Wave sheet (dark, rounded top, drag handle, swipe to dismiss, green selected ring). Used for
+  artist type, activity status, library filters (genre/country/region/subregion/status/type), unsaved-changes
+  prompt and the verification details. No native select/AlertDialog remains in the artist system.
+Editor: all fields kept (+ editable display name); Save / Cancel / Reset footer; unsaved-changes prompt
+  (Save / Discard / Keep editing, also for system Back); Reset confirms and only removes that artist's edits;
+  focused field scrolls into view above the footer.
+Artwork: consistent cover crop, soft accent glow, small camera button, fade-in when the picture changes.
+Verification: small tappable chip -> sheet showing which fields are checked, derived, not established, or edited by you.
+Data layers (kept apart, priority user edit > database > local):
+  A database = assets/artists.json (never modified at runtime)
+  B user = localStorage "wave.catalog" (edits, pictures, match corrections) + existing artist pictures
+  C local = detected from the music library (names, songs, counts, artwork) - rebuilt on every scan.
+  Editing a name never breaks matching: the original name/aliases always stay matchable.
+Unchanged: local-only Artists library, playback, backup/recovery engine, storage architecture.

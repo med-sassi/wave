@@ -2022,6 +2022,97 @@ body.glass #pickDone:disabled{background:rgba(255,255,255,.09);color:var(--muted
 .lib-songs.ar-songs .t-title{font-size:14.5px;font-weight:700}
 .lib-songs.ar-songs .t-artist{font-size:12.5px}
 .lib-songs.ar-songs .icon-btn{width:34px;height:34px}
+
+/* ===== Wave 3.15.2: artist system polish ===== */
+/* the purple came from the cover-derived --hero tint and a hero gradient that started below the filter bar (hard edge): artist screens use one neutral, full-bleed backdrop instead */
+body.view-artists{background:radial-gradient(900px 440px at 50% -8%,color-mix(in srgb,var(--acc) 7%,transparent),transparent 72%),#09090d!important}
+.col-hero.ar-hero{background:none!important;margin:0;padding:34px 0 4px;width:auto}
+body.view-artists .cf-slot{padding-top:env(safe-area-inset-top,0px);margin-bottom:6px}
+body.view-artists .cf-top{align-items:center}
+body.view-artists .cf-search,body.view-artists .ar-search{height:48px;border-radius:24px;padding:0 8px 0 16px;background:#14151a;border:1px solid rgba(255,255,255,.07);box-shadow:none}
+body.view-artists .ar-search{padding:0 16px}
+body.view-artists .cf-search:focus-within,body.view-artists .ar-search:focus-within{background:#17181e;border-color:color-mix(in srgb,var(--acc) 50%,transparent);box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 12%,transparent)}
+body.view-artists .cf-btn,body.view-artists .ar-bar .round-btn{width:48px;height:48px;border-radius:50%;background:#14151a;border:1px solid rgba(255,255,255,.07);box-shadow:none}
+body.view-artists .cf-btn.on,body.view-artists .ar-fbtn.on{color:var(--acc);border-color:color-mix(in srgb,var(--acc) 45%,transparent);background:color-mix(in srgb,var(--acc) 10%,#14151a)}
+.ar-bar{align-items:center}
+/* one button system: primary (accent) / secondary (dark surface) / utility (quiet outline) */
+.ab{position:relative;overflow:hidden;display:inline-flex;align-items:center;justify-content:center;gap:7px;height:40px;padding:0 15px;border-radius:13px;font-size:13.5px;font-weight:650;color:var(--text);background:#14151a;border:1px solid rgba(255,255,255,.08);transition:transform .12s,background .15s,border-color .15s;-webkit-tap-highlight-color:transparent}
+.ab svg{width:17px;height:17px;flex:none}
+.ab:active{transform:scale(.96);background:#1c1d24}
+.ab.icon{width:40px;padding:0}
+.ab.util{background:transparent;color:var(--muted);border-color:rgba(255,255,255,.07);font-weight:600}
+.ab.util:active{color:var(--text);background:rgba(255,255,255,.05)}
+.ab.primary{background:var(--acc);color:var(--on-acc);border-color:transparent;font-weight:750}
+.ab.primary:active{background:color-mix(in srgb,var(--acc) 85%,#000)}
+.ab.danger{color:#ff9d9a;background:rgba(255,120,110,.08);border-color:rgba(255,120,110,.18)}
+.ab.wide{width:100%;height:48px;border-radius:15px;font-size:14.5px}
+.ab:disabled{opacity:.4;pointer-events:none}
+.ab-row{display:flex;gap:8px;justify-content:center;align-items:center;margin:0 0 18px;flex-wrap:wrap}
+.ar-bar2 .btn-wide{height:44px;border-radius:14px}
+.ar-bar2 .btn-wide.ghost{background:#14151a;border:1px solid rgba(255,255,255,.08)}
+.ai-meta{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.ai-meta:empty{display:none}
+.ai-sub{font-size:11.5px;color:var(--faint)}
+.ver-chip{display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 9px;border-radius:999px;font-size:11px;font-weight:650;color:var(--faint);border:1px solid rgba(255,255,255,.08);background:transparent}
+.ver-chip svg{width:12px;height:12px}
+.ver-chip.partially_verified,.ver-chip.fully_verified{color:var(--acc);border-color:color-mix(in srgb,var(--acc) 30%,transparent)}
+.ver-chip:active{background:rgba(255,255,255,.06)}
+.ai-acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:2px}
+.ai-acts .ab{height:38px;font-size:13px}
+/* artwork */
+.ar-hero .col-cover.round{isolation:isolate}
+.ar-hero .col-cover.round::before{content:"";position:absolute;inset:-12%;border-radius:50%;z-index:-1;background:radial-gradient(closest-side,color-mix(in srgb,var(--acc) 20%,transparent),transparent 72%)}
+.ar-hero .av img{object-fit:cover;animation:arimg .45s ease both}
+@keyframes arimg{from{opacity:0;transform:scale(1.04)}to{opacity:1;transform:none}}
+.ar-hero .cover-cam{width:32px;height:32px;background:#14151a;color:var(--text);border:1px solid rgba(255,255,255,.14);box-shadow:0 4px 12px rgba(0,0,0,.5)}
+.ar-hero .cover-cam svg{width:15px;height:15px}
+/* library filter buttons */
+.ar-filters{grid-template-columns:repeat(2,minmax(0,1fr));background:#101116;border:1px solid rgba(255,255,255,.06)}
+.ar-sel{display:flex;flex-direction:column;gap:3px;min-width:0;text-align:left;padding:9px 12px;border-radius:13px;background:#14151a;border:1px solid rgba(255,255,255,.07);transition:transform .12s,border-color .15s}
+.ar-sel:active{transform:scale(.97)}
+.ar-sel span{font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--faint)}
+.ar-sel b{font-size:14px;font-weight:650;color:var(--text)}
+.ar-sel.set{border-color:color-mix(in srgb,var(--acc) 40%,transparent)}.ar-sel.set b{color:var(--acc)}
+/* Wave bottom sheets */
+dialog.sheet{width:min(520px,100%);max-width:100%;max-height:82dvh;height:fit-content!important;margin:auto auto 0;border-radius:26px 26px 0 0;border:1px solid rgba(255,255,255,.07);border-bottom:0;background:#101116;box-shadow:0 -20px 60px rgba(0,0,0,.6)}
+dialog.sheet::backdrop{background:rgba(0,0,0,.55);backdrop-filter:none}
+.dlg.sel{flex:0 1 auto!important;padding:10px 18px calc(16px + env(safe-area-inset-bottom,0px));touch-action:pan-y;overflow:hidden}
+.sel .sheet-grip{align-self:center;flex:none;width:38px;height:4px;border-radius:4px;background:rgba(255,255,255,.2);margin:0 0 12px}
+.sel-head h3{font-size:18px;font-weight:800;letter-spacing:-.02em}
+.sel-head p{margin:6px 0 0;color:var(--muted);font-size:13.5px;line-height:1.45}
+.sel-head{flex:none;margin-bottom:10px}
+.sel-scroll{flex:0 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;margin:0 -8px;padding:0 8px;display:flex;flex-direction:column;gap:2px}
+.sel-opt{display:flex;align-items:center;gap:14px;width:100%;min-height:52px;padding:8px 12px;border-radius:14px;text-align:left;flex:none;transition:background .15s}
+.sel-opt:active{background:rgba(255,255,255,.06)}
+.sel-opt.on{background:color-mix(in srgb,var(--acc) 11%,transparent)}
+.sel-ind{width:22px;height:22px;border-radius:50%;border:2px solid rgba(255,255,255,.22);flex:none;display:grid;place-items:center;transition:border-color .15s}
+.sel-ind::after{content:"";width:10px;height:10px;border-radius:50%;background:var(--acc);transform:scale(0);transition:transform .2s cubic-bezier(.3,1.6,.5,1)}
+.sel-opt.on .sel-ind{border-color:var(--acc)}.sel-opt.on .sel-ind::after{transform:scale(1)}
+.sel-tx{display:flex;flex:1;min-width:0;justify-content:space-between;align-items:baseline;gap:10px}
+.sel-tx b{font-size:15.5px;font-weight:600}.sel-opt.on .sel-tx b{color:var(--text);font-weight:750}
+.sel-tx small{color:var(--faint);font-size:12.5px}
+.sel-foot{flex:none;display:flex;gap:8px;padding-top:12px}.sel-foot.col{flex-direction:column}
+.sel-note{color:var(--faint);font-size:12.5px;margin:10px 4px 0}
+.vf-row{display:flex;gap:12px;align-items:flex-start;padding:10px 6px}
+.vf-row i{width:9px;height:9px;border-radius:50%;margin-top:6px;flex:none;background:rgba(255,255,255,.22)}
+.vf-row.ok i{background:var(--acc)}.vf-row.part i,.vf-row.der i{background:transparent;border:2px solid var(--acc)}.vf-row.usr i{background:#8aa0b8}.vf-row.none i{background:transparent;border:2px solid rgba(255,255,255,.2)}
+.vf-row b{display:block;font-size:14.5px}.vf-row span{display:block;font-size:12.5px;color:var(--muted);margin-top:1px}.vf-row small{display:block;font-size:11.5px;color:var(--faint);margin-top:2px}
+/* artist editor */
+#aeDlg{background:#101116;max-height:92dvh}
+.dlg.ap#aeRoot{padding:10px 18px 0}
+.ae-ttl{min-width:0}.ae-ttl h3{font-size:18px;font-weight:800}.ae-ttl p{color:var(--muted);font-size:13px;margin:2px 0 0}
+.ae-form{padding:6px 0 24px;gap:14px}
+.ae-two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ae-f input,.ae-f textarea{font-family:inherit;background:#17181e;border:1px solid rgba(255,255,255,.08);border-radius:13px;min-height:46px}
+.ae-f input:focus,.ae-f textarea:focus{outline:0;border-color:color-mix(in srgb,var(--acc) 55%,transparent);background:#1a1b21}
+.ae-pick{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:46px;padding:0 12px;border-radius:13px;background:#17181e;border:1px solid rgba(255,255,255,.08);text-align:left;transition:transform .12s}
+.ae-pick:active{transform:scale(.98)}.ae-pick b{font-weight:600;font-size:14.5px}.ae-pick svg{width:16px;height:16px;color:var(--faint)}
+.ae-ver{display:flex;align-items:center;gap:12px;width:100%;padding:11px 14px;border-radius:14px;background:#14151a;border:1px solid rgba(255,255,255,.07);text-align:left}
+.ae-ver>svg:first-child{width:18px;height:18px;color:var(--faint)}.ae-ver>svg:last-child{width:16px;height:16px;color:var(--faint);margin-left:auto}
+.ae-ver span{display:flex;flex-direction:column}.ae-ver b{font-size:14px}.ae-ver small{font-size:12px;color:var(--faint)}
+.ae-foot{display:flex;gap:8px;flex:none;padding:12px 0 calc(14px + env(safe-area-inset-bottom,0px));border-top:1px solid rgba(255,255,255,.06);background:#101116}
+.ae-foot .ab{flex:1;height:46px;border-radius:14px}.ae-foot .ab.primary{flex:1.4}
+.ae-opt{background:#14151a;border:1px solid rgba(255,255,255,.05)}
+.ae-list{margin-bottom:6px}
 </style>
 </head>
 <body>
@@ -2266,6 +2357,10 @@ body.glass #pickDone:disabled{background:rgba(255,255,255,.09);color:var(--muted
     </div>
     <div class="pk2-bar" id="pickBar"><span class="pk2-bc" id="pickBc"></span><span class="pk2-bt" id="pickBt"></span><button class="btn primary" id="pickDone" type="button">Add</button></div>
   </div>
+</dialog>
+
+<dialog id="selDlg" class="sheet" aria-label="Choose">
+  <div class="dlg sel" id="selRoot"></div>
 </dialog>
 
 <dialog id="aeDlg" class="wide">
@@ -4420,7 +4515,8 @@ function ingestCatalog(j) {
       id: r.artist_id.trim(), name: r.name.trim(), aliases: strList(r.aliases), type: strOrNull(r.type), country: strOrNull(r.country),
       region: strOrNull(r.region), subregion: strOrNull(r.subregion), genres: strList(r.genres), status: strOrNull(r.status),
       start: Number.isFinite(cs) && cs > 0 ? Math.round(cs) : null, bio: strOrNull(r.biography), image: strOrNull(r.image),
-      ver: strOrNull(r.verification_status) || 'unverified', note: strOrNull(r.identity_note)
+      ver: strOrNull(r.verification_status) || 'unverified', note: strOrNull(r.identity_note),
+      fv: r.field_verification && typeof r.field_verification === 'object' ? r.field_verification : {}, src: strList(r.metadata_source)
     };
     recs.push(rec); byId.set(rec.id, rec);
   }
@@ -4451,14 +4547,14 @@ function loadCatalog() {
     .then(() => { arCache = null; if (onArtistsScreen()) renderView(); });
 }
 const onArtistsScreen = () => (view.name === 'home' && homeTab === 'artists') || (view.name === 'library' && libTab === 'artists') || view.name === 'artist';
-const FIELDS = ['aliases', 'country', 'region', 'subregion', 'genres', 'type', 'status', 'start', 'bio'];
+const FIELDS = ['name', 'aliases', 'country', 'region', 'subregion', 'genres', 'type', 'status', 'start', 'bio'];
 function effRec(r) {
   const e = CAT.edits[r.id]; if (!e || !e.f) return r;
   const o = Object.assign({}, r); let any = false;
   FIELDS.forEach(k => { if (Object.prototype.hasOwnProperty.call(e.f, k)) { o[k] = e.f[k]; any = true; } });
   o.edited = any; return o;
 }
-const blankRec = name => ({ id: 'l:' + nameKey(name), name, aliases: [], type: null, country: null, region: null, subregion: null, genres: [], status: null, start: null, bio: null, image: null, ver: 'local', note: null, local: true });
+const blankRec = name => ({ id: 'l:' + nameKey(name), name, fv: {}, src: [], aliases: [], type: null, country: null, region: null, subregion: null, genres: [], status: null, start: null, bio: null, image: null, ver: 'local', note: null, local: true });
 const catPicOf = id => { const p = CAT.pics[id]; return p && typeof p.u === 'string' ? p.u : null; };
 /* which catalog artist is this local artist? exact name or alias (accent/case/punctuation-insensitive), never "similar" names */
 function matchRec(localName, keys) {
@@ -4472,7 +4568,7 @@ function matchRec(localName, keys) {
 }
 function buildKeys(eff) {
   const m = new Map(), add = (k, id) => { if (!k) return; let s = m.get(k); if (!s) m.set(k, s = new Set()); s.add(id); };
-  eff.forEach(r => { add(nameKey(r.name), r.id); r.aliases.forEach(a => add(nameKey(a), r.id)); });
+  eff.forEach(r => { const o = DB.byId.get(r.id) || r; add(nameKey(o.name), r.id); add(nameKey(r.name), r.id); o.aliases.forEach(a => add(nameKey(a), r.id)); r.aliases.forEach(a => add(nameKey(a), r.id)); });
   return m;
 }
 const collator = new Intl.Collator(undefined, { sensitivity: 'base', numeric: true });
@@ -4497,7 +4593,7 @@ function catEntries() {
   const bump = (m, v) => m.set(v, (m.get(v) || 0) + 1);
   all.forEach(e => {
     const r = e.rec; e.n = e.ids.length; e.unk = isUnknownArtist(e.name);
-    e.sx = norm([e.name, ...r.aliases, ...e.names].join(' '));
+    e.sx = norm([e.name, ...(e.cid && DB.byId.get(e.cid) ? [DB.byId.get(e.cid).name] : []), ...r.aliases, ...e.names].join(' '));
     e.gset = new Set(r.genres.map(g => g.toLowerCase()));
     if (!e.unk && e.n > 0) { r.genres.forEach(g => bump(opt.genre, g)); ['country', 'region', 'subregion', 'type', 'status'].forEach(f => { if (r[f]) bump(opt[f], r[f]); }); }
   });
@@ -4558,24 +4654,29 @@ function artistsGridHTML() {
   return artistsPageHTML(l);
 }
 function arCountText() { const l = arFiltered(); return `${l.length.toLocaleString()} ${l.length === 1 ? 'artist' : 'artists'} on this phone`; }
-function arSelect(f, label, opts, extra) {
-  const cur = arState.f[f];
-  return `<label class="ar-sel"><span>${label}</span><select data-arf="${f}" aria-label="${label}"><option value="">All</option>${extra || ''}${opts.map(([v, t]) => `<option value="${esc(v)}"${cur === v ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></label>`;
+const AR_FLAB = { genre: 'Genre', country: 'Country', region: 'Region', subregion: 'Subregion', status: 'Status', type: 'Type' };
+function arOptions(f) {
+  const o = arCache.opt[f], pretty = f === 'type' ? typeLabel : f === 'status' ? cap1 : v => v;
+  const list = f === 'type' || f === 'status' ? Array.from(o).sort((a, b) => b[1] - a[1]) : Array.from(o).sort((a, b) => collator.compare(a[0], b[0]));
+  const out = [['', 'All']]; if (f === 'type' || f === 'status') out.push(['unknown', 'Unknown']);
+  return out.concat(list.map(([v, c]) => [v, pretty(v), String(c)]));
+}
+const arFLabel = f => { const v = arState.f[f]; return !v ? 'All' : v === 'unknown' ? 'Unknown' : f === 'type' ? typeLabel(v) : f === 'status' ? cap1(v) : v; };
+async function arPick(f) {
+  if (!arCache) arCache = catEntries();
+  const opts = arOptions(f), r = await sheetSelect({ title: AR_FLAB[f], options: opts.map(o => ({ v: o[0], label: o[1], sub: o[2] })), value: arState.f[f] });
+  if (r === undefined) return;
+  arState.f[f] = r; renderView();
 }
 function arFiltersHTML() {
-  const o = arCache.opt, list = m => Array.from(m).sort((a, b) => collator.compare(a[0], b[0])).map(([v, c]) => [v, `${v} (${c})`]);
-  const gOpts = list(o.genre), cOpts = list(o.country), rOpts = list(o.region), sOpts = list(o.subregion);
-  const tOpts = Array.from(o.type).sort((a, b) => b[1] - a[1]).map(([v, c]) => [v, `${typeLabel(v)} (${c})`]);
-  const stOpts = Array.from(o.status).sort((a, b) => b[1] - a[1]).map(([v, c]) => [v, `${cap1(v)} (${c})`]);
-  const u = (f, t) => `<option value="unknown"${arState.f[f] === 'unknown' ? ' selected' : ''}>${t}</option>`;
-  return `<div class="ar-filters" id="arFilters">${arSelect('genre', 'Genre', gOpts)}${arSelect('country', 'Country', cOpts)}${arSelect('region', 'Region', rOpts)}${arSelect('subregion', 'Subregion', sOpts)}${arSelect('status', 'Status', stOpts, u('status', 'Unknown'))}${arSelect('type', 'Type', tOpts, u('type', 'Unknown'))}
-    <button class="btn small ar-clear" data-act="ar-clear"${arFilterCount() ? '' : ' disabled'}>Clear filters</button></div>`;
+  return `<div class="ar-filters" id="arFilters">${Object.keys(AR_FLAB).map(f => `<button class="ar-sel${arState.f[f] ? ' set' : ''}" data-act="ar-pick" data-f="${f}" aria-haspopup="dialog"><span>${AR_FLAB[f]}</span><b class="trunc">${esc(arFLabel(f))}</b></button>`).join('')}
+    <button class="ab util ar-clear" data-act="ar-clear"${arFilterCount() ? '' : ' disabled'}>Clear filters</button></div>`;
 }
 function artistsView() {
   arCache = catEntries(); arState.shown = AR_PAGE;
   const nf = arFilterCount();
   if (!arCache.all.some(e => e.ids.length)) return `<div class="empty"><h3>No artists yet</h3><p>${DB.error ? 'The artist catalog could not be read.' : 'Artists appear once you have songs.'}</p></div>`;
-  return `<div class="ar-top"><div class="ar-bar"><label class="ar-search">${ico('search')}<input id="arSearch" type="search" value="${esc(arState.q)}" placeholder="Search artists or aliases" aria-label="Search artists" autocomplete="off" spellcheck="false" enterkeyhint="search"></label>
+  return `<div class="ar-top"><div class="ar-bar"><label class="ar-search">${ico('search')}<input id="arSearch" type="search" value="${esc(arState.q)}" placeholder="Search artists" aria-label="Search artists" autocomplete="off" spellcheck="false" enterkeyhint="search"></label>
     <button class="round-btn ar-fbtn${arState.fopen || nf ? ' on' : ''}" data-act="ar-filters" aria-label="Filters" aria-expanded="${arState.fopen}" title="Filters">${ico('sliders')}${nf ? `<b class="ar-badge">${nf}</b>` : ''}</button>
     <button class="round-btn" data-act="ar-layout" aria-label="${arState.view === 'grid' ? 'Show as list' : 'Show as grid'}" title="${arState.view === 'grid' ? 'List' : 'Grid'}">${ico(arState.view === 'grid' ? 'list' : 'grid')}</button></div>
     <div id="arFWrap"${arState.fopen ? '' : ' hidden'}>${arFiltersHTML()}</div>
@@ -4617,64 +4718,164 @@ function resolveEntry(navId) {
 }
 const VERIFY_TXT = { unverified: 'Not verified', partially_verified: 'Partly verified', fully_verified: 'Verified', local: 'From your library' };
 function infoLine(label, val) { return val ? `<div class="ai-row"><span>${label}</span><b dir="auto">${esc(val)}</b></div>` : ''; }
-function artistInfoHTML(e, extra = '') {
+/* How the three kinds of artist data are combined (highest priority first):
+   B  what you edited (wave.catalog edits/pics)  >  A  the bundled worldwide database  >  C  what is detected locally.
+   Each layer is stored on its own and never copied into another one. */
+function fvClass(v) {
+  const t = String(v || '').toLowerCase();
+  if (!t || t.includes('missing')) return ['none', 'Not available', ''];
+  if (/^unknown|not-established/.test(t)) return ['none', 'Not established', v.replace(/^unknown;?\s*/i, '')];
+  if (t.includes('inference') || t.includes('inferred')) return ['inf', 'Inferred, not checked', v];
+  if (t.includes('derived') || t.includes('standardized')) return ['der', 'Derived from other data', v];
+  if (t.includes('partially') || t.includes('limited') || t.includes('approximate') || t.includes('broad')) return ['part', 'Partly checked', v];
+  return ['ok', 'Checked against sources', /^source-backed$/i.test(v) ? '' : v];
+}
+const VFIELDS = [['type', 'Type', 'type'], ['country', 'Country', 'country'], ['region', 'Region', 'region'], ['subregion', 'Subregion', 'subregion'], ['genres', 'Genres', 'genres'], ['status', 'Status', 'status'], ['career_start', 'Career start', 'start'], ['biography', 'Biography', 'bio']];
+function verifyHTML(e) {
+  const r = e.rec, o = DB.byId.get(r.id) || r, ed = CAT.edits[r.id] && CAT.edits[r.id].f || {};
+  const rows = VFIELDS.map(([k, lab, f]) => {
+    const edited = Object.prototype.hasOwnProperty.call(ed, f), val = r[f], has = Array.isArray(val) ? val.length : val;
+    if (!has && !edited) return '';
+    const c = edited ? ['usr', 'Edited by you', 'Your own information, not checked'] : fvClass(o.fv[k]);
+    return `<div class="vf-row ${c[0]}"><i></i><div><b>${lab}</b><span>${esc(c[1])}</span>${c[2] ? `<small>${esc(c[2])}</small>` : ''}</div></div>`;
+  }).join('');
+  const dom = Array.from(new Set(o.src.map(u => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch (er) { return ''; } }).filter(Boolean)));
+  const head = r.ver === 'fully_verified' ? 'Verified' : r.ver === 'partially_verified' ? 'Partly verified' : 'Not verified';
+  const lead = r.ver === 'partially_verified' ? 'Some of these details were matched with public sources. The rest is not confirmed.' : r.ver === 'fully_verified' ? 'These details were checked against sources.' : 'These details come from Wave’s artist list and have not been checked. They may be incomplete or wrong.';
+  return `<span class="sheet-grip" aria-hidden="true"></span><div class="sel-head"><h3>${head}</h3><p>${lead}</p></div>
+    <div class="sel-scroll">${rows || '<p class="sel-note">No details are recorded for this artist yet.</p>'}${dom.length ? `<p class="sel-note">Sources: ${esc(dom.join(', '))}</p>` : ''}</div>
+    <div class="sel-foot"><button class="ab wide" data-sv="ok">Done</button></div>`;
+}
+function artistInfoHTML(e) {
   const r = e.rec, place = [r.subregion && r.subregion !== r.region ? r.subregion : '', r.region].filter(Boolean).join(', ');
   const chips = [r.type ? typeLabel(r.type) : '', r.status ? cap1(r.status) : '', ...r.genres].filter(Boolean);
   const rows = [infoLine('Country', r.country), infoLine('Region', place), infoLine('Also known as', r.aliases.join(' · ')), infoLine('Career start', r.start ? String(r.start) : '')].join('');
-  const tags = [];
-  if (!r.local) tags.push(r.ver === 'fully_verified' ? 'Verified' : r.ver === 'partially_verified' ? 'Partly verified · some details are not fully checked' : 'Not verified · details may be incomplete');
-  if (r.edited) tags.push('Edited by you');
   const long = r.bio && r.bio.length > 170;
   const m = !e.cid && e.names[0] ? matchRec(e.names[0]) : null;
-  const wrong = e.cid && e.names.length ? `<button class="ai-link" data-act="cat-link" data-name="${esc(e.names[0])}">Wrong artist?</button>` : '';
-  const link = !e.cid && !isUnknownArtist(e.name) ? `<button class="ai-link" data-act="cat-link" data-name="${esc(e.name)}">${m && m.how === 'ambiguous' ? 'Choose the right catalog artist' : 'Link to a catalog artist'}</button>` : '';
-  const edit = `<button class="ai-link" data-act="cat-edit" data-id="${esc(r.id)}" data-name="${esc(e.name)}">Edit Artist Information</button>`;
+  const vlab = r.local ? '' : r.ver === 'fully_verified' ? 'Verified' : r.ver === 'partially_verified' ? 'Partly verified' : 'Not verified';
+  const ver = vlab ? `<button class="ver-chip ${r.ver}" data-act="ver-info" data-id="${esc(r.id)}" data-name="${esc(e.name)}" aria-label="${vlab}. Tap for details">${ico('info')}${vlab}</button>` : '';
+  const sub = [r.edited ? 'Edited by you' : '', r.local ? 'Not in the artist catalog' : ''].filter(Boolean).join(' · ');
+  const wrongLab = m && m.how === 'ambiguous' ? 'Choose the right artist' : 'Wrong artist?';
+  const nm = e.names[0] || e.name;
   const body = `${chips.length ? `<div class="ai-chips">${chips.map(c => `<span>${esc(c)}</span>`).join('')}</div>` : ''}
     ${r.bio ? `<p class="ai-bio${long ? ' clamp' : ''}" dir="auto">${esc(r.bio)}</p>${long ? '<button class="ai-more" data-act="ai-bio">Read more</button>' : ''}` : ''}
-    ${rows ? `<div class="ai-rows">${rows}</div>` : ''}${r.note ? `<p class="ai-note">${esc(r.note)}</p>` : ''}${tags.length ? `<p class="ai-tag">${esc(tags.join(' · '))}</p>` : ''}`;
-  return `<section class="ai-card" aria-label="Artist information">${body.replace(/\s+/g, ' ').trim() ? body : ''}<div class="ai-acts">${edit}${wrong}${link}${extra}</div></section>`;
+    ${rows ? `<div class="ai-rows">${rows}</div>` : ''}${r.note ? `<p class="ai-note">${esc(r.note)}</p>` : ''}`;
+  return `<section class="ai-card" aria-label="Artist information">${body.replace(/\s+/g, ' ').trim() ? body : ''}
+    <div class="ai-meta">${ver}${sub ? `<span class="ai-sub">${esc(sub)}</span>` : ''}</div>
+    <div class="ai-acts"><button class="ab util" data-act="cat-edit" data-id="${esc(r.id)}" data-name="${esc(e.name)}">${ico('edit')}Edit Artist Information</button>${isUnknownArtist(nm) ? '' : `<button class="ab util" data-act="cat-link" data-name="${esc(nm)}">${ico('merge')}${wrongLab}</button>`}</div></section>`;
 }
 /* edit dialog */
-const ae = { id: null, name: '', mode: 'edit', q: '' };
+/* ---------- Wave bottom sheets (selection, choice, information) ---------- */
+let sheetTok = 0;
+function sheetOpen(html) {
+  return new Promise(res => {
+    const d = $('#selDlg'), r = $('#selRoot'); let out;
+    r.innerHTML = html; r.style.transform = '';
+    r.onclick = e => {
+      const b = e.target.closest('[data-sv]'); if (!b) return;
+      out = b.dataset.sv;
+      if (b.classList.contains('sel-opt')) { r.querySelectorAll('.sel-opt').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-checked', x === b); }); setTimeout(() => d.close(), 140); }
+      else d.close();
+    };
+    const tok = ++sheetTok, h = () => { if (tok === sheetTok && d.open) return; d.removeEventListener('close', h); res(tok === sheetTok ? out : undefined); };
+    d.addEventListener('close', h); d.showModal(); if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
+    const on = r.querySelector('.sel-opt.on'); if (on) on.scrollIntoView({ block: 'center' });
+  });
+}
+async function sheetSelect({ title, options, value, note }) {
+  const html = `<span class="sheet-grip" aria-hidden="true"></span><div class="sel-head"><h3>${esc(title)}</h3>${note ? `<p>${esc(note)}</p>` : ''}</div>
+    <div class="sel-scroll" role="radiogroup" aria-label="${esc(title)}">${options.map((o, i) => `<button class="sel-opt${o.v === value ? ' on' : ''}" role="radio" aria-checked="${o.v === value}" data-sv="${i}"><span class="sel-ind"></span><span class="sel-tx"><b>${esc(o.label)}</b>${o.sub ? `<small>${esc(o.sub)}</small>` : ''}</span></button>`).join('')}</div>`;
+  const i = await sheetOpen(html); return i === undefined ? undefined : options[+i].v;
+}
+function sheetChoice({ title, text, actions }) {
+  return sheetOpen(`<span class="sheet-grip" aria-hidden="true"></span><div class="sel-head"><h3>${esc(title)}</h3><p>${esc(text)}</p></div>
+    <div class="sel-foot col">${actions.map(a => `<button class="ab wide ${a.kind || ''}" data-sv="${a.v}">${esc(a.label)}</button>`).join('')}</div>`);
+}
+(function sheetDrag() {                                         // drag the handle or title down to dismiss
+  const d = $('#selDlg'), r = $('#selRoot'); let y0 = null, dy = 0;
+  d.addEventListener('click', e => { if (e.target === d) d.close(); });
+  r.addEventListener('pointerdown', e => { if (e.target.closest('.sheet-grip,.sel-head')) { y0 = e.clientY; dy = 0; r.style.transition = 'none'; } });
+  window.addEventListener('pointermove', e => { if (y0 === null) return; dy = Math.max(0, e.clientY - y0); r.style.transform = `translateY(${dy}px)`; });
+  const up = () => { if (y0 === null) return; y0 = null; r.style.transition = 'transform .2s'; if (dy > 90) d.close(); else r.style.transform = ''; };
+  window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
+})();
+/* ---------- edit dialog ---------- */
+const ae = { id: null, name: '', mode: 'edit', q: '', d: null, d0: '', typeFirst: true };
 const catBase = id => id.startsWith('l:') ? blankRec(ae.name) : DB.byId.get(id);
-function openCatEdit(id, name) { ae.id = id; ae.name = name; ae.mode = 'edit'; renderAE(); $('#aeDlg').showModal(); }
+const aeEff = () => effRec(Object.assign({}, catBase(ae.id), { id: ae.id }));
+const TYPES = [['', 'Unknown'], ['solo', 'Solo artist'], ['duo', 'Duo'], ['group', 'Group'], ['band', 'Band'], ['other', 'Other']];
+const STATUSES = [['', 'Unknown'], ['active', 'Active'], ['inactive', 'Inactive']];
+const FTXT = ['name', 'aliases', 'country', 'region', 'subregion', 'genres', 'start', 'bio'];
+function openCatEdit(id, name) {
+  ae.id = id; ae.name = name; ae.mode = 'edit';
+  const r = aeEff();
+  ae.d = { name: r.name || '', aliases: r.aliases.join(', '), country: r.country || '', region: r.region || '', subregion: r.subregion || '', genres: r.genres.join(', '), type: r.type || '', status: r.status || '', start: r.start ? String(r.start) : '', bio: r.bio || '' };
+  ae.d0 = JSON.stringify(ae.d); renderAE(); $('#aeDlg').showModal(); if (document.activeElement) document.activeElement.blur();
+}
+function aeRead() { FTXT.forEach(k => { const el = $('#aeF-' + k); if (el) ae.d[k] = el.value; }); return ae.d; }
+const aeDirty = () => ae.mode === 'edit' && ae.d && JSON.stringify(aeRead()) !== ae.d0;
+async function aeRequestClose() {
+  if (ae.mode === 'edit' && aeDirty()) {
+    const c = await sheetChoice({ title: 'Unsaved changes', text: 'You changed this artist’s information but haven’t saved it.', actions: [{ label: 'Save', v: 'save', kind: 'primary' }, { label: 'Discard changes', v: 'discard', kind: 'danger' }, { label: 'Keep editing', v: 'keep' }] });
+    if (c === 'save') aeSave(); else if (c === 'discard') $('#aeDlg').close();
+    return;
+  }
+  $('#aeDlg').close();
+}
+function aePickText(k) { const o = (k === 'type' ? TYPES : STATUSES).find(x => x[0] === ae.d[k]); return o ? o[1] : 'Unknown'; }
 function aeResults() { const q = norm(ae.q.trim()); return DB.recs.filter(r => !q || norm(r.name + ' ' + r.aliases.join(' ')).includes(q)).slice(0, 40); }
 function renderAE() {
   const root = $('#aeRoot'); if (!root) return;
   if (ae.mode === 'link') {
     const l = aeResults();
-    root.innerHTML = `<span class="sheet-grip" aria-hidden="true"></span><div class="am-head"><h3 class="trunc" dir="auto">Which artist is “${esc(ae.name)}”?</h3><button class="icon-btn" data-act="ae-close" aria-label="Close">${ico('close')}</button></div>
+    root.innerHTML = `<span class="sheet-grip" aria-hidden="true"></span><div class="am-head"><div class="ae-ttl"><h3 class="trunc" dir="auto">Wrong artist?</h3><p class="trunc" dir="auto">Which artist is “${esc(ae.name)}”?</p></div><button class="icon-btn" data-act="ae-close" aria-label="Close">${ico('close')}</button></div>
       <label class="ar-search">${ico('search')}<input id="aeSearch" type="search" value="${esc(ae.q)}" placeholder="Search the artist catalog" autocomplete="off" spellcheck="false"></label>
       <div class="ae-list" id="aeList">${aeListHTML(l)}</div>
-      <div class="ae-foot"><button class="btn" data-act="ae-none">Not in the catalog</button><button class="btn" data-act="ae-auto">Match automatically</button></div>`;
+      <div class="ae-foot"><button class="ab" data-act="ae-none">Not in the catalog</button><button class="ab" data-act="ae-auto">Match automatically</button></div>`;
     return;
   }
-  const r = effRec(Object.assign({}, catBase(ae.id), { id: ae.id })), has = !!CAT.edits[ae.id];
-  const fld = (id, lab, v, ph) => `<label class="ae-f"><span>${lab}</span><input id="${id}" value="${esc(v)}" placeholder="${ph || 'Unknown'}" autocomplete="off"></label>`;
-  const sel = (id, lab, v, opts, fmt = typeLabel) => `<label class="ae-f"><span>${lab}</span><select id="${id}"><option value="">Unknown</option>${opts.map(o => `<option value="${o}"${v === o ? ' selected' : ''}>${fmt(o)}</option>`).join('')}${v && !opts.includes(v) ? `<option value="${esc(v)}" selected>${esc(v)}</option>` : ''}</select></label>`;
-  root.innerHTML = `<span class="sheet-grip" aria-hidden="true"></span><div class="am-head"><h3 class="trunc" dir="auto">${esc(ae.name)}</h3><button class="icon-btn" data-act="ae-close" aria-label="Close">${ico('close')}</button></div>
-    <p class="ap-note">Your changes stay on this phone, apart from the artist catalog, and are kept when the catalog is updated.</p>
-    <div class="ae-form">${fld('aeAliases', 'Also known as (comma separated)', r.aliases.join(', '), 'None')}${fld('aeCountry', 'Country', r.country || '')}${fld('aeRegion', 'Region', r.region || '')}${fld('aeSub', 'Subregion', r.subregion || '')}${fld('aeGenres', 'Genres (comma separated)', r.genres.join(', '))}
-    ${sel('aeType', 'Type', r.type || '', ['solo', 'duo', 'group', 'band', 'other'])}${sel('aeStatus', 'Status', r.status || '', ['active', 'inactive'], cap1)}
-    <label class="ae-f"><span>Career start (year)</span><input id="aeStart" inputmode="numeric" maxlength="4" value="${r.start || ''}" placeholder="Unknown"></label>
-    <label class="ae-f"><span>Biography</span><textarea id="aeBio" rows="5" placeholder="Unknown">${esc(r.bio || '')}</textarea></label></div>
-    <div class="ae-foot">${has ? '<button class="btn" data-act="ae-reset">Reset to original</button>' : ''}<button class="btn primary" data-act="ae-save">Save</button></div>`;
+  const r = aeEff(), has = !!CAT.edits[ae.id], d = ae.d, loc = !!r.local;
+  const fld = (k, lab, ph, extra = '') => `<label class="ae-f"><span>${lab}</span><input id="aeF-${k}" value="${esc(d[k])}" placeholder="${ph || 'Unknown'}" autocomplete="off" ${extra}></label>`;
+  const pick = (k, lab) => `<div class="ae-f"><span>${lab}</span><button type="button" class="ae-pick" data-act="ae-pick-${k}" aria-haspopup="dialog"><b id="aeP-${k}">${esc(aePickText(k))}</b>${ico('chev-right')}</button></div>`;
+  const vl = loc ? '' : (r.ver === 'fully_verified' ? 'Verified' : r.ver === 'partially_verified' ? 'Partly verified' : 'Not verified');
+  root.innerHTML = `<span class="sheet-grip" aria-hidden="true"></span><div class="am-head"><div class="ae-ttl"><h3 class="trunc" dir="auto">Edit Artist Information</h3><p class="trunc" dir="auto">${esc(ae.name)}</p></div><button class="icon-btn" data-act="ae-close" aria-label="Close">${ico('close')}</button></div>
+    <div class="ae-form" id="aeForm"><p class="ap-note">Your changes are saved on this phone, apart from the artist database, and are kept when the database is updated.</p>
+    ${loc ? '' : fld('name', 'Name', '')}${fld('aliases', 'Also known as (comma separated)', 'None')}
+    <div class="ae-two">${fld('country', 'Country')}${fld('region', 'Region')}</div>${fld('subregion', 'Subregion')}${fld('genres', 'Genres (comma separated)')}
+    <div class="ae-two">${pick('type', 'Artist type')}${pick('status', 'Activity status')}</div>
+    ${fld('start', 'Career start (year)', '', 'inputmode="numeric" maxlength="4"')}
+    <label class="ae-f"><span>Biography</span><textarea id="aeF-bio" rows="5" placeholder="Unknown">${esc(d.bio)}</textarea></label>
+    ${vl ? `<button type="button" class="ae-ver" data-act="ver-info" data-id="${esc(ae.id)}" data-name="${esc(ae.name)}">${ico('info')}<span><b>${vl}</b><small>See which information is checked</small></span>${ico('chev-right')}</button>` : ''}</div>
+    <div class="ae-foot">${has ? '<button class="ab" data-act="ae-reset">Reset</button>' : ''}<button class="ab" data-act="ae-close">Cancel</button><button class="ab primary" data-act="ae-save">Save</button></div>`;
 }
 function aeListHTML(l) {
   return l.length ? l.map(r => `<button class="ae-opt" data-act="ae-pick" data-id="${esc(r.id)}"><b class="trunc" dir="auto">${esc(r.name)}</b><small class="trunc">${esc([r.country, r.genres[0], r.aliases.length ? 'aka ' + r.aliases[0] : ''].filter(Boolean).join(' · ') || r.id)}</small></button>`).join('') : '<div class="empty"><h3>No catalog artist found</h3></div>';
 }
 const csv = s => String(s || '').split(',').map(x => x.trim()).filter(Boolean);
 function aeSave() {
-  const base = Object.assign({}, catBase(ae.id), { id: ae.id }), f = {};
+  const base = Object.assign({}, catBase(ae.id), { id: ae.id }), f = {}, d = aeRead();
   const val = {
-    aliases: csv($('#aeAliases').value), country: strOrNull($('#aeCountry').value), region: strOrNull($('#aeRegion').value), subregion: strOrNull($('#aeSub').value),
-    genres: csv($('#aeGenres').value), type: strOrNull($('#aeType').value), status: strOrNull($('#aeStatus').value),
-    start: (() => { const n = parseInt($('#aeStart').value, 10); return Number.isFinite(n) && n > 1800 && n < 2200 ? n : null; })(), bio: strOrNull($('#aeBio').value)
+    name: strOrNull(d.name) || base.name, aliases: csv(d.aliases), country: strOrNull(d.country), region: strOrNull(d.region), subregion: strOrNull(d.subregion),
+    genres: csv(d.genres), type: strOrNull(d.type), status: strOrNull(d.status),
+    start: (() => { const n = parseInt(d.start, 10); return Number.isFinite(n) && n > 1800 && n < 2200 ? n : null; })(), bio: strOrNull(d.bio)
   };
   FIELDS.forEach(k => { if (JSON.stringify(val[k]) !== JSON.stringify(base[k])) f[k] = val[k]; });
-  if (Object.keys(f).length) CAT.edits[ae.id] = { n: ae.name, f }; else delete CAT.edits[ae.id];
+  if (Object.keys(f).length) CAT.edits[ae.id] = { n: DB.byId.has(ae.id) ? DB.byId.get(ae.id).name : ae.name, f }; else delete CAT.edits[ae.id];
   if (saveCAT()) { arCache = null; $('#aeDlg').close(); render(); toast('Artist information saved'); }
 }
+async function aeReset() {
+  const ok2 = await confirmDialog({ title: `Reset ${ae.name}?`, text: 'Your edits to this artist’s information are removed and the original database values return. Other artists and your pictures are not affected.', ok: 'Reset', cancel: 'Cancel' });
+  if (!ok2) return;
+  delete CAT.edits[ae.id]; if (saveCAT()) { arCache = null; $('#aeDlg').close(); render(); toast('Back to the original information'); }
+}
+async function aePickField(k) {
+  aeRead();
+  const v = await sheetSelect({ title: k === 'type' ? 'Artist type' : 'Activity status', options: (k === 'type' ? TYPES : STATUSES).map(o => ({ v: o[0], label: o[1] })), value: ae.d[k] });
+  if (v === undefined) return;                                  // closed without choosing: nothing changes, nothing is saved
+  ae.d[k] = v; const el = $('#aeP-' + k); if (el) el.textContent = aePickText(k);
+}
+$('#aeDlg').addEventListener('cancel', e => { if (ae.mode === 'edit' && aeDirty()) { e.preventDefault(); aeRequestClose(); } });
+$('#aeDlg').addEventListener('focusin', e => { const t = e.target; if (t && /INPUT|TEXTAREA/.test(t.tagName)) setTimeout(() => { try { t.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (er) {} }, 280); });
 function catPickPic(id, name) { coverMode = 'cat:' + id + '\n' + name; $('#coverInput').click(); }
 function catSetLink(local, id) {
   const k = nameKey(local); if (id === undefined) delete CAT.links[k]; else CAT.links[k] = id;
@@ -5498,7 +5699,7 @@ function collectionView(kind, id) {
     if (p.acc) hero = `hsl(${p.acc[0]} ${p.acc[1]}% 40%)`;
     empty = ['Let’s fill this playlist', 'Add songs from your library and they’ll show up here.'];
   }
-  hero = hero || `hsl(${hue} 50% 38%)`; heroColor = hero; colBar = { name, key };
+  hero = kind === 'artist' ? 'color-mix(in srgb,var(--acc) 14%,#0c0c10)' : (hero || `hsl(${hue} 50% 38%)`); heroColor = hero; const shownName = kind === 'artist' && catEnt && catEnt.cid ? catEnt.name : name; colBar = { name: shownName, key };
   const total = totalDur(ids);
   if (colFilter.key !== key) { colFilter.key = key; colReset(); }
   const ed = canEdit && plEdit;
@@ -5509,11 +5710,11 @@ function collectionView(kind, id) {
   h += eh ? `<div class="col-cover"><button class="cover-edit" data-act="pl-cover" data-id="${p.id}" aria-label="Change picture">${artHtml}<span class="cover-cam2">${ico('camera')}Change</span></button></div>` : `<div class="col-cover${round ? ' round' : ''}">${artHtml}</div>`;
   const icons = (canEdit && (plInfo || plEdit || plRm) ? `<button class="btn small edit-btn on" data-act="edit-done" aria-pressed="true">${ico('check')}Done</button>`
     : canEdit ? `<button class="btn small edit-btn" data-act="edit-info">${ico('edit')}Edit</button><button class="btn small add-btn" data-act="add-songs" data-id="${p.id}" aria-label="Add songs">${ico('plus')}Add</button><button class="round-btn sm ci-more" data-act="pl-menu" data-id="${p.id}" aria-haspopup="menu" aria-label="Playlist options" title="More">${ico('more')}</button>`
-    : kind === 'artist' ? `<button class="btn small add-btn" data-act="artist-add-songs" data-name="${esc(name)}" aria-label="Add songs to ${esc(name)}">${ico('plus')}Add</button>${ids.length ? `<button class="btn small" data-act="manage-artists" data-name="${esc(name)}">${ico('edit')}Manage</button>` : ''}`
+    : kind === 'artist' ? `<button class="ab" data-act="artist-add-songs" data-name="${esc(name)}" aria-label="Add songs to ${esc(name)}">${ico('plus')}Add</button>${ids.length ? `<button class="ab" data-act="manage-artists" data-name="${esc(name)}" aria-label="Manage ${esc(name)}">${ico('edit')}Manage</button>` : ''}<button class="ab icon" data-act="artist-more" data-id="${esc(ids.length || !catEnt || !catEnt.cid ? name : '@' + catEnt.cid)}" aria-label="More options" aria-haspopup="menu">${ico('more')}</button>`
     : (kind === 'mix' || kind === 'liked') && ids.length ? `<button class="round-btn sm" data-act="save-list" data-list="${esc(key)}" data-name="${esc(name)}" aria-label="Save as playlist" title="Save as playlist">${ico('playlist-add')}</button>` : '');
-  h += `<div class="col-meta"><p class="kind">${eh ? 'Name and picture' : plRm && canEdit ? 'Remove songs' : ed && canEdit ? 'Reorder songs' : label}</p>${eh ? `<label class="name-edit"><input id="plName" value="${esc(name)}" maxlength="60" autocomplete="off" enterkeyhint="done" aria-label="Playlist name"></label>` : `<h1 dir="auto">${esc(name)}</h1>`}<div class="pills"><span>${plural(ids.length, 'song')}</span>${total ? `<span>${longTime(total)}</span>` : ''}</div>${icons && kind !== 'artist' ? `<div class="col-icons">${icons}</div>` : ''}</div></header>`;
+  h += `<div class="col-meta"><p class="kind">${eh ? 'Name and picture' : plRm && canEdit ? 'Remove songs' : ed && canEdit ? 'Reorder songs' : label}</p>${eh ? `<label class="name-edit"><input id="plName" value="${esc(name)}" maxlength="60" autocomplete="off" enterkeyhint="done" aria-label="Playlist name"></label>` : `<h1 dir="auto">${esc(shownName)}</h1>`}<div class="pills"><span>${plural(ids.length, 'song')}</span>${total ? `<span>${longTime(total)}</span>` : ''}</div>${icons && kind !== 'artist' ? `<div class="col-icons">${icons}</div>` : ''}</div></header>`;
   if (ids.length || kind !== 'artist') h += `<div class="col-bar${kind === 'artist' ? ' ar-bar2' : ''}"><button class="btn-wide play" data-act="play-list" data-list="${esc(key)}">${ico('play', 'fillicon')}${kind === 'artist' ? 'Play All' : 'Play'}</button><button class="btn-wide ghost" data-act="shuffle-list" data-list="${esc(key)}">${ico('shuffle')}Shuffle</button></div>`;
-  if (kind === 'artist') h += catEnt && !isUnknownArtist(name) ? artistInfoHTML(catEnt, icons.replace(/btn small add-btn/g, 'ai-link').replace(/btn small/g, 'ai-link').replace(/ aria-label="Add songs to [^"]*"/, '')) : `<div class="ai-card"><div class="ai-acts">${icons.replace(/btn small add-btn/g, 'ai-link').replace(/btn small/g, 'ai-link')}</div></div>`;
+  if (kind === 'artist') h += `<div class="ab-row">${icons}</div>` + (catEnt && !isUnknownArtist(name) ? artistInfoHTML(catEnt) : '');
   if (canEdit && ids.length && (plEdit || plRm)) h += `<p class="edit-hint${editFresh ? ' fresh' : ''}">${ico(plRm ? 'close' : 'grip')}<span>${plRm ? 'Tap the red ✕ next to a song to take it out of this playlist. Your library keeps the song. Press Done when you’re finished.' : 'Hold the handle and drag a song to move it. Or tap a number to send it to any spot. Press Done when you’re finished.'}</span></p>`;
   if (ids.length) h += `<div class="lib-songs numbered${kind === 'artist' ? ' ar-songs' : ''}${ed ? ' edit' : ''}${ed && editFresh ? ' fresh' : ''}" id="colSongs">${colSongsHTML()}</div>`;
   if (canEdit && ids.length && !plEdit) h += `<button class="add-row" data-act="add-songs" data-id="${p.id}">${ico('plus')}Add more songs</button>`;
@@ -5546,6 +5747,7 @@ function renderView(animate) {
   if (isCol && heroColor) mainEl.style.setProperty('--hero', heroColor); else mainEl.style.removeProperty('--hero');
   setupColBar(isCol); cfMeasure();
   if (animate) { v.classList.remove('view-in'); void v.offsetWidth; v.classList.add('view-in'); }
+  document.body.classList.toggle('view-artists', onArtistsScreen());
   markCurrent(); syncLikes(); onColScroll(); watchMoreRows(); watchArMore();
 }
 let moreObs = null;
@@ -5720,7 +5922,7 @@ function plNameCommit() {
   const v = i.value.trim(); if (!v) { i.value = pp.name; return; }
   if (v !== pp.name) { pp.name = v; save(true); renderSidebar(); if (colBar) colBar.name = v; const t = $('#colBar .cs-title'); if (t) t.textContent = v; }
 }
-document.addEventListener('change', e => { if (e.target && e.target.id === 'plName') plNameCommit(); if (e.target && e.target.dataset && e.target.dataset.arf) { arState.f[e.target.dataset.arf] = e.target.value; paintArtists(); } });
+document.addEventListener('change', e => { if (e.target && e.target.id === 'plName') plNameCommit(); });
 document.addEventListener('keydown', e => { if (e.target && e.target.id === 'plName' && e.key === 'Enter') { e.preventDefault(); e.target.blur(); } });
 async function playlistDelete(p) {
   if (await confirmDialog({ title: 'Delete this playlist?', text: `“${p.name}” will be deleted. Your songs stay in the library.`, ok: 'Delete' })) { playlists = playlists.filter(x => x.id !== p.id); plEdit = false; save(true); go('library'); toast('Playlist deleted'); }
@@ -6028,14 +6230,19 @@ function act(a, el) {
     case 'artist-pic': if (el.dataset.cid && !listIds('artist:' + el.dataset.name).length) catPickPic(el.dataset.cid, el.dataset.name); else artistPicMenu(el.dataset.name, el); break;
     case 'cat-pic-rm': delete CAT.pics[el.dataset.id]; if (saveCAT()) { arCache = null; render(); toast('Picture removed'); } break;
     case 'ai-bio': { const p = el.previousElementSibling; if (p) { const o = p.classList.toggle('open'); el.textContent = o ? 'Show less' : 'Read more'; } break; }
+    case 'ar-pick': arPick(el.dataset.f); break;
+    case 'ver-info': { const en = el.dataset.id.startsWith('l:') ? null : (arCache || (arCache = catEntries())).all.find(x => x.rec.id === el.dataset.id); if (en) sheetOpen(verifyHTML(en)); break; }
+    case 'artist-more': { const id = el.dataset.id; holdMenu({ type: 'artist', id, el }); break; }
+    case 'ae-pick-type': aePickField('type'); break;
+    case 'ae-pick-status': aePickField('status'); break;
     case 'ar-filters': arState.fopen = !arState.fopen; renderView(); break;
     case 'ar-layout': arState.view = arState.view === 'grid' ? 'list' : 'grid'; try { localStorage.setItem('wave.arview', arState.view); } catch (e) {} renderView(); break;
     case 'ar-clear': Object.keys(arState.f).forEach(k => { arState.f[k] = ''; }); renderView(); break;
     case 'cat-edit': openCatEdit(el.dataset.id, el.dataset.name); break;
     case 'cat-link': ae.name = el.dataset.name; ae.mode = 'link'; ae.q = ''; renderAE(); $('#aeDlg').showModal(); break;
-    case 'ae-close': $('#aeDlg').close(); break;
+    case 'ae-close': aeRequestClose(); break;
     case 'ae-save': aeSave(); break;
-    case 'ae-reset': delete CAT.edits[ae.id]; if (saveCAT()) { arCache = null; $('#aeDlg').close(); render(); toast('Back to the original information'); } break;
+    case 'ae-reset': aeReset(); break;
     case 'ae-pick': catSetLink(ae.name, el.dataset.id); break;
     case 'ae-none': catSetLink(ae.name, null); break;
     case 'ae-auto': catSetLink(ae.name, undefined); break;
@@ -6547,7 +6754,7 @@ $('#artistsDlg').addEventListener('close', () => { previewStop(true); save(true)
 
 /* ---------- settings ---------- */
 /* ===================== Wave 3.13: settings pages, backups, unavailable songs ===================== */
-const WAVE_VERSION = '3.15.1', BK_FORMAT = 1, BK_KEEP = 10, MISSING_KEY = 'wave.missing';
+const WAVE_VERSION = '3.15.2', BK_FORMAT = 1, BK_KEEP = 10, MISSING_KEY = 'wave.missing';
 const LOCAL_ID = /^a\d+$/;
 let setPage = 'home', setAnim = false, bkBusy = '';
 const bridge = fn => { try { return NATIVE && WaveNative[fn] ? WaveNative : null; } catch (e) { return null; } };
@@ -7216,7 +7423,9 @@ function holdMenu(tg) {
   if (type === 'artist') {
     const name = id, key = 'artist:' + name, items = playItems(key);
     if (name !== 'Unknown artist') items.push(
-      { label: 'Picture and cover', icon: 'camera', run: () => openArtistPhoto(name) },
+      { label: 'Change artist picture', icon: 'camera', run: () => openArtistPhoto(name) },
+      { label: 'Edit artist information', icon: 'edit', run: () => { const en = resolveEntry(name); if (en) openCatEdit(en.rec.id, en.name); } },
+      { label: 'Wrong artist?', icon: 'merge', run: () => { ae.name = name; ae.mode = 'link'; ae.q = ''; renderAE(); $('#aeDlg').showModal(); } },
       { label: 'Rename', icon: 'edit', run: async () => { const r = await askPlaylist({ title: 'Rename artist', ok: 'Save', name, noCover: true }); if (!r || r.name === name) return; renameArtist(name, r.name); render(); toast('Artist renamed'); } },
       { label: 'Merge into…', icon: 'merge', run: () => { openManager(name); am.view = 'merge'; renderAM(); } },
       { label: 'Delete artist', icon: 'trash', danger: true, run: async () => {
