@@ -63,7 +63,7 @@ object MusicLibrary {
         if (Build.VERSION.SDK_INT >= 29) where.append(" AND ${flagOff(MediaStore.Audio.Media.IS_AUDIOBOOK)}")
         if (Build.VERSION.SDK_INT >= 31) where.append(" AND ${flagOff(MediaStore.Audio.Media.IS_RECORDING)}")
 
-        val projection = arrayOf(
+        val cols = arrayListOf(
             MediaStore.Audio.Media._ID,
             MediaStore.Audio.Media.TITLE,
             MediaStore.Audio.Media.ARTIST,
@@ -74,8 +74,13 @@ object MusicLibrary {
             MediaStore.Audio.Media.DATA,
             MediaStore.Audio.Media.MIME_TYPE,
             MediaStore.Audio.Media.SIZE,
-            MediaStore.Audio.Media.YEAR
+            MediaStore.Audio.Media.YEAR,
+            MediaStore.Audio.Media.ALBUM_ID,
+            MediaStore.Audio.Media.TRACK
         )
+        // the album artist tag is only exposed by the system from Android 11
+        if (Build.VERSION.SDK_INT >= 30) cols.add(MediaStore.Audio.Media.ALBUM_ARTIST)
+        val projection = cols.toTypedArray()
         try {
             ctx.contentResolver.query(
                 m, projection, where.toString(), null,
@@ -92,6 +97,9 @@ object MusicLibrary {
                 val iMime = c.getColumnIndexOrThrow(MediaStore.Audio.Media.MIME_TYPE)
                 val iSize = c.getColumnIndexOrThrow(MediaStore.Audio.Media.SIZE)
                 val iYear = c.getColumnIndex(MediaStore.Audio.Media.YEAR)
+                val iAlbumId = c.getColumnIndex(MediaStore.Audio.Media.ALBUM_ID)
+                val iTrack = c.getColumnIndex(MediaStore.Audio.Media.TRACK)
+                val iAlbumArtist = if (Build.VERSION.SDK_INT >= 30) c.getColumnIndex(MediaStore.Audio.Media.ALBUM_ARTIST) else -1
                 val seenIds = HashSet<Long>()
                 val seenPaths = HashSet<String>()
                 while (c.moveToNext()) {
@@ -112,6 +120,9 @@ object MusicLibrary {
                     o.put("added", c.getLong(iAdded))
                     o.put("size", c.getLong(iSize))
                     o.put("year", if (iYear >= 0) c.getInt(iYear) else 0)
+                    o.put("albumId", if (iAlbumId >= 0) c.getLong(iAlbumId) else 0L)
+                    o.put("track", if (iTrack >= 0) c.getInt(iTrack) else 0)
+                    o.put("albumArtist", if (iAlbumArtist >= 0) clean(c.getString(iAlbumArtist)) else "")
                     o.put("file", fileName)
                     o.put("path", path ?: "")
                     out.put(o)

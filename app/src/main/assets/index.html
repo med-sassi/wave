@@ -2178,6 +2178,14 @@ dialog.sheet::backdrop{background:rgba(0,0,0,.55);backdrop-filter:none}
 .chip.fav svg{width:13px;height:13px;margin-right:5px;vertical-align:-2px}
 @media(min-width:761px){.ar3-panel .t-artist{display:none}.ar3-panel .t-album{display:block}}
 @media(min-width:700px){.ar3{margin-top:-20px}.ar3-hero{height:clamp(320px,42dvh,440px)}}
+
+/* 3.15.3-fixed */
+.ar3-img img{opacity:0;animation:none;image-rendering:auto}
+.ar3-img img.ok{opacity:1;animation:arimg .5s ease both}
+.ar3-hr{display:flex;align-items:center;gap:12px}
+.ar3-sort{display:inline-flex;align-items:center;gap:4px;height:30px;padding:0 10px 0 12px;border-radius:999px;font-size:12.5px;font-weight:650;color:var(--muted);background:rgba(255,255,255,.06);border:0}
+.ar3-sort svg{width:14px;height:14px}
+.ar3-sort:active{background:rgba(255,255,255,.1);color:var(--text)}
 </style>
 </head>
 <body>
@@ -2499,7 +2507,7 @@ let loadedId = null;        // id whose file is in the <audio>
 let queue = [], base = [], qi = -1;
 let shuffle = false, repeat = 'off', sortMode = NATIVE ? 'title' : 'added', volume = 0.8, lastTime = 0;
 let view = { name: 'home', id: null }, prevView = null, query = '';
-let plays = {}, libTab = 'songs';
+let plays = {}, lastPlayed = {}, libTab = 'songs';
 let playing = false, seeking = false, dbOk = false, importTarget = null;
 const covers = new Map();       // id -> object URL (small jpeg)
 const sessionFiles = new Map(); // id -> File imported this session
@@ -2561,7 +2569,7 @@ function save(now) {
       const remote = Array.from(online.values()).filter(t => ref.has(t.id));
       localStorage.setItem(LS_KEY, JSON.stringify({
         remote,
-        tracks: NATIVE ? [] : tracks, plays, playlists, liked, recent, curId, queue, base, qi, shuffle, repeat, sortMode, volume,
+        tracks: NATIVE ? [] : tracks, plays, lastPlayed, playlists, liked, recent, curId, queue, base, qi, shuffle, repeat, sortMode, volume,
         lastTime: Math.floor(lastTime)
       }));
       saveWarned = false;
@@ -2599,6 +2607,7 @@ function loadSaved() {
     queue = (s.queue || []).filter(id => tmap.has(id)); base = (s.base || []).filter(id => tmap.has(id));
     qi = curId ? queue.indexOf(curId) : -1;
     plays = s.plays && typeof s.plays === 'object' ? s.plays : {};
+    lastPlayed = s.lastPlayed && typeof s.lastPlayed === 'object' && !Array.isArray(s.lastPlayed) ? s.lastPlayed : {};
     shuffle = !!s.shuffle; repeat = ['off', 'all', 'one'].includes(s.repeat) ? s.repeat : 'off';
     sortMode = ['added', 'newest', 'title', 'artist'].includes(s.sortMode) ? s.sortMode : 'added';
     volume = typeof s.volume === 'number' ? clamp(s.volume, 0, 1) : 0.8;
@@ -2708,13 +2717,13 @@ const saveHidden = () => { try { localStorage.setItem(HID_KEY, JSON.stringify(Ar
 let lastScanKey = null;
 /* Ids that playlists, likes, history or the saved queue already use (read straight from storage, because the first scan runs before the saved state is loaded). */
 function referencedIds() {
-  const used = new Set([...liked, ...recent, ...Object.keys(plays)]);
+  const used = new Set([...liked, ...recent, ...Object.keys(plays), ...Object.keys(lastPlayed)]);
   playlists.forEach(p => p.ids.forEach(i => used.add(i)));
   try {
     const s = JSON.parse(localStorage.getItem(LS_KEY) || 'null');
     if (s) {
       (s.playlists || []).forEach(p => (p.ids || []).forEach(i => used.add(i)));
-      [].concat(s.liked || [], s.recent || [], s.queue || [], s.curId ? [s.curId] : [], Object.keys(s.plays || {})).forEach(i => used.add(i));
+      [].concat(s.liked || [], s.recent || [], s.queue || [], s.curId ? [s.curId] : [], Object.keys(s.plays || {}), Object.keys(s.lastPlayed || {})).forEach(i => used.add(i));
     }
   } catch (e) {}
   return used;
@@ -2750,7 +2759,7 @@ function nativeScan(force) {
     const old = new Map(tracks.map(t => [t.id, t]));
     tracks = JSON.parse(raw).map(m => {
       const id = 'a' + m.id, o = old.get(id);
-      return { id, mid: m.id, native: true, name: m.title || 'Unknown song', name0: m.title || 'Unknown song', artist0: m.artist || '', artist: m.artist || '', album: m.album || '', duration: (m.duration || 0) / 1000, added: m.added || 0, year: (m.year >= 1900 && m.year <= 2100) ? m.year : 0, acc: o ? o.acc : null, accTried: o ? o.accTried : false, size: m.size || 0, file: m.file || '', path: m.path || '' };
+      return { id, mid: m.id, native: true, name: m.title || 'Unknown song', name0: m.title || 'Unknown song', artist0: m.artist || '', artist: m.artist || '', album: m.album || '', duration: (m.duration || 0) / 1000, added: m.added || 0, year: (m.year >= 1900 && m.year <= 2100) ? m.year : 0, albumArtist: m.albumArtist || '', albumId: m.albumId || 0, track: m.track || 0, acc: o ? o.acc : null, accTried: o ? o.accTried : false, size: m.size || 0, file: m.file || '', path: m.path || '' };
     });
     if (hidden.size) tracks = tracks.filter(t => !hidden.has(t.id));
     tracks = dedupeNative(tracks);
@@ -4521,6 +4530,11 @@ function artistCovers(name) {
   }
   return out;
 }
+async function srcToHero(src) {                                // a song cover chosen as the artist picture: take the full-size artwork
+  const big = src.startsWith('/art/') && !src.includes('?') ? src + '?hd=1' : src;
+  let blob; try { blob = await (await fetch(big)).blob(); } catch (e) { blob = await (await fetch(src)).blob(); }
+  return (await imageToHero(new File([blob], 'c.jpg', { type: blob.type || 'image/jpeg' }))).url;
+}
 async function srcToDataUrl(src, size) {
   const blob = await (await fetch(src)).blob();
   return (await imageToCover(new File([blob], 'c.jpg', { type: blob.type || 'image/jpeg' }), size)).url;
@@ -4542,11 +4556,11 @@ function renderAP() {
   }
   $('#apRoot').innerHTML = `<span class="sheet-grip" aria-hidden="true"></span>
     <div class="am-head"><h3 class="trunc" dir="auto">${esc(name)}</h3><button class="icon-btn" data-act="ap-close" aria-label="Close">${ico('close')}</button></div>
-    <div class="ap-hero">${avatarHTML(name, ids)}<div class="ap-seg" role="tablist"><button class="${ap.tab === 'photo' ? 'on' : ''}" data-act="ar3-tab" data-v="photo" role="tab">Artist photo</button><button class="${ap.tab === 'default' ? 'on' : ''}" data-act="ar3-tab" data-v="default" role="tab">Default cover</button></div></div>
+    <div class="ap-hero">${avatarHTML(name, ids)}<div class="ap-seg" role="tablist"><button class="${ap.tab === 'photo' ? 'on' : ''}" data-act="ap-tab" data-v="photo" role="tab">Artist photo</button><button class="${ap.tab === 'default' ? 'on' : ''}" data-act="ap-tab" data-v="default" role="tab">Default cover</button></div></div>
     <div class="ap-scroll">${body}</div>`;
 }
 async function apSetPhoto(src) {
-  try { artistPics[nameKey(ap.name)] = await srcToDataUrl(src, 400); if (saveAP()) { toast('Artist photo updated'); render(); renderAP(); } }
+  try { artistPics[nameKey(ap.name)] = await srcToHero(src); if (saveAP()) { toast('Artist photo updated'); render(); renderAP(); } }
   catch (e) { toast('Couldn’t use that picture.'); }
 }
 async function apSetDefault(src) {
@@ -4948,6 +4962,21 @@ function catSetLink(local, id) {
   const k = nameKey(local); if (id === undefined) delete CAT.links[k]; else CAT.links[k] = id;
   if (saveCAT()) { arCache = null; if ($('#aeDlg').open) $('#aeDlg').close(); go('artist', local, { back: true }); render(); toast(id === undefined ? 'Matching automatically' : 'Artist match saved'); }
 }
+/* Artist pictures keep their shape and detail: no square crop, and a file that is already small is stored untouched.
+   Larger ones are only scaled down (never up) to 1280 px and saved at high JPEG quality. */
+async function imageToHero(file) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await loadImg(url), w = img.naturalWidth, h = img.naturalHeight, m = Math.max(w, h);
+    if (/^image\/(jpeg|png|webp)$/.test(file.type) && m <= 1280 && file.size <= 170 * 1024)
+      return { url: await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(file); }), w, h, kept: true };
+    const sc = Math.min(1, 1280 / m), c = document.createElement('canvas'); c.width = Math.round(w * sc); c.height = Math.round(h * sc);
+    const cx = c.getContext('2d'); cx.fillStyle = '#000'; cx.fillRect(0, 0, c.width, c.height); cx.imageSmoothingQuality = 'high'; cx.drawImage(img, 0, 0, c.width, c.height);
+    let q = 0.9, out = c.toDataURL('image/jpeg', q);
+    while (out.length > 440 * 1024 && q > 0.7) { q -= 0.06; out = c.toDataURL('image/jpeg', q); }   // keep the saved data within what phone storage can hold
+    return { url: out, w: c.width, h: c.height, kept: false };
+  } finally { URL.revokeObjectURL(url); }
+}
 async function imageToCover(file, size = 480) {
   const url = URL.createObjectURL(file);
   try {
@@ -5014,9 +5043,10 @@ async function load(id, { play = true, at = 0, recover = false } = {}) {
   wantPlay = !!play; playStartAt = Date.now(); resumeTries = 0;
   if (pvState.id) previewStop(true);
   if (queue[qi] !== id) { qi = queue.indexOf(id); if (qi < 0) { queue = [id]; base = [id]; qi = 0; } }
-  if (play && !recover) { recent = [id, ...recent.filter(x => x !== id)].slice(0, 40); plays[id] = (plays[id] || 0) + 1; if (resumePt) { resumePt = null; try { localStorage.removeItem('wave.resume'); } catch (e) {} } }
+  if (play && !recover) { recent = [id, ...recent.filter(x => x !== id)].slice(0, 40); plays[id] = (plays[id] || 0) + 1; lastPlayed[id] = Date.now(); if (resumePt) { resumePt = null; try { localStorage.removeItem('wave.resume'); } catch (e) {} } }
   updateMeta();
   if (play && (view.name === 'home' || view.name === 'recent')) renderView();
+  else if (play && !recover && view.name === 'artist') apRefresh();
   if (NATIVE) {
     loadedId = null; audio.pause();            // stop the old song while the new one loads
     let src;
@@ -5754,19 +5784,52 @@ $('#cfReset').onclick = () => { colFilter.sort = colDef(); colFilter.len = 'any'
 const ALB_UNK = new Set(['', 'unknown', 'unknownalbum', 'unknownalbums', 'noalbum', 'none', 'untitled', 'untitledalbum', 'music', 'download', 'downloads', 'sdcard', 'audio', 'media', 'documents', 'recordings', 'sounds', 'ringtones', 'bluetooth', 'telegram', 'whatsapp', 'whatsappaudio', 'voicerecorder', 'dcim', 'movies', 'podcasts', 'notifications', 'alarms', 'internalstorage', 'storage', '0']);
 const albKey = a => norm(a).replace(/[^\p{L}\p{N}]+/gu, '');                  // ignores case, accents, spaces and punctuation only
 const hasAlbum = t => !!t && !ALB_UNK.has(albKey(t.album));
-function albumGroups(ids) {
+const VA_KEYS = new Set(['various artists', 'various', 'va', 'varios artistas', 'verschiedene interpreten', 'compilation', 'soundtrack']);
+const primaryOf = t => ((t.artists && t.artists[0]) || t.artist || '');
+const dirOf = p => { const i = String(p || '').replace(/\\/g, '/').lastIndexOf('/'); return i > 0 ? String(p).replace(/\\/g, '/').slice(0, i) : ''; };
+const baseOf = d => d.slice(d.lastIndexOf('/') + 1);
+let folderMemo = null;
+/* Android fills the album field with the FOLDER name for files that have no album tag. A folder that holds
+   songs of several artists (Download, Telegram, Music, ...) would otherwise look like one big album. */
+function folderArtists() {
+  if (folderMemo && folderMemo.n === tracks.length && folderMemo.a === (tracks[0] || {}).id && folderMemo.z === (tracks[tracks.length - 1] || {}).id) return folderMemo.m;
+  const m = new Map();
+  tracks.forEach(t => { const d = dirOf(t.path); if (!d) return; let st = m.get(d); if (!st) m.set(d, st = new Set()); st.add(nameKey(primaryOf(t))); });
+  folderMemo = { n: tracks.length, a: (tracks[0] || {}).id, z: (tracks[tracks.length - 1] || {}).id, m };
+  return m;
+}
+function folderNamedAlbum(t) {
+  const d = dirOf(t.path); if (!d) return false;
+  const ak = albKey(t.album); if (!ak || albKey(baseOf(d)) !== ak) return false;
+  const st = folderArtists().get(d);
+  return (st && st.size >= 3) || ak === albKey(primaryOf(t));                  // shared folder, or a folder simply named after the artist
+}
+/* An album belongs to an artist profile only when the file's own metadata says so: the album artist tag when the
+   song has one, otherwise the song's main credited artist. Features and compilation songs are not albums of the artist. */
+function albumOf(t, owner) {
+  if (!hasAlbum(t) || folderNamedAlbum(t)) return null;
+  const aa = nameKey(t.albumArtist || '');
+  if (aa) { if (VA_KEYS.has(aa) || !owner.has(aa)) return null; }
+  else if (!owner.has(nameKey(primaryOf(t)))) return null;
+  return albKey(t.album);
+}
+const ownerKeys = e => { const s = new Set(); if (!e) return s; [e.name, ...e.names, ...((e.rec && e.rec.aliases) || [])].forEach(n => { const k = nameKey(n); if (k) s.add(k); }); return s; };
+const trackOrder = (a, b) => { const x = T(a), y = T(b); return ((x.track || 1e9) - (y.track || 1e9)) || collator.compare(x.name, y.name); };
+function albumGroups(ids, owner) {
   const m = new Map(), singles = [];
   ids.forEach(id => {
     const t = T(id); if (!t) return;
-    if (!hasAlbum(t)) { singles.push(id); return; }
-    const k = albKey(t.album); let g = m.get(k);
+    const k = albumOf(t, owner);
+    if (k === null) { singles.push(id); return; }
+    let g = m.get(k);
     if (!g) m.set(k, g = { key: k, ids: [], names: new Map(), years: new Map() });
     g.ids.push(id);
-    const nm = String(t.album).trim(); g.names.set(nm, (g.names.get(nm) || 0) + 1);
+    const nm = String(t.album).trim().replace(/\s+/g, ' '); g.names.set(nm, (g.names.get(nm) || 0) + 1);   // the title shown is one of the real tags, only extra spaces are removed
     if (t.year) g.years.set(t.year, (g.years.get(t.year) || 0) + 1);
   });
   const best = (mp, f) => { let b = null; mp.forEach((c, v) => { if (b === null || c > mp.get(b) || (c === mp.get(b) && f(v, b))) b = v; }); return b; };
   const albums = Array.from(m.values()).map(g => {
+    g.ids.sort(trackOrder);
     const cov = g.ids.find(id => { const t = T(id); return t && t.native && artGood.has(t.mid); }) || g.ids.find(id => { const t = T(id); return t && !(t.native && artBad.has(t.mid)); }) || g.ids[0];
     return { key: g.key, title: best(g.names, (a, b) => a < b), ids: g.ids, year: g.years.size ? best(g.years, (a, b) => a < b) : 0, tid: cov, dur: totalDur(g.ids) };
   });
@@ -5777,14 +5840,22 @@ const albId = (navId, k) => navId + '::' + k;
 const albSplit = id => { const i = id.lastIndexOf('::'); return [id.slice(0, i), id.slice(i + 2)]; };
 function albumIdsFor(id) {
   const [navId, k] = albSplit(id), e = resolveEntry(navId); if (!e) return [];
-  const g = albumGroups(e.ids.filter(x => tmap.has(x)));
+  const g = albumGroups(e.ids.filter(x => tmap.has(x)), ownerKeys(e));
   if (!k) return g.singles;
   const a = g.albums.find(x => x.key === k); return a ? a.ids : [];
 }
-function popularIds(navId) {
+/* Listening history: lastPlayed[id] is the time that very song was last started (saved with the rest of the
+   playback history). Songs played before Wave kept timestamps are placed by their position in "recently played". */
+const lpRank = id => lastPlayed[id] || (recent.indexOf(id) >= 0 ? 1 + recent.length - recent.indexOf(id) : (plays[id] > 0 ? 0.5 : 0));
+const AP_SORTS = [['played', 'Recently played', 'Newest first'], ['added', 'Recently added', 'Newest first'], ['alpha', 'Alphabetical', 'A to Z'], ['duration', 'Duration', 'Shortest first']];
+function popularIds(navId) {                                   // the artist's songs in the chosen order (name kept for the list key "apop:")
   const e = resolveEntry(navId); if (!e) return [];
-  const ids = e.ids.filter(x => tmap.has(x)), p = ids.filter(id => (plays[id] || 0) > 0).sort((a, b) => plays[b] - plays[a]);
-  return p.concat(ids.filter(id => !(plays[id] > 0)));
+  const ids = e.ids.filter(x => tmap.has(x)), by = apState.sort;
+  if (by === 'added') ids.sort((a, b) => (T(b).added || 0) - (T(a).added || 0) || collator.compare(T(a).name, T(b).name));
+  else if (by === 'alpha') ids.sort((a, b) => collator.compare(T(a).name, T(b).name));
+  else if (by === 'duration') ids.sort((a, b) => (T(a).duration || 0) - (T(b).duration || 0) || collator.compare(T(a).name, T(b).name));
+  else ids.sort((a, b) => lpRank(b) - lpRank(a) || (plays[b] || 0) - (plays[a] || 0) || collator.compare(T(a).name, T(b).name));
+  return ids;
 }
 function newestIds(navId) {
   const e = resolveEntry(navId); if (!e) return [];
@@ -5798,12 +5869,40 @@ function favBtnHTML(e, navId) {
   const on = isFav(e);
   return `<button class="ab fav${on ? ' on' : ''}" id="apFav" data-act="ar-fav" data-id="${esc(navId)}" aria-pressed="${on}">${ico('heart', on ? 'solid' : '')}<span>${on ? 'Favorite' : 'Favorite'}</span></button>`;
 }
+/* Header picture. Your own picture first; otherwise the full-size embedded album artwork of the artist's songs
+   ("?hd=1": up to 1600 px, not the 480 px list thumbnail). A candidate smaller than HERO_MIN is rejected in the
+   page (waveHeroLoad) and the next album cover is tried; if none is sharp enough the clean fallback is shown. */
+const HERO_MIN = 600, heroBad = new Set(), heroGood = new Map();
 function heroSrc(name, ids, cid) {
-  let p = artistPics[nameKey(name)]; if (p) return { src: p };
-  if (cid) { p = catPicOf(cid); if (p) return { src: p }; }
-  else if (DB.ready && DB.keys.size) { const m = matchRec(name); if (m && m.id && (p = catPicOf(m.id))) return { src: p }; }
-  return avatarSrc(name, ids, null);
+  let p = artistPics[nameKey(name)]; if (p) return { list: [p], custom: true };
+  if (cid) { p = catPicOf(cid); if (p) return { list: [p], custom: true }; }
+  else if (DB.ready && DB.keys.size) { const m = matchRec(name); if (m && m.id && (p = catPicOf(m.id))) return { list: [p], custom: true }; }
+  if (isUnknownArtist(name)) return null;
+  const seen = new Set(), list = [];
+  ids.map(T).filter(Boolean).forEach(t => {
+    if (list.length >= 6) return;
+    let src = null, ak = hasAlbum(t) ? albKey(t.album) : 'x' + t.id;
+    if (t.native) { if (artBad.has(t.mid)) return; src = '/art/' + (artAlias.get(t.id) || t.mid) + '?hd=1'; }
+    else if (t.remote && t.cover) src = API(t.cover);
+    else if (covers.get(t.id)) src = covers.get(t.id);
+    if (!src || heroBad.has(src) || seen.has(ak)) return;
+    seen.add(ak); list.push(src);
+  });
+  list.sort((a, b) => (heroGood.has(b) ? 1 : 0) - (heroGood.has(a) ? 1 : 0));
+  return list.length ? { list, custom: false } : null;
 }
+window.waveHeroLoad = img => {
+  const min = Math.min(img.naturalWidth, img.naturalHeight), src = img.getAttribute('src');
+  if (img.dataset.min === '1' && min < HERO_MIN) { heroBad.add(src); waveHeroNext(img); return; }
+  heroGood.set(src, min); img.classList.add('ok'); const c = img.parentNode; if (c) c.classList.remove('none');
+};
+window.waveHeroNext = img => {
+  let list = []; try { list = JSON.parse(img.dataset.c || '[]'); } catch (e) {}
+  const bad = img.getAttribute('src'); if (img.dataset.min === '1') heroBad.add(bad);
+  const nx = list.find(x => !heroBad.has(x) && x !== bad && !(img.dataset.t || '').split('\n').includes(x));
+  img.dataset.t = (img.dataset.t || '') + '\n' + bad;
+  if (nx) img.src = nx; else img.remove();
+};
 const apCtx = {};
 const apTabs = [['overview', 'Overview'], ['albums', 'Albums'], ['about', 'About']];
 function albCard(a, navId) {
@@ -5814,12 +5913,12 @@ function apOverview(c) {
   const { ids, navId, g, e } = c;
   if (!ids.length) return `<div class="empty"><h3>No local songs</h3><p>You don’t have any songs by ${esc(c.name)} in your library yet.</p></div>`;
   let h = '';
-  const played = ids.filter(id => plays[id] > 0).length;
-  if (apState.all) h += apSec(`All songs <span class="ar3-n">${ids.length}</span>`, rows(ids, c.key, 0, true), `<button class="ar3-link" data-act="ar3-all">Show less</button>`);
+  const sortLab = AP_SORTS.find(x => x[0] === apState.sort)[1];
+  const sortBtn = `<button class="ar3-sort" data-act="ar3-sort" aria-haspopup="dialog" aria-label="Sort songs: ${sortLab}">${esc(sortLab)}${ico('down')}</button>`;
+  if (apState.all) h += apSec(`Songs <span class="ar3-n">${ids.length}</span>`, rows(popularIds(navId), 'apop:' + navId, 0, true), `<span class="ar3-hr">${sortBtn}<button class="ar3-link" data-act="ar3-all">Show less</button></span>`);
   else {
-    const top = played ? popularIds(navId).slice(0, Math.min(5, played)) : ids.slice(0, 5);
-    h += apSec(played ? 'Popular Songs' : 'Songs', (played ? '<p class="ar3-note">Your most played songs by this artist</p>' : '') + rows(top, 'apop:' + navId, 0, true),
-      ids.length > top.length ? `<button class="ar3-link" data-act="ar3-all">Show all ${ids.length}</button>` : '');
+    const top = popularIds(navId).slice(0, 5);
+    h += apSec('Songs', rows(top, 'apop:' + navId, 0, true), `<span class="ar3-hr">${sortBtn}${ids.length > top.length ? `<button class="ar3-link" data-act="ar3-all">Show all ${ids.length}</button>` : ''}</span>`);
   }
   if (!apState.all && ids.length >= 2 && ids.some(id => T(id).added > 0)) h += apSec('Recently Added', rows(newestIds(navId).slice(0, 5), 'anew:' + navId, 0, true));
   if (g.albums.length) h += apSec('Albums', `<div class="alb-strip">${g.albums.slice(0, 12).map(a => albCard(a, navId)).join('')}</div>`, `<button class="ar3-link" data-act="ar3-tab" data-v="albums">See all</button>`);
@@ -5846,17 +5945,17 @@ function apPanelHTML() {
   const c = apCtx;
   return apState.tab === 'albums' ? apAlbums(c) : apState.tab === 'about' ? apAbout(c) : apOverview(c);
 }
-const apState = { id: null, tab: 'overview', all: false };
+const apState = { id: null, tab: 'overview', all: false, sort: (() => { try { const v = localStorage.getItem('wave.arsort'); return AP_SORTS.some(x => x[0] === v) ? v : 'played'; } catch (e) { return 'played'; } })() };
 function artistProfileHTML(e, navId, name, key, ids, shownName) {
   if (apState.id !== navId) { apState.id = navId; apState.tab = 'overview'; apState.all = false; }
-  const g = albumGroups(ids), total = totalDur(ids), r = e && e.rec, real = !isUnknownArtist(name);
+  const g = albumGroups(ids, ownerKeys(e)), total = totalDur(ids), r = e && e.rec, real = !isUnknownArtist(name);
   Object.assign(apCtx, { e, navId, name: shownName, key, ids, g });
   const hs = heroSrc(name, ids, e && e.cid);
-  const img = hs ? `<img src="${hs.src}" alt="" decoding="async"${hs.tid ? ` data-tid="${hs.tid}" onload="waveArtOk(this)" onerror="waveArtFail(this)"` : ' onerror="this.remove()"'}>` : '';
+  const img = hs ? `<img src="${esc(hs.list[0])}" alt="" decoding="async" data-min="${hs.custom ? 0 : 1}" data-c="${esc(JSON.stringify(hs.list))}" onload="waveHeroLoad(this)" onerror="waveHeroNext(this)">` : '';
   const ver = real && r && !r.local && r.ver === 'fully_verified' ? `<button class="ar3-ver" data-act="ver-info" data-id="${esc(r.id)}" data-name="${esc(e.name)}" aria-label="Verified artist. Tap for details">${ico('check')}</button>` : '';
   const stats = [plural(ids.length, 'song'), g.albums.length ? plural(g.albums.length, 'album') : '', total ? longTime(total) : ''].filter(Boolean).join(' · ');
   const has = ids.length > 0;
-  return `<div class="ar3" data-ent="${esc(navId)}"><header class="ar3-hero" style="--ah:${hash(name) % 360}"><div class="ar3-img${hs ? '' : ' none'}">${real ? `<b class="ar3-ini" aria-hidden="true">${esc(initials(name))}</b>` : ico('music')}${img}</div><div class="ar3-shade"></div>
+  return `<div class="ar3" data-ent="${esc(navId)}"><header class="ar3-hero" style="--ah:${hash(name) % 360}"><div class="ar3-img none">${real ? `<b class="ar3-ini" aria-hidden="true">${esc(initials(name))}</b>` : ico('music')}${img}</div><div class="ar3-shade"></div>
     <div class="ar3-id"><h1 dir="auto">${esc(shownName)}${ver}</h1><p class="ar3-stats">${esc(stats)}</p></div></header>
     <div class="ar3-acts">${has ? `<button class="ab primary pill" data-act="play-list" data-list="${esc(key)}">${ico('play', 'fillicon')}Play</button><button class="ab icon" data-act="shuffle-list" data-list="${esc(key)}" aria-label="Shuffle" title="Shuffle">${ico('shuffle')}</button>` : ''}${e && real ? favBtnHTML(e, navId) : ''}<button class="ab icon" data-act="ar3-more" data-id="${esc(navId)}" aria-haspopup="menu" aria-label="More options" title="More options">${ico('more')}</button></div>
     <div class="ar3-tabs" role="tablist" aria-label="Artist sections">${apTabs.map(([k, l]) => `<button role="tab" aria-selected="${apState.tab === k}" class="${apState.tab === k ? 'on' : ''}" data-act="ar3-tab" data-v="${k}">${l}</button>`).join('')}</div>
@@ -5869,6 +5968,17 @@ function apSwitch(tab) {
   p.innerHTML = apPanelHTML(); p.classList.remove('swap'); void p.offsetWidth; p.classList.add('swap');
   markCurrent(); syncLikes(); watchMoreRows();
   const t = $('.ar3-tabs'); if (t) { const top = t.getBoundingClientRect().top + window.scrollY - 62; if (window.scrollY > top) window.scrollTo(0, Math.max(0, top)); }
+}
+async function apPickSort() {
+  const v = await sheetSelect({ title: 'Sort songs', options: AP_SORTS.map(([k, l, sub]) => ({ v: k, label: l, sub })), value: apState.sort });
+  if (v === undefined || v === apState.sort) return;
+  apState.sort = v; try { localStorage.setItem('wave.arsort', v); } catch (e) {}
+  apSwitch(apState.tab);
+}
+/* a song just started: the list is ordered by listening history, so it moves to the top at once */
+function apRefresh() {
+  const p = $('#apPanel'); if (!p || apState.tab !== 'overview' || apState.id !== view.id) return;
+  const y = window.scrollY; p.innerHTML = apPanelHTML(); markCurrent(); syncLikes(); watchMoreRows(); window.scrollTo(0, y);
 }
 function apMore(navId, anchor) {
   const e = resolveEntry(navId); if (!e) return;
@@ -5912,7 +6022,7 @@ function collectionView(kind, id) {
     round = true; label = 'Artist'; hue = ids.length ? trackAcc(T(ids[0])).h : hash(name) % 360; empty = ['No local songs', `You don’t have any songs by ${name} in your library yet.`];
   }
   else if (kind === 'album') {
-    const [navId, ak] = albSplit(id), en = resolveEntry(navId), g = en ? albumGroups(en.ids.filter(x => tmap.has(x))) : { albums: [], singles: [] };
+    const [navId, ak] = albSplit(id), en = resolveEntry(navId), g = en ? albumGroups(en.ids.filter(x => tmap.has(x)), ownerKeys(en)) : { albums: [], singles: [] };
     const a = ak ? g.albums.find(x => x.key === ak) : null;
     ids = ak ? (a ? a.ids : []) : g.singles; key = 'alb:' + id; name = ak ? (a ? a.title : 'Album') : 'Singles & Unknown Albums';
     artHtml = a ? art(T(a.tid)) : ids.length ? mosaic(ids) : specialArt('recent'); label = ak ? 'Album' : 'Songs without album information';
@@ -6214,12 +6324,12 @@ $('#coverInput').addEventListener('change', async e => {
     const cv = await imageToCover(f);
     if (coverMode === 'form') { formCover = cv; paintCoverPick(); }
     else if (coverMode && coverMode.startsWith('ar:')) {
-      const an = coverMode.slice(3), c2 = await imageToCover(f, 400);
+      const an = coverMode.slice(3), c2 = await imageToHero(f);
       artistPics[nameKey(an)] = c2.url;
       if (saveAP()) { render(); toast('Picture updated'); if ($('#apDlg').open) renderAP(); }
     }
     else if (coverMode && coverMode.startsWith('cat:')) {
-      const [cid, nm] = coverMode.slice(4).split('\n'), c2 = await imageToCover(f, 400);
+      const [cid, nm] = coverMode.slice(4).split('\n'), c2 = await imageToHero(f);
       CAT.pics[cid] = { u: c2.url, n: nm || '' };
       if (saveCAT()) { arCache = null; render(); toast('Picture updated'); }
     }
@@ -6484,6 +6594,7 @@ function act(a, el) {
     case 'ap-def': apSetDefault(el.dataset.src); break;
     case 'ap-def-clear': delete artistDef[nameKey(ap.name)]; saveAD(); artBad.clear(); artAlias.clear(); saveAlias(); toast('Default cover removed'); render(); renderAP(); break;
     case 'ar3-tab': apSwitch(el.dataset.v); break;
+    case 'ar3-sort': apPickSort(); break;
     case 'ar3-all': apState.all = !apState.all; apSwitch(apState.tab); break;
     case 'ar-fav': toggleFav(el.dataset.id); break;
     case 'ar3-more': apMore(el.dataset.id, el); break;
@@ -7070,6 +7181,7 @@ function relinkGhosts() {
   queue = mapList(queue); base = mapList(base);
   if (map.has(curId)) curId = map.get(curId);
   Object.keys(plays).forEach(k => { if (map.has(k)) { plays[map.get(k)] = (plays[map.get(k)] || 0) + plays[k]; delete plays[k]; } });
+  Object.keys(lastPlayed).forEach(k => { if (map.has(k)) { lastPlayed[map.get(k)] = Math.max(lastPlayed[map.get(k)] || 0, lastPlayed[k]); delete lastPlayed[k]; } });
   Object.keys(AM.songs).forEach(k => { if (map.has(k)) { AM.songs[map.get(k)] = AM.songs[k]; delete AM.songs[k]; } }); saveAM();
   map.forEach((to, from) => ghosts.delete(from));
   reindex(); saveGhosts(); save(true);
@@ -7093,7 +7205,7 @@ function buildBackup(kind) {
   save(true);
   const storage = waveStorage(), v8 = storage[LS_KEY] || {}, ids = new Set();
   const add = a => { if (Array.isArray(a)) a.forEach(i => { if (typeof i === 'string' && (LOCAL_ID.test(i) || ghosts.has(i))) ids.add(i); }); };
-  (v8.playlists || []).forEach(p => add(p.ids)); add(v8.liked); add(v8.recent); add(v8.queue); add(v8.base); add([v8.curId]); add(Object.keys(v8.plays || {}));
+  (v8.playlists || []).forEach(p => add(p.ids)); add(v8.liked); add(v8.recent); add(v8.queue); add(v8.base); add([v8.curId]); add(Object.keys(v8.plays || {})); add(Object.keys(v8.lastPlayed || {}));
   add(Array.isArray(storage[HID_KEY]) ? storage[HID_KEY] : []); add([(storage['wave.resume'] || {}).id]); add(Object.keys((storage[AM_KEY] || {}).songs || {}));
   const songs = Array.from(ids).map(songMeta);
   const native = { minSongSeconds: bridge('getMinSongSeconds') ? minSongSec() : null };
@@ -7142,6 +7254,7 @@ function planRestore(bk) {
   v8.liked = mapList(v8.liked); v8.recent = mapList(v8.recent); v8.queue = mapList(v8.queue); v8.base = mapList(v8.base);
   if (v8.curId) v8.curId = mapId(v8.curId);
   if (v8.plays && typeof v8.plays === 'object') { const np = {}; Object.keys(v8.plays).forEach(k => { const n = mapId(k); np[n] = (np[n] || 0) + (Number(v8.plays[k]) || 0); }); v8.plays = np; }
+  if (v8.lastPlayed && typeof v8.lastPlayed === 'object') { const nl = {}; Object.keys(v8.lastPlayed).forEach(k => { const n = mapId(k); nl[n] = Math.max(nl[n] || 0, Number(v8.lastPlayed[k]) || 0); }); v8.lastPlayed = nl; }
   if (Array.isArray(S[HID_KEY])) S[HID_KEY] = mapList(S[HID_KEY]);
   if (S['wave.resume'] && typeof S['wave.resume'] === 'object') S['wave.resume'].id = mapId(S['wave.resume'].id);
   if (S[AM_KEY] && S[AM_KEY].songs) { const ns = {}; Object.keys(S[AM_KEY].songs).forEach(k => { ns[mapId(k)] = S[AM_KEY].songs[k]; }); S[AM_KEY].songs = ns; }

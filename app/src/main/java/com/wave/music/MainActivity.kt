@@ -209,7 +209,7 @@ class MainActivity : AppCompatActivity() {
                 val path = uri.path ?: ""
                 return when {
                     path.startsWith("/media/") -> serveMedia(path.removePrefix("/media/").toLongOrNull(), request.requestHeaders)
-                    path.startsWith("/art/") -> serveArt(path.removePrefix("/art/").toLongOrNull())
+                    path.startsWith("/art/") -> serveArt(path.removePrefix("/art/").toLongOrNull(), uri.getQueryParameter("hd") == "1")
                     path == "/proxy" -> serveProxy(uri.getQueryParameter("u"), request.requestHeaders)
                     else -> loader.shouldInterceptRequest(uri)
                 }
@@ -474,11 +474,11 @@ class MainActivity : AppCompatActivity() {
     private fun status(code: Int, text: String) =
         WebResourceResponse("text/plain", "utf-8", code, text, emptyMap(), ByteArrayInputStream(ByteArray(0)))
 
-    private fun serveArt(id: Long?): WebResourceResponse {
+    private fun serveArt(id: Long?, hd: Boolean = false): WebResourceResponse {
         if (id == null || !hasAudioPermission()) return status(404, "Not Found")
-        val bytes = ArtCache.get(this, id) ?: return status(404, "Not Found")
+        val bytes = (if (hd) ArtCache.getHd(this, id) else ArtCache.get(this, id)) ?: return status(404, "Not Found")
         return WebResourceResponse(
-            "image/jpeg", null, 200, "OK",
+            if (hd) ArtCache.mime(bytes) else "image/jpeg", null, 200, "OK",
             mapOf("Cache-Control" to "max-age=86400"),
             ByteArrayInputStream(bytes)
         )

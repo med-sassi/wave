@@ -1,0 +1,12 @@
+WAVE 3.15.3-fixed - album grouping, last-played order, artist picture quality
+1. Albums: an album now belongs to an artist profile only when the file metadata says so (album artist tag, else the main credited artist).
+   Featured-guest songs, "Various Artists" compilations and "albums" that are really a shared folder name (Telegram, Download...) go to
+   Singles & Unknown Albums. Same album = same title ignoring case/accents/extra spaces/punctuation; shown title is a real tag. Tracks sorted by track number.
+   MusicLibrary.kt now reads ALBUM_ID, TRACK and (Android 11+) ALBUM_ARTIST.
+2. Songs in the artist profile are ordered by each song's own last-played time (new lastPlayed map saved in wave.v8, so it is part of automatic
+   recovery and manual backups). Sort options: Recently played (default), Recently added, Alphabetical, Duration. Choice is remembered.
+3. Pictures: header uses full-size artwork (ArtCache.getHd, /art/<id>?hd=1: original embedded picture up to 1600 px, no crop, no re-compression);
+   artwork under 600 px is rejected and the next album cover or a clean fallback is used. Custom artist pictures are no longer square-cropped to 400 px:
+   small files are stored untouched, large ones scaled down to at most 1280 px at JPEG quality 0.9 and below.
+Also fixed: the "Change artist picture" tabs (Artist photo / Default cover) were wired to the wrong action in 3.15.3.
+Files: app/src/main/assets/index.html, MusicLibrary.kt, ArtCache.kt, MainActivity.kt, app/build.gradle.kts (3.15.3 / 53), CHANGES-3.15.3-fixed.txt

@@ -47,6 +47,60 @@ object ArtCache {
         return bytes
     }
 
+    private const val HD = 1600
+
+    /** Content type of the bytes returned by [getHd] (the original embedded picture may be a PNG or WebP). */
+    fun mime(b: ByteArray): String = when {
+        b.size > 3 && b[0] == 0x89.toByte() && b[1] == 'P'.code.toByte() -> "image/png"
+        b.size > 12 && b[0] == 'R'.code.toByte() && b[8] == 'W'.code.toByte() -> "image/webp"
+        else -> "image/jpeg"
+    }
+
+    /**
+     * The large version used for the artist header. The embedded picture is served exactly as it is stored in the
+     * song (not cropped, not re-compressed) unless it is huge, in which case it is only scaled down to at most
+     * [HD] pixels. When a song has no embedded picture the system thumbnail is requested at 1024 px.
+     */
+    fun getHd(ctx: Context, id: Long): ByteArray? {
+        val dir = File(ctx.cacheDir, "art_hd")
+        dir.mkdirs()
+        val hit = File(dir, "$id.img")
+        val miss = File(dir, "$id.none")
+        if (hit.exists()) return hit.readBytes()
+        if (miss.exists()) {
+            if (System.currentTimeMillis() - miss.lastModified() < 24L * 3600 * 1000) return null
+            miss.delete()
+        }
+        val uri = ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, id)
+        var bytes: ByteArray? = null
+        val r = MediaMetadataRetriever()
+        try {
+            r.setDataSource(ctx, uri)
+            val pic = r.embeddedPicture
+            if (pic != null) {
+                val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                BitmapFactory.decodeByteArray(pic, 0, pic.size, bounds)
+                val big = maxOf(bounds.outWidth, bounds.outHeight)
+                if (big in 1..HD && pic.size <= 3_000_000) bytes = pic
+                else if (big > HD) {
+                    var sample = 1
+                    while (big / sample > HD) sample *= 2
+                    val bmp = BitmapFactory.decodeByteArray(pic, 0, pic.size, BitmapFactory.Options().apply { inSampleSize = sample })
+                    if (bmp != null) { val o = ByteArrayOutputStream(); bmp.compress(Bitmap.CompressFormat.JPEG, 92, o); bytes = o.toByteArray() }
+                }
+            }
+        } catch (e: Exception) { /* fall through */ } finally { try { r.release() } catch (e: Exception) { } }
+        if (bytes == null && Build.VERSION.SDK_INT >= 29) {
+            try {
+                val bmp = ctx.contentResolver.loadThumbnail(uri, Size(1024, 1024), null)
+                val o = ByteArrayOutputStream(); bmp.compress(Bitmap.CompressFormat.JPEG, 92, o); bytes = o.toByteArray()
+            } catch (e: Exception) { }
+        }
+        if (bytes == null) { try { miss.createNewFile() } catch (e: Exception) { }; return null }
+        try { hit.writeBytes(bytes) } catch (e: Exception) { }
+        return bytes
+    }
+
     /** Centre-crops to a square and resizes, so every cover has exactly the same size. */
     private fun square(src: Bitmap): Bitmap {
         val side = minOf(src.width, src.height)
