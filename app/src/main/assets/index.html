@@ -2113,6 +2113,71 @@ dialog.sheet::backdrop{background:rgba(0,0,0,.55);backdrop-filter:none}
 .ae-foot .ab{flex:1;height:46px;border-radius:14px}.ae-foot .ab.primary{flex:1.4}
 .ae-opt{background:#14151a;border:1px solid rgba(255,255,255,.05)}
 .ae-list{margin-bottom:6px}
+
+/* ---------- 3.15.3 immersive artist profile ---------- */
+.ar3{margin:-20px calc(-1 * var(--pad)) 0}
+.ar3-hero{position:relative;height:clamp(300px,46dvh,460px);overflow:hidden;background:#0c0c10;isolation:isolate}
+.ar3-img{position:absolute;inset:0;display:grid;place-items:center;background:linear-gradient(160deg,hsl(var(--ah) 45% 30%),hsl(calc(var(--ah) + 40) 40% 12%))}
+.ar3-img img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 25%;animation:arimg .5s ease both}
+.ar3-ini{font-size:clamp(64px,22vw,120px);font-weight:800;letter-spacing:-.04em;color:rgba(255,255,255,.28)}
+.ar3-img svg{width:72px;height:72px;opacity:.4}
+.ar3-shade{position:absolute;inset:0;z-index:1;background:linear-gradient(180deg,rgba(9,9,13,.5) 0,rgba(9,9,13,0) 24%,rgba(9,9,13,.15) 48%,rgba(9,9,13,.82) 82%,#09090d 100%)}
+.ar3-id{position:absolute;z-index:2;left:var(--pad);right:var(--pad);bottom:14px}
+.ar3-id h1{font-size:clamp(32px,10vw,52px);line-height:1.02;letter-spacing:-.045em;font-weight:800;margin:0;text-shadow:0 2px 24px rgba(0,0,0,.55);display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.ar3-ver{width:24px;height:24px;border-radius:50%;display:inline-grid;place-items:center;background:var(--acc);color:var(--on-acc);flex:none;border:0;padding:0}
+.ar3-ver svg{width:14px;height:14px;stroke-width:3}
+.ar3-stats{margin:8px 0 0;font-size:13.5px;font-weight:600;color:rgba(255,255,255,.72)}
+.ar3-acts{display:flex;align-items:center;gap:8px;padding:6px var(--pad) 14px;background:#09090d}
+.ar3-acts .ab.pill{height:42px;padding:0 24px;border-radius:999px;font-size:14.5px}
+.ar3-acts .ab.icon{width:42px;height:42px;border-radius:50%}
+.ar3-acts .ab.fav{height:42px;border-radius:999px;padding:0 16px;margin-left:auto}
+.ar3-acts .ab.fav.on{color:var(--acc);border-color:color-mix(in srgb,var(--acc) 45%,transparent);background:color-mix(in srgb,var(--acc) 10%,#14151a)}
+.ar3-acts .ab.fav.on svg{fill:currentColor}
+.ar3-acts .ab.fav + .ab.icon{margin-left:0}
+.ar3-tabs{position:sticky;top:calc(56px + env(safe-area-inset-top,0px));z-index:5;display:flex;gap:4px;padding:0 var(--pad);background:#09090d;border-bottom:1px solid rgba(255,255,255,.07)}
+.ar3-tabs button{flex:1;height:44px;font-size:14px;font-weight:700;color:var(--muted);position:relative;background:none;border:0}
+.ar3-tabs button.on{color:var(--text)}
+.ar3-tabs button.on::after{content:"";position:absolute;left:22%;right:22%;bottom:-1px;height:3px;border-radius:3px 3px 0 0;background:var(--acc)}
+.ar3-panel{padding:6px var(--pad) calc(110px + var(--safe-b))}
+.ar3-panel.swap{animation:rise .3s cubic-bezier(.2,.8,.2,1) both}
+.ar3-sec{margin:18px 0 6px}
+.ar3-sh{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:6px}
+.ar3-sh h2{font-size:19px;letter-spacing:-.02em;margin:0}
+.ar3-n{font-size:13px;color:var(--muted);font-weight:600;margin-left:4px}
+.ar3-link{font-size:13px;font-weight:700;color:var(--acc);background:none;border:0;padding:6px 0}
+.ar3-note{margin:0 0 4px;font-size:12.5px;color:var(--muted)}
+.ar3-panel .tracks{gap:0}
+.ar3-panel .track,body.glass .ar3-panel .track{padding:6px 4px;border-radius:12px;background:none;border:0;box-shadow:none}
+.ar3-panel .track.is-current,body.glass .ar3-panel .track.is-current{background:color-mix(in srgb,var(--acc) 12%,transparent);box-shadow:none;border:0}
+.ar3-panel .track.is-current::before{display:none}
+.ar3-panel .t-main .art{width:44px;border-radius:10px;box-shadow:none}
+.ar3-panel .t-title{font-size:14.5px;font-weight:700}
+.ar3-panel .icon-btn{width:34px;height:34px}
+.ar3-panel .t-head{display:none}
+.ar3-panel .ai-bio.clamp3{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.alb-strip{display:flex;gap:12px;overflow-x:auto;padding:2px 0 8px;scroll-snap-type:x proximity;scrollbar-width:none;margin:0 calc(-1 * var(--pad));padding-left:var(--pad);padding-right:var(--pad)}
+.alb-strip::-webkit-scrollbar{display:none}
+.alb-strip .alb-card{flex:none;width:132px;scroll-snap-align:start}
+.alb-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 14px}
+@media(min-width:600px){.alb-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.alb-card{display:flex;flex-direction:column;gap:3px;text-align:left;background:none;border:0;padding:0;color:inherit;min-width:0}
+.alb-card b{font-size:13.5px;font-weight:700;margin-top:6px}
+.alb-card small{font-size:12px;color:var(--muted)}
+.alb-art{display:block;aspect-ratio:1;border-radius:12px;overflow:hidden;position:relative;background:#14151a}
+.alb-art .art,.alb-art .mosaic{width:100%;height:100%;border-radius:0}
+.alb-art .art img{object-fit:cover;width:100%;height:100%}
+.alb-card:active .alb-art{transform:scale(.97)}
+.alb-single{display:flex;align-items:center;gap:12px;width:100%;padding:8px;border-radius:14px;background:rgba(255,255,255,.04);border:0;color:inherit;text-align:left}
+.alb-single .alb-art.sm{width:54px;flex:none;border-radius:10px}
+.alb-st{flex:1;min-width:0;display:flex;flex-direction:column}
+.alb-st b{font-size:14px}.alb-st small{font-size:12px;color:var(--muted)}
+.alb-single>svg{width:18px;height:18px;color:var(--muted)}
+.al-by{display:block;background:none;border:0;padding:2px 0;font-size:14.5px;font-weight:700;color:var(--text);text-align:inherit}
+.a-fav{position:absolute;left:2px;top:2px;z-index:2;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:rgba(9,9,13,.72);color:var(--acc)}
+.a-fav svg{width:13px;height:13px}
+.chip.fav svg{width:13px;height:13px;margin-right:5px;vertical-align:-2px}
+@media(min-width:761px){.ar3-panel .t-artist{display:none}.ar3-panel .t-album{display:block}}
+@media(min-width:700px){.ar3{margin-top:-20px}.ar3-hero{height:clamp(320px,42dvh,440px)}}
 </style>
 </head>
 <body>
@@ -2685,7 +2750,7 @@ function nativeScan(force) {
     const old = new Map(tracks.map(t => [t.id, t]));
     tracks = JSON.parse(raw).map(m => {
       const id = 'a' + m.id, o = old.get(id);
-      return { id, mid: m.id, native: true, name: m.title || 'Unknown song', name0: m.title || 'Unknown song', artist0: m.artist || '', artist: m.artist || '', album: m.album || '', duration: (m.duration || 0) / 1000, added: m.added || 0, acc: o ? o.acc : null, accTried: o ? o.accTried : false, size: m.size || 0, file: m.file || '', path: m.path || '' };
+      return { id, mid: m.id, native: true, name: m.title || 'Unknown song', name0: m.title || 'Unknown song', artist0: m.artist || '', artist: m.artist || '', album: m.album || '', duration: (m.duration || 0) / 1000, added: m.added || 0, year: (m.year >= 1900 && m.year <= 2100) ? m.year : 0, acc: o ? o.acc : null, accTried: o ? o.accTried : false, size: m.size || 0, file: m.file || '', path: m.path || '' };
     });
     if (hidden.size) tracks = tracks.filter(t => !hidden.has(t.id));
     tracks = dedupeNative(tracks);
@@ -4477,7 +4542,7 @@ function renderAP() {
   }
   $('#apRoot').innerHTML = `<span class="sheet-grip" aria-hidden="true"></span>
     <div class="am-head"><h3 class="trunc" dir="auto">${esc(name)}</h3><button class="icon-btn" data-act="ap-close" aria-label="Close">${ico('close')}</button></div>
-    <div class="ap-hero">${avatarHTML(name, ids)}<div class="ap-seg" role="tablist"><button class="${ap.tab === 'photo' ? 'on' : ''}" data-act="ap-tab" data-v="photo" role="tab">Artist photo</button><button class="${ap.tab === 'default' ? 'on' : ''}" data-act="ap-tab" data-v="default" role="tab">Default cover</button></div></div>
+    <div class="ap-hero">${avatarHTML(name, ids)}<div class="ap-seg" role="tablist"><button class="${ap.tab === 'photo' ? 'on' : ''}" data-act="ar3-tab" data-v="photo" role="tab">Artist photo</button><button class="${ap.tab === 'default' ? 'on' : ''}" data-act="ar3-tab" data-v="default" role="tab">Default cover</button></div></div>
     <div class="ap-scroll">${body}</div>`;
 }
 async function apSetPhoto(src) {
@@ -4495,10 +4560,10 @@ async function apSetDefault(src) {
 const CAT_KEY = 'wave.catalog';
 /* Everything you change about a catalog artist lives here, apart from the catalog itself:
    edits[id] = { n: name, f: { field: value } }, pics[id] = { u: dataUrl, n: name }, links[localNameKey] = id | null */
-let CAT = { v: 1, dbv: null, edits: {}, pics: {}, links: {} };
+let CAT = { v: 1, dbv: null, edits: {}, pics: {}, links: {}, favs: {} };
 try {
   const o = JSON.parse(localStorage.getItem(CAT_KEY) || '{}');
-  if (o && typeof o === 'object') { CAT.dbv = typeof o.dbv === 'string' ? o.dbv : null; ['edits', 'pics', 'links'].forEach(k => { if (o[k] && typeof o[k] === 'object' && !Array.isArray(o[k])) CAT[k] = o[k]; }); }
+  if (o && typeof o === 'object') { CAT.dbv = typeof o.dbv === 'string' ? o.dbv : null; ['edits', 'pics', 'links', 'favs'].forEach(k => { if (o[k] && typeof o[k] === 'object' && !Array.isArray(o[k])) CAT[k] = o[k]; }); }
 } catch (e) {}
 const saveCAT = () => { try { localStorage.setItem(CAT_KEY, JSON.stringify(CAT)); return true; } catch (e) { toast('Not enough storage for that.'); return false; } };
 const DB = { ready: false, ver: null, recs: [], byId: new Map(), skipped: 0, error: null, keys: new Map() };
@@ -4534,6 +4599,7 @@ function reconcileCatalog() {
     if (e && e.n && nameKey(e.n) === nameKey(c.name) && !CAT.edits[c.new_id]) { CAT.edits[c.new_id] = e; delete CAT.edits[c.old_id]; ch = true; }
     const p = CAT.pics[c.old_id];
     if (p && p.n && nameKey(p.n) === nameKey(c.name) && !CAT.pics[c.new_id]) { CAT.pics[c.new_id] = p; delete CAT.pics[c.old_id]; ch = true; }
+    if (CAT.favs[c.old_id] && !CAT.favs[c.new_id]) { CAT.favs[c.new_id] = CAT.favs[c.old_id]; delete CAT.favs[c.old_id]; ch = true; }
     for (const k of Object.keys(CAT.links)) if (CAT.links[k] === c.old_id && nameKey(c.name) === k) { CAT.links[k] = c.new_id; ch = true; }
   }
   if (CAT.dbv !== DB.ver) { CAT.dbv = DB.ver; ch = true; }
@@ -4546,7 +4612,7 @@ function loadCatalog() {
     .catch(e => { DB.error = String(e && e.message || e); })
     .then(() => { arCache = null; if (onArtistsScreen()) renderView(); });
 }
-const onArtistsScreen = () => (view.name === 'home' && homeTab === 'artists') || (view.name === 'library' && libTab === 'artists') || view.name === 'artist';
+const onArtistsScreen = () => (view.name === 'home' && homeTab === 'artists') || (view.name === 'library' && libTab === 'artists') || view.name === 'artist' || view.name === 'album';
 const FIELDS = ['name', 'aliases', 'country', 'region', 'subregion', 'genres', 'type', 'status', 'start', 'bio'];
 function effRec(r) {
   const e = CAT.edits[r.id]; if (!e || !e.f) return r;
@@ -4599,7 +4665,7 @@ function catEntries() {
   });
   return { all, opt, byId, bytes: all.length };
 }
-const arState = { q: '', sort: 'songs', view: 'grid', fopen: false, shown: 48, f: { genre: '', country: '', region: '', subregion: '', status: '', type: '' } };
+const arState = { fav: false, q: '', sort: 'songs', view: 'grid', fopen: false, shown: 48, f: { genre: '', country: '', region: '', subregion: '', status: '', type: '' } };
 try { const v = localStorage.getItem('wave.arview'); if (v === 'list' || v === 'grid') arState.view = v; } catch (e) {}
 const AR_SORTS = [['songs', 'Most local songs'], ['az', 'A–Z'], ['za', 'Z–A']];
 const AR_PAGE = 48;
@@ -4608,6 +4674,7 @@ function arFiltered() {
   const terms = norm(arState.q.trim()).split(/\s+/).filter(Boolean), f = arState.f;
   const gl = f.genre.toLowerCase();
   let l = arCache.all.filter(e => {
+    if (arState.fav && !isFav(e)) return false;
     if (!e.n) return false;                       // the library lists only artists that have songs on this phone
     const r = e.rec;
     if (f.genre && !e.gset.has(gl)) return false;
@@ -4634,7 +4701,7 @@ function entAvatar(e, extra = '') { return avatarHTML(e.name, e.ids, extra, e.ci
 function artistCard(e, i) {
   const n = esc(e.name), nav = esc(entNav(e)), has = e.n > 0, sub = entSub(e);
   return `<article class="a-card${has ? ' has' : ' none'}" style="--ah:${hash(e.name) % 360};--i:${Math.min(i % AR_PAGE, 14)}" data-act="open-col" data-kind="artist" data-id="${nav}" tabindex="0" role="link" aria-label="${n}, ${has ? plural(e.n, 'local song') : 'no local songs'}">
-    <div class="a-av">${entAvatar(e)}${has ? `<button class="a-play" data-act="play-list" data-list="${e.names.length === 1 ? 'artist:' + esc(e.names[0]) : 'cat:' + esc(e.cid || '')}" aria-label="Play ${n}">${ico('play', 'fillicon')}</button>` : ''}</div>
+    <div class="a-av">${entAvatar(e)}${isFav(e) ? `<span class="a-fav" aria-label="Favorite">${ico('heart', 'solid')}</span>` : ''}${has ? `<button class="a-play" data-act="play-list" data-list="${e.names.length === 1 ? 'artist:' + esc(e.names[0]) : 'cat:' + esc(e.cid || '')}" aria-label="Play ${n}">${ico('play', 'fillicon')}</button>` : ''}</div>
     <div class="a-name trunc" dir="auto">${n}</div>
     <div class="a-sub on"><i class="a-dot"></i>${plural(e.n, 'song')}</div>${sub ? `<div class="a-sub2 trunc">${esc(sub)}</div>` : ''}</article>`;
 }
@@ -4650,7 +4717,7 @@ function artistsPageHTML(l) {
 }
 function artistsGridHTML() {
   const l = arFiltered();
-  if (!l.length) return `<div class="empty"><h3>${arState.q.trim() || arFilterCount() ? 'No artist found' : 'No artists yet'}</h3><p>${arState.q.trim() || arFilterCount() ? 'Try another spelling, or clear a filter.' : 'Artists appear here once you have songs on your phone.'}</p>${arFilterCount() ? `<button class="btn" data-act="ar-clear">Clear filters</button>` : ''}</div>`;
+  if (!l.length) return `<div class="empty"><h3>${arState.fav && !arState.q.trim() && !arFilterCount() ? 'No favorite artists yet' : arState.q.trim() || arFilterCount() ? 'No artist found' : 'No artists yet'}</h3><p>${arState.fav && !arState.q.trim() && !arFilterCount() ? 'Open an artist and tap Favorite to keep them here.' : arState.q.trim() || arFilterCount() ? 'Try another spelling, or clear a filter.' : 'Artists appear here once you have songs on your phone.'}</p>${arFilterCount() ? `<button class="btn" data-act="ar-clear">Clear filters</button>` : ''}</div>`;
   return artistsPageHTML(l);
 }
 function arCountText() { const l = arFiltered(); return `${l.length.toLocaleString()} ${l.length === 1 ? 'artist' : 'artists'} on this phone`; }
@@ -4680,7 +4747,7 @@ function artistsView() {
     <button class="round-btn ar-fbtn${arState.fopen || nf ? ' on' : ''}" data-act="ar-filters" aria-label="Filters" aria-expanded="${arState.fopen}" title="Filters">${ico('sliders')}${nf ? `<b class="ar-badge">${nf}</b>` : ''}</button>
     <button class="round-btn" data-act="ar-layout" aria-label="${arState.view === 'grid' ? 'Show as list' : 'Show as grid'}" title="${arState.view === 'grid' ? 'List' : 'Grid'}">${ico(arState.view === 'grid' ? 'list' : 'grid')}</button></div>
     <div id="arFWrap"${arState.fopen ? '' : ' hidden'}>${arFiltersHTML()}</div>
-    <div class="chips ar-sorts" role="radiogroup" aria-label="Sort artists">${AR_SORTS.map(([k, t]) => `<button class="chip${arState.sort === k ? ' on' : ''}" role="radio" aria-checked="${arState.sort === k}" data-act="ar-sort" data-v="${k}">${t}</button>`).join('')}</div>
+    <div class="chips ar-sorts" role="radiogroup" aria-label="Sort artists">${AR_SORTS.map(([k, t]) => `<button class="chip${arState.sort === k ? ' on' : ''}" role="radio" aria-checked="${arState.sort === k}" data-act="ar-sort" data-v="${k}">${t}</button>`).join('')}<button class="chip fav${arState.fav ? ' on' : ''}" aria-pressed="${arState.fav}" data-act="ar-favf">${ico('heart', arState.fav ? 'solid' : '')}Favorites${favCount() ? ' · ' + favCount() : ''}</button></div>
     <p class="ar-count" id="arCount" aria-live="polite">${arCountText()}</p></div><div id="arBody">${artistsGridHTML()}</div>`;
 }
 function paintArtists() {
@@ -4916,6 +4983,9 @@ function listIds(key) {
   if (key === 'mix:daily') { const d = new Date(); return seededShuffle(tracks.map(t => t.id), hash(`${d.getFullYear()}-${d.getMonth()}-${d.getDate()}|${tracks.length}`)).slice(0, 50); }
   if (key === 'mix:new') return tracks.slice().sort((x, y) => (y.added || 0) - (x.added || 0)).slice(0, 40).map(t => t.id);
   if (key === 'mix:top') return tracks.filter(t => plays[t.id] > 0).sort((x, y) => plays[y.id] - plays[x.id]).slice(0, 40).map(t => t.id);
+  if (key.startsWith('alb:')) return albumIdsFor(key.slice(4));
+  if (key.startsWith('apop:')) return popularIds(key.slice(5));
+  if (key.startsWith('anew:')) return newestIds(key.slice(5));
   if (key.startsWith('cat:')) return catIds(key.slice(4)).filter(id => tmap.has(id));
   if (key.startsWith('artist:')) { const n = key.slice(7); return tracks.filter(t => (t.artists || [t.artist]).includes(n)).map(t => t.id); }
   if (key.startsWith('pl:')) { const p = playlists.find(x => x.id === key.slice(3)); return p ? p.ids.filter(id => tmap.has(id)) : []; }
@@ -5459,7 +5529,7 @@ function rowHTML(t, n, plain, edit) {
   const l = likedSet.has(t.id), nm = esc(t.name), num = plain ? String(n).padStart(2, '0') : n;
   return `<div class="track${t.id === curId ? ' is-current' : ''}${t.missing ? ' is-missing' : ''}" data-id="${t.id}" tabindex="0" style="--n:${Math.min(n, 14)}">
     <div class="t-idx">${edit ? `<button class="num-btn" data-act="mv-to" aria-label="Move ${nm} to another place">${num}</button>` : ''}<span class="num">${num}</span><span class="eq" aria-hidden="true"><i></i><i></i><i></i></span><button class="t-play" data-act="row-play" tabindex="-1" aria-label="Play ${nm}">${ico('play', 'fillicon i-play')}${ico('pause', 'fillicon i-pause')}</button></div>
-    <div class="t-main">${art(t)}<div class="t-text"><div class="t-title" dir="auto">${nm}${t.remote === 'deezer' ? '<span class="tag">30s</span>' : ''}</div><div class="t-artist" dir="auto">${esc(t.artist)}${t.duration ? `<span class="t-inl"> · ${time(t.duration)}</span>` : ''}</div></div></div>
+    <div class="t-main">${art(t)}<div class="t-text"><div class="t-title" dir="auto">${nm}${t.remote === 'deezer' ? '<span class="tag">30s</span>' : ''}</div><div class="t-artist" dir="auto">${view.name === 'artist' ? `${hasAlbum(t) ? esc(t.album) : ''}${t.duration ? `<span class="t-inl">${hasAlbum(t) ? ' · ' : ''}${time(t.duration)}</span>` : ''}` : `${esc(t.artist)}${t.duration ? `<span class="t-inl"> · ${time(t.duration)}</span>` : ''}`}</div></div></div>
     <div class="t-album" dir="auto">${esc(t.album)}</div>
     <div class="t-time">${t.duration ? time(t.duration) : ''}</div>
     ${edit ? `<div class="mv-stack"><button class="mv" data-act="mv-up" aria-label="Move up">${ico('up')}</button><button class="mv" data-act="mv-down" aria-label="Move down">${ico('down')}</button></div><button class="grip" aria-label="Drag to move ${nm}" title="Drag to move">${ico('grip')}</button>` : `<button class="icon-btn like${l ? ' liked' : ''}" data-act="like" aria-pressed="${l}" aria-label="${l ? 'Remove from Liked songs' : 'Save to Liked songs'}">${ico('heart')}</button>
@@ -5680,8 +5750,158 @@ function renderCf() {                                               // the Filte
 $('#cfClose').onclick = () => $('#cfDlg').close();
 $('#cfShow').onclick = () => $('#cfDlg').close();
 $('#cfReset').onclick = () => { colFilter.sort = colDef(); colFilter.len = 'any'; colFilter.artist = null; colFilter.album = null; paintColSongs(); };
+/* ---------- 3.15.3 artist profile: immersive page, tabs, albums, favourite artists ---------- */
+const ALB_UNK = new Set(['', 'unknown', 'unknownalbum', 'unknownalbums', 'noalbum', 'none', 'untitled', 'untitledalbum', 'music', 'download', 'downloads', 'sdcard', 'audio', 'media', 'documents', 'recordings', 'sounds', 'ringtones', 'bluetooth', 'telegram', 'whatsapp', 'whatsappaudio', 'voicerecorder', 'dcim', 'movies', 'podcasts', 'notifications', 'alarms', 'internalstorage', 'storage', '0']);
+const albKey = a => norm(a).replace(/[^\p{L}\p{N}]+/gu, '');                  // ignores case, accents, spaces and punctuation only
+const hasAlbum = t => !!t && !ALB_UNK.has(albKey(t.album));
+function albumGroups(ids) {
+  const m = new Map(), singles = [];
+  ids.forEach(id => {
+    const t = T(id); if (!t) return;
+    if (!hasAlbum(t)) { singles.push(id); return; }
+    const k = albKey(t.album); let g = m.get(k);
+    if (!g) m.set(k, g = { key: k, ids: [], names: new Map(), years: new Map() });
+    g.ids.push(id);
+    const nm = String(t.album).trim(); g.names.set(nm, (g.names.get(nm) || 0) + 1);
+    if (t.year) g.years.set(t.year, (g.years.get(t.year) || 0) + 1);
+  });
+  const best = (mp, f) => { let b = null; mp.forEach((c, v) => { if (b === null || c > mp.get(b) || (c === mp.get(b) && f(v, b))) b = v; }); return b; };
+  const albums = Array.from(m.values()).map(g => {
+    const cov = g.ids.find(id => { const t = T(id); return t && t.native && artGood.has(t.mid); }) || g.ids.find(id => { const t = T(id); return t && !(t.native && artBad.has(t.mid)); }) || g.ids[0];
+    return { key: g.key, title: best(g.names, (a, b) => a < b), ids: g.ids, year: g.years.size ? best(g.years, (a, b) => a < b) : 0, tid: cov, dur: totalDur(g.ids) };
+  });
+  albums.sort((a, b) => (b.year ? 1 : 0) - (a.year ? 1 : 0) || b.year - a.year || collator.compare(a.title, b.title));
+  return { albums, singles };
+}
+const albId = (navId, k) => navId + '::' + k;
+const albSplit = id => { const i = id.lastIndexOf('::'); return [id.slice(0, i), id.slice(i + 2)]; };
+function albumIdsFor(id) {
+  const [navId, k] = albSplit(id), e = resolveEntry(navId); if (!e) return [];
+  const g = albumGroups(e.ids.filter(x => tmap.has(x)));
+  if (!k) return g.singles;
+  const a = g.albums.find(x => x.key === k); return a ? a.ids : [];
+}
+function popularIds(navId) {
+  const e = resolveEntry(navId); if (!e) return [];
+  const ids = e.ids.filter(x => tmap.has(x)), p = ids.filter(id => (plays[id] || 0) > 0).sort((a, b) => plays[b] - plays[a]);
+  return p.concat(ids.filter(id => !(plays[id] > 0)));
+}
+function newestIds(navId) {
+  const e = resolveEntry(navId); if (!e) return [];
+  return e.ids.filter(x => tmap.has(x)).sort((a, b) => (T(b).added || 0) - (T(a).added || 0));
+}
+/* favourite artists live in the catalog store, so backups, automatic recovery and database updates keep them */
+const favKey = e => e.cid || ('l:' + nameKey(e.name));
+const isFav = e => !!(e && CAT.favs[favKey(e)]);
+const favCount = () => (arCache || (arCache = catEntries())).all.filter(e => e.n > 0 && isFav(e)).length;
+function favBtnHTML(e, navId) {
+  const on = isFav(e);
+  return `<button class="ab fav${on ? ' on' : ''}" id="apFav" data-act="ar-fav" data-id="${esc(navId)}" aria-pressed="${on}">${ico('heart', on ? 'solid' : '')}<span>${on ? 'Favorite' : 'Favorite'}</span></button>`;
+}
+function heroSrc(name, ids, cid) {
+  let p = artistPics[nameKey(name)]; if (p) return { src: p };
+  if (cid) { p = catPicOf(cid); if (p) return { src: p }; }
+  else if (DB.ready && DB.keys.size) { const m = matchRec(name); if (m && m.id && (p = catPicOf(m.id))) return { src: p }; }
+  return avatarSrc(name, ids, null);
+}
+const apCtx = {};
+const apTabs = [['overview', 'Overview'], ['albums', 'Albums'], ['about', 'About']];
+function albCard(a, navId) {
+  return `<button class="alb-card" data-act="open-col" data-kind="album" data-id="${esc(albId(navId, a.key))}"><span class="alb-art">${art(T(a.tid))}</span><b class="trunc" dir="auto">${esc(a.title)}</b><small class="trunc">${[a.year || '', plural(a.ids.length, 'song')].filter(Boolean).join(' · ')}</small></button>`;
+}
+const apSec = (title, inner, link) => `<section class="ar3-sec"><div class="ar3-sh"><h2>${title}</h2>${link || ''}</div>${inner}</section>`;
+function apOverview(c) {
+  const { ids, navId, g, e } = c;
+  if (!ids.length) return `<div class="empty"><h3>No local songs</h3><p>You don’t have any songs by ${esc(c.name)} in your library yet.</p></div>`;
+  let h = '';
+  const played = ids.filter(id => plays[id] > 0).length;
+  if (apState.all) h += apSec(`All songs <span class="ar3-n">${ids.length}</span>`, rows(ids, c.key, 0, true), `<button class="ar3-link" data-act="ar3-all">Show less</button>`);
+  else {
+    const top = played ? popularIds(navId).slice(0, Math.min(5, played)) : ids.slice(0, 5);
+    h += apSec(played ? 'Popular Songs' : 'Songs', (played ? '<p class="ar3-note">Your most played songs by this artist</p>' : '') + rows(top, 'apop:' + navId, 0, true),
+      ids.length > top.length ? `<button class="ar3-link" data-act="ar3-all">Show all ${ids.length}</button>` : '');
+  }
+  if (!apState.all && ids.length >= 2 && ids.some(id => T(id).added > 0)) h += apSec('Recently Added', rows(newestIds(navId).slice(0, 5), 'anew:' + navId, 0, true));
+  if (g.albums.length) h += apSec('Albums', `<div class="alb-strip">${g.albums.slice(0, 12).map(a => albCard(a, navId)).join('')}</div>`, `<button class="ar3-link" data-act="ar3-tab" data-v="albums">See all</button>`);
+  const r = e && e.rec;
+  if (r && !isUnknownArtist(c.name) && (r.bio || r.genres.length || r.country || r.type)) {
+    const chips = [r.type ? typeLabel(r.type) : '', r.country, ...r.genres.slice(0, 3)].filter(Boolean);
+    h += apSec('About', `${chips.length ? `<div class="ai-chips">${chips.map(x => `<span>${esc(x)}</span>`).join('')}</div>` : ''}${r.bio ? `<p class="ai-bio clamp3" dir="auto">${esc(r.bio)}</p>` : ''}`, `<button class="ar3-link" data-act="ar3-tab" data-v="about">More</button>`);
+  }
+  return h;
+}
+function apAlbums(c) {
+  const { g, navId } = c;
+  if (!g.albums.length && !g.singles.length) return `<div class="empty"><h3>No albums yet</h3><p>Albums appear once this artist has songs on this phone.</p></div>`;
+  let h = '';
+  if (g.albums.length) h += apSec(`Albums <span class="ar3-n">${g.albums.length}</span>`, `<div class="alb-grid">${g.albums.map(a => albCard(a, navId)).join('')}</div>`);
+  if (g.singles.length) h += apSec('Singles &amp; Unknown Albums', `<button class="alb-single" data-act="open-col" data-kind="album" data-id="${esc(albId(navId, ''))}"><span class="alb-art sm">${mosaic(g.singles)}</span><span class="alb-st"><b>${plural(g.singles.length, 'song')}</b><small>${longTime(totalDur(g.singles))} · songs without album information</small></span>${ico('chev-right')}</button>`);
+  return h;
+}
+function apAbout(c) {
+  if (!c.e || isUnknownArtist(c.name)) return `<div class="empty"><h3>No details</h3><p>There is no information for this artist.</p></div>`;
+  return artistInfoHTML(c.e);
+}
+function apPanelHTML() {
+  const c = apCtx;
+  return apState.tab === 'albums' ? apAlbums(c) : apState.tab === 'about' ? apAbout(c) : apOverview(c);
+}
+const apState = { id: null, tab: 'overview', all: false };
+function artistProfileHTML(e, navId, name, key, ids, shownName) {
+  if (apState.id !== navId) { apState.id = navId; apState.tab = 'overview'; apState.all = false; }
+  const g = albumGroups(ids), total = totalDur(ids), r = e && e.rec, real = !isUnknownArtist(name);
+  Object.assign(apCtx, { e, navId, name: shownName, key, ids, g });
+  const hs = heroSrc(name, ids, e && e.cid);
+  const img = hs ? `<img src="${hs.src}" alt="" decoding="async"${hs.tid ? ` data-tid="${hs.tid}" onload="waveArtOk(this)" onerror="waveArtFail(this)"` : ' onerror="this.remove()"'}>` : '';
+  const ver = real && r && !r.local && r.ver === 'fully_verified' ? `<button class="ar3-ver" data-act="ver-info" data-id="${esc(r.id)}" data-name="${esc(e.name)}" aria-label="Verified artist. Tap for details">${ico('check')}</button>` : '';
+  const stats = [plural(ids.length, 'song'), g.albums.length ? plural(g.albums.length, 'album') : '', total ? longTime(total) : ''].filter(Boolean).join(' · ');
+  const has = ids.length > 0;
+  return `<div class="ar3" data-ent="${esc(navId)}"><header class="ar3-hero" style="--ah:${hash(name) % 360}"><div class="ar3-img${hs ? '' : ' none'}">${real ? `<b class="ar3-ini" aria-hidden="true">${esc(initials(name))}</b>` : ico('music')}${img}</div><div class="ar3-shade"></div>
+    <div class="ar3-id"><h1 dir="auto">${esc(shownName)}${ver}</h1><p class="ar3-stats">${esc(stats)}</p></div></header>
+    <div class="ar3-acts">${has ? `<button class="ab primary pill" data-act="play-list" data-list="${esc(key)}">${ico('play', 'fillicon')}Play</button><button class="ab icon" data-act="shuffle-list" data-list="${esc(key)}" aria-label="Shuffle" title="Shuffle">${ico('shuffle')}</button>` : ''}${e && real ? favBtnHTML(e, navId) : ''}<button class="ab icon" data-act="ar3-more" data-id="${esc(navId)}" aria-haspopup="menu" aria-label="More options" title="More options">${ico('more')}</button></div>
+    <div class="ar3-tabs" role="tablist" aria-label="Artist sections">${apTabs.map(([k, l]) => `<button role="tab" aria-selected="${apState.tab === k}" class="${apState.tab === k ? 'on' : ''}" data-act="ar3-tab" data-v="${k}">${l}</button>`).join('')}</div>
+    <div class="ar3-panel" id="apPanel" role="tabpanel">${apPanelHTML()}</div></div>`;
+}
+function apSwitch(tab) {
+  apState.tab = tab;
+  $$('.ar3-tabs button').forEach(b => { const on = b.dataset.v === tab; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
+  const p = $('#apPanel'); if (!p) return;
+  p.innerHTML = apPanelHTML(); p.classList.remove('swap'); void p.offsetWidth; p.classList.add('swap');
+  markCurrent(); syncLikes(); watchMoreRows();
+  const t = $('.ar3-tabs'); if (t) { const top = t.getBoundingClientRect().top + window.scrollY - 62; if (window.scrollY > top) window.scrollTo(0, Math.max(0, top)); }
+}
+function apMore(navId, anchor) {
+  const e = resolveEntry(navId); if (!e) return;
+  const name = e.names[0] || e.name, has = e.ids.length > 0, items = [];
+  if (has) items.push({ label: 'Add to playlist', icon: 'playlist-add', run: a => artistToPlaylist(e, a) });
+  if (!isUnknownArtist(name)) {
+    items.push({ label: 'Add songs to this artist', icon: 'plus', run: () => { openManager(name); am.view = 'add'; am.aq = ''; renderAM(); } });
+    if (has) items.push({ label: 'Manage artist', icon: 'sliders', run: () => openManager(name) });
+    items.push({ label: 'Edit artist information', icon: 'edit', run: () => openCatEdit(e.rec.id, e.name) });
+    items.push({ label: 'Change artist picture', icon: 'camera', run: () => (has ? openArtistPhoto(name) : catPickPic(e.cid, e.name)) });
+    items.push({ label: 'Correct artist matching', icon: 'merge', run: () => { ae.name = name; ae.mode = 'link'; ae.q = ''; renderAE(); $('#aeDlg').showModal(); } });
+  }
+  openMenu(anchor, items, e.name);
+}
+function artistToPlaylist(e, anchor) {
+  const ids = e.ids.filter(x => tmap.has(x));
+  const items = playlists.map(p => ({ label: p.name, icon: 'list', run: () => { const add = ids.filter(id => !p.ids.includes(id)); p.ids.push(...add); save(true); renderSidebar(); toast(add.length ? `Added ${plural(add.length, 'song')} to ${p.name}` : `Already in ${p.name}`); } }));
+  items.push({ label: 'New playlist…', icon: 'plus', run: async () => {
+    const r = await askPlaylist({ title: 'Create a playlist', ok: 'Create', name: e.name, startWith: false }); if (!r) return;
+    playlists.push({ id: 'pl-' + uid(), name: r.name, ids: ids.slice(), cover: r.cover ? r.cover.url : null, acc: r.cover ? r.cover.acc : null });
+    save(true); renderSidebar(); toast(`Saved “${r.name}” as a playlist`); } });
+  openMenu(anchor, items, 'Add to playlist');
+}
+function toggleFav(navId) {
+  const e = resolveEntry(navId); if (!e) return;
+  const k = favKey(e);
+  if (CAT.favs[k]) delete CAT.favs[k]; else CAT.favs[k] = { n: e.name, t: Date.now() };
+  if (!saveCAT()) return;
+  const b = $('#apFav'); if (b) { b.outerHTML = favBtnHTML(e, navId); const nb = $('#apFav'); if (nb) nb.focus({ preventScroll: true }); }
+  toast(CAT.favs[k] ? `${e.name} added to favorites` : `${e.name} removed from favorites`);
+}
 function collectionView(kind, id) {
-  let catEnt = null, name, key, artHtml, ids, label = 'Playlist', hue = 200, canEdit = false, round = false, empty, p = null, hero = null;
+  let catEnt = null, name, key, artHtml, ids, label = 'Playlist', hue = 200, canEdit = false, round = false, empty, p = null, hero = null, byLine = '', yearPill = '';
   if (kind === 'liked') { name = 'Liked songs'; key = 'liked'; ids = listIds(key); artHtml = specialArt('liked'); hue = 335; empty = ['No liked songs yet', 'Tap the heart next to a song to keep it here.']; }
   else if (kind === 'recent') { name = 'Recently played'; key = 'recent'; ids = listIds(key); artHtml = specialArt('recent'); hue = 200; label = 'History'; empty = ['Nothing played yet', 'Songs you listen to will show up here.']; }
   else if (kind === 'mix') { const m = MIXES[id] || MIXES.daily; name = m.name; key = 'mix:' + (MIXES[id] ? id : 'daily'); ids = listIds(key); artHtml = mixArt(MIXES[id] ? id : 'daily'); hue = m.h; label = 'Mix'; empty = ['Nothing here yet', 'Play a few songs and this mix will fill up.']; }
@@ -5691,6 +5911,14 @@ function collectionView(kind, id) {
     artHtml = avatarHTML(name, ids, '', cid) + (!isUnknownArtist(name) ? `<button class="cover-cam" data-act="artist-pic" data-name="${esc(name)}" data-cid="${esc(cid || '')}" aria-label="Change artist picture" title="Change artist picture">${ico('camera')}</button>` : '');
     round = true; label = 'Artist'; hue = ids.length ? trackAcc(T(ids[0])).h : hash(name) % 360; empty = ['No local songs', `You don’t have any songs by ${name} in your library yet.`];
   }
+  else if (kind === 'album') {
+    const [navId, ak] = albSplit(id), en = resolveEntry(navId), g = en ? albumGroups(en.ids.filter(x => tmap.has(x))) : { albums: [], singles: [] };
+    const a = ak ? g.albums.find(x => x.key === ak) : null;
+    ids = ak ? (a ? a.ids : []) : g.singles; key = 'alb:' + id; name = ak ? (a ? a.title : 'Album') : 'Singles & Unknown Albums';
+    artHtml = a ? art(T(a.tid)) : ids.length ? mosaic(ids) : specialArt('recent'); label = ak ? 'Album' : 'Songs without album information';
+    hue = ids.length ? trackAcc(T(ids[0])).h : hash(name) % 360; empty = ['No songs here', 'This album has no songs on this phone right now.'];
+    byLine = en ? `<button class="al-by" data-act="open-col" data-kind="artist" data-id="${esc(navId)}">${esc(en.name)}</button>` : ''; yearPill = a && a.year ? `<span>${a.year}</span>` : '';
+  }
   else {
     p = playlists.find(x => x.id === id);
     if (!p) return `<div class="empty"><h3>This playlist is gone</h3><button class="btn primary" data-nav="library">Go to your library</button></div>`;
@@ -5699,12 +5927,13 @@ function collectionView(kind, id) {
     if (p.acc) hero = `hsl(${p.acc[0]} ${p.acc[1]}% 40%)`;
     empty = ['Let’s fill this playlist', 'Add songs from your library and they’ll show up here.'];
   }
-  hero = kind === 'artist' ? 'color-mix(in srgb,var(--acc) 14%,#0c0c10)' : (hero || `hsl(${hue} 50% 38%)`); heroColor = hero; const shownName = kind === 'artist' && catEnt && catEnt.cid ? catEnt.name : name; colBar = { name: shownName, key };
+  hero = kind === 'artist' || kind === 'album' ? 'color-mix(in srgb,var(--acc) 14%,#0c0c10)' : (hero || `hsl(${hue} 50% 38%)`); heroColor = hero; const shownName = kind === 'artist' && catEnt && catEnt.cid ? catEnt.name : name; colBar = { name: shownName, key };
   const total = totalDur(ids);
   if (colFilter.key !== key) { colFilter.key = key; colReset(); }
   const ed = canEdit && plEdit;
   if (ed) { colReset(); colFilter.sort = 'order'; }
   colCtx = { key, ids, ed };
+  if (kind === 'artist') return artistProfileHTML(catEnt, id, name, key, ids, shownName);
   let h = (ids.length && !ed && !plRm && !plInfo ? `<div class="cf-slot" id="cfSlot">${filterBarHTML(canEdit ? 'Filter this playlist' : 'Filter songs')}</div>` : '') + `<header class="col-hero${kind === 'artist' ? ' ar-hero' : ''}" style="--hero:${hero}">`;
   const eh = canEdit && plInfo;
   h += eh ? `<div class="col-cover"><button class="cover-edit" data-act="pl-cover" data-id="${p.id}" aria-label="Change picture">${artHtml}<span class="cover-cam2">${ico('camera')}Change</span></button></div>` : `<div class="col-cover${round ? ' round' : ''}">${artHtml}</div>`;
@@ -5712,7 +5941,7 @@ function collectionView(kind, id) {
     : canEdit ? `<button class="btn small edit-btn" data-act="edit-info">${ico('edit')}Edit</button><button class="btn small add-btn" data-act="add-songs" data-id="${p.id}" aria-label="Add songs">${ico('plus')}Add</button><button class="round-btn sm ci-more" data-act="pl-menu" data-id="${p.id}" aria-haspopup="menu" aria-label="Playlist options" title="More">${ico('more')}</button>`
     : kind === 'artist' ? `<button class="ab" data-act="artist-add-songs" data-name="${esc(name)}" aria-label="Add songs to ${esc(name)}">${ico('plus')}Add</button>${ids.length ? `<button class="ab" data-act="manage-artists" data-name="${esc(name)}" aria-label="Manage ${esc(name)}">${ico('edit')}Manage</button>` : ''}<button class="ab icon" data-act="artist-more" data-id="${esc(ids.length || !catEnt || !catEnt.cid ? name : '@' + catEnt.cid)}" aria-label="More options" aria-haspopup="menu">${ico('more')}</button>`
     : (kind === 'mix' || kind === 'liked') && ids.length ? `<button class="round-btn sm" data-act="save-list" data-list="${esc(key)}" data-name="${esc(name)}" aria-label="Save as playlist" title="Save as playlist">${ico('playlist-add')}</button>` : '');
-  h += `<div class="col-meta"><p class="kind">${eh ? 'Name and picture' : plRm && canEdit ? 'Remove songs' : ed && canEdit ? 'Reorder songs' : label}</p>${eh ? `<label class="name-edit"><input id="plName" value="${esc(name)}" maxlength="60" autocomplete="off" enterkeyhint="done" aria-label="Playlist name"></label>` : `<h1 dir="auto">${esc(shownName)}</h1>`}<div class="pills"><span>${plural(ids.length, 'song')}</span>${total ? `<span>${longTime(total)}</span>` : ''}</div>${icons && kind !== 'artist' ? `<div class="col-icons">${icons}</div>` : ''}</div></header>`;
+  h += `<div class="col-meta"><p class="kind">${eh ? 'Name and picture' : plRm && canEdit ? 'Remove songs' : ed && canEdit ? 'Reorder songs' : label}</p>${eh ? `<label class="name-edit"><input id="plName" value="${esc(name)}" maxlength="60" autocomplete="off" enterkeyhint="done" aria-label="Playlist name"></label>` : `<h1 dir="auto">${esc(shownName)}</h1>`}${byLine}<div class="pills"><span>${plural(ids.length, 'song')}</span>${total ? `<span>${longTime(total)}</span>` : ''}${yearPill}</div>${icons && kind !== 'artist' ? `<div class="col-icons">${icons}</div>` : ''}</div></header>`;
   if (ids.length || kind !== 'artist') h += `<div class="col-bar${kind === 'artist' ? ' ar-bar2' : ''}"><button class="btn-wide play" data-act="play-list" data-list="${esc(key)}">${ico('play', 'fillicon')}${kind === 'artist' ? 'Play All' : 'Play'}</button><button class="btn-wide ghost" data-act="shuffle-list" data-list="${esc(key)}">${ico('shuffle')}Shuffle</button></div>`;
   if (kind === 'artist') h += `<div class="ab-row">${icons}</div>` + (catEnt && !isUnknownArtist(name) ? artistInfoHTML(catEnt) : '');
   if (canEdit && ids.length && (plEdit || plRm)) h += `<p class="edit-hint${editFresh ? ' fresh' : ''}">${ico(plRm ? 'close' : 'grip')}<span>${plRm ? 'Tap the red ✕ next to a song to take it out of this playlist. Your library keeps the song. Press Done when you’re finished.' : 'Hold the handle and drag a song to move it. Or tap a number to send it to any spot. Press Done when you’re finished.'}</span></p>`;
@@ -5731,7 +5960,7 @@ function searchView() {
   if (!ids.length && !pls.length) h += `<div class="empty"><h3>No matches</h3><p>Check the spelling, or try fewer words.</p></div>`;
   return h;
 }
-const COL_VIEWS = ['liked', 'recent', 'playlist', 'artist', 'mix'];
+const COL_VIEWS = ['liked', 'recent', 'playlist', 'artist', 'mix', 'album'];
 function renderView(animate) {
   const v = $('#view');
   if (!COL_VIEWS.includes(view.name)) colFilter.key = '';
@@ -5791,12 +6020,13 @@ window.addEventListener('scroll', () => {                         // a half-show
 function onColScroll() {
   if (!document.body.classList.contains('view-col')) return;
   if (!colCache || !colCache.hero.isConnected) {
-    const hero = $('.col-hero'), bar = $('#colBar');
+    const hero = $('.col-hero,.ar3-hero'), bar = $('#colBar');
     if (!hero || !bar) return;
     colCache = { hero, bar, cover: $('.col-cover'), h: hero.offsetHeight || 240 };
   }
   const { hero, cover, bar, h } = colCache;
   const y = Math.max(0, window.scrollY - colOff);
+  if (hero.classList.contains('ar3-hero')) { bar.classList.toggle('show', y > h * 0.8); return; }
   const p = clamp(y / (h * 0.9), 0, 1);
   hero.style.transform = `translate3d(0,${(y * 0.2).toFixed(1)}px,0) scale(${(1 - p * 0.1).toFixed(3)})`;
   hero.style.opacity = String(Math.max(0, 1 - p * 1.15).toFixed(3));
@@ -5813,7 +6043,7 @@ function setNavState() {
   const n = view.name;
   $$('.nav-item[data-nav],.tab[data-nav]').forEach(b => {
     const k = b.dataset.nav; let on = false;
-    if (b.classList.contains('tab')) on = (k === 'home' && n === 'home') || (k === 'search' && n === 'search') || (k === 'library' && ['library', 'liked', 'recent', 'playlist', 'artist', 'mix'].includes(n));
+    if (b.classList.contains('tab')) on = (k === 'home' && n === 'home') || (k === 'search' && n === 'search') || (k === 'library' && ['library', 'liked', 'recent', 'playlist', 'artist', 'mix', 'album'].includes(n));
     else if (k === 'pl') on = n === 'playlist' && b.dataset.id === view.id;
     else on = k === n;
     if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
@@ -6253,6 +6483,11 @@ function act(a, el) {
     case 'ap-photo': apSetPhoto(el.dataset.src); break;
     case 'ap-def': apSetDefault(el.dataset.src); break;
     case 'ap-def-clear': delete artistDef[nameKey(ap.name)]; saveAD(); artBad.clear(); artAlias.clear(); saveAlias(); toast('Default cover removed'); render(); renderAP(); break;
+    case 'ar3-tab': apSwitch(el.dataset.v); break;
+    case 'ar3-all': apState.all = !apState.all; apSwitch(apState.tab); break;
+    case 'ar-fav': toggleFav(el.dataset.id); break;
+    case 'ar3-more': apMore(el.dataset.id, el); break;
+    case 'ar-favf': arState.fav = !arState.fav; renderView(); break;
     case 'ar-sort': arState.sort = el.dataset.v; renderView(); break;
     case 'artist-add-songs': { openManager(el.dataset.name); am.view = 'add'; am.aq = ''; renderAM(); break; }
     case 'manage-artists': {
@@ -6754,7 +6989,7 @@ $('#artistsDlg').addEventListener('close', () => { previewStop(true); save(true)
 
 /* ---------- settings ---------- */
 /* ===================== Wave 3.13: settings pages, backups, unavailable songs ===================== */
-const WAVE_VERSION = '3.15.2', BK_FORMAT = 1, BK_KEEP = 10, MISSING_KEY = 'wave.missing';
+const WAVE_VERSION = '3.15.3', BK_FORMAT = 1, BK_KEEP = 10, MISSING_KEY = 'wave.missing';
 const LOCAL_ID = /^a\d+$/;
 let setPage = 'home', setAnim = false, bkBusy = '';
 const bridge = fn => { try { return NATIVE && WaveNative[fn] ? WaveNative : null; } catch (e) { return null; } };

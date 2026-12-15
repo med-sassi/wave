@@ -73,7 +73,8 @@ object MusicLibrary {
             MediaStore.Audio.Media.DISPLAY_NAME,
             MediaStore.Audio.Media.DATA,
             MediaStore.Audio.Media.MIME_TYPE,
-            MediaStore.Audio.Media.SIZE
+            MediaStore.Audio.Media.SIZE,
+            MediaStore.Audio.Media.YEAR
         )
         try {
             ctx.contentResolver.query(
@@ -90,6 +91,7 @@ object MusicLibrary {
                 val iPath = c.getColumnIndexOrThrow(MediaStore.Audio.Media.DATA)
                 val iMime = c.getColumnIndexOrThrow(MediaStore.Audio.Media.MIME_TYPE)
                 val iSize = c.getColumnIndexOrThrow(MediaStore.Audio.Media.SIZE)
+                val iYear = c.getColumnIndex(MediaStore.Audio.Media.YEAR)
                 val seenIds = HashSet<Long>()
                 val seenPaths = HashSet<String>()
                 while (c.moveToNext()) {
@@ -109,6 +111,7 @@ object MusicLibrary {
                     o.put("duration", c.getLong(iDur))
                     o.put("added", c.getLong(iAdded))
                     o.put("size", c.getLong(iSize))
+                    o.put("year", if (iYear >= 0) c.getInt(iYear) else 0)
                     o.put("file", fileName)
                     o.put("path", path ?: "")
                     out.put(o)

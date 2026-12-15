@@ -1,0 +1,9 @@
+WAVE 3.15.3 - Complete artist profile redesign
+- Immersive artist page: full-width hero image (custom picture > embedded album art > gradient/initials fallback), dark fade into the black background, large name, real local stats (songs, albums, total duration). Verified check only for "fully_verified" records.
+- Actions: Play, Shuffle, Favorite Artist, More options (Add to playlist, Add songs, Manage artist, Edit artist information, Change artist picture, Correct artist matching).
+- Favorite Artist: stored in wave.catalog (favs), so it is part of automatic recovery, manual backups and survives database updates (follows id_corrections). Favorites filter chip + heart badge in the Artists library.
+- Tabs: Overview (Popular Songs from local play history, Recently Added, Albums, About preview), Albums, About. Switching tabs does not rebuild the hero.
+- Albums: grouped per artist by album title (case/accent/space/punctuation-insensitive). Songs with empty or folder-name albums go to "Singles & Unknown Albums". Album page with artwork, title, artist, year, count, duration, Play All, Shuffle, track list.
+- Release year: MusicLibrary.kt now also reads MediaStore YEAR (shown only when present).
+- Library still lists only artists with local songs.
+Files: app/src/main/assets/index.html, app/src/main/java/com/wave/music/MusicLibrary.kt, app/build.gradle.kts (3.15.3 / 52), CHANGES-3.15.3.txt
