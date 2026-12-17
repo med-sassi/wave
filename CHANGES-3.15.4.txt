@@ -14,3 +14,7 @@ UX fixes (applied):
 - Opening Search from the bottom bar no longer focuses the field, so the keyboard stays closed until you tap it.
 - Albums default to Recently added (when songs/album became available in Wave, not release year); the choice is saved.
 - Album creator redesigned like playlist creation (artwork + title/artist header, year, Songs section with count/duration and Add songs). Rows and the song picker show real cover, title, artist, duration; untitled songs show their file name, never "Song N".
+
+Final UX corrections (applied):
+- Create/Edit Album is now a full-page screen (back arrow, cover, "Album name", "Choose your artist" picker incl. Various Artists, year, Add songs, side-by-side Cancel / Done). The old black footer (.ae-foot background) is gone; the footer is a transparent flex row with safe-area padding below a scrolling body. Draft is confirmed before discarding and survives the song picker. Nothing is saved until Done.
+- Playlist search/filter bar is always tucked away on open, for short and long playlists (page is given enough height to scroll the bar out of view); revealed by scrolling to the top.

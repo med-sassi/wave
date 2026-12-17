@@ -2244,6 +2244,40 @@ body.sel-mode .lib-songs .track.is-picked::after{border-color:var(--acc);backgro
 .al-empty{text-align:center;padding:22px 10px;color:var(--muted);border:1px dashed rgba(255,255,255,.14);border-radius:16px}
 .al-empty p{margin:0 0 12px}
 .al-n{width:38px}
+
+/* ---------- 3.15.4: full-page album screen ---------- */
+dialog.alp-dlg{width:100%!important;max-width:100%!important;height:100dvh!important;max-height:100dvh!important;margin:0;border:0!important;border-radius:0;background:var(--bg,#0b0c10);box-shadow:none!important;outline:0;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+dialog.alp-dlg::after,dialog.alp-dlg::before{display:none!important;content:none!important}
+#alArDlg{z-index:2}
+.dlg.alp{padding:0;flex:1 1 0;height:auto;overflow:hidden;width:100%;max-width:640px;margin:0 auto;background:none;display:flex;flex-direction:column;min-height:0}
+.alp-top{flex:none;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:calc(env(safe-area-inset-top,0px) + 10px) 16px 6px}
+.alp-top h3{font-size:19px;font-weight:800;margin:0}.alp-sp{width:44px;flex:none}
+.alp-body{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:8px 20px 28px;scrollbar-width:none}
+.alp-body::-webkit-scrollbar{display:none}
+.alp-id{display:flex;flex-direction:column;align-items:center;gap:12px;margin:8px 0 22px}
+.alp-cover{width:168px;height:168px;border-radius:40px;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:var(--muted);font-size:14px;font-weight:650;background:linear-gradient(145deg,rgba(255,255,255,.09),rgba(255,255,255,.03));border:1px dashed rgba(255,255,255,.18)}
+.alp-cover.has{border:0}.alp-cover img{width:100%;height:100%;object-fit:cover}
+.alp-cover svg{width:34px;height:34px}
+.alp-name{width:100%;height:60px;padding:0 20px;border-radius:20px;background:rgba(255,255,255,.07);border:1px solid transparent;color:var(--text);font-size:21px;font-weight:700;text-align:center;outline:0}
+.alp-name:focus{border-color:color-mix(in srgb,var(--acc) 55%,transparent)}
+.alp-name::placeholder{color:var(--faint)}
+.alp-sec{margin:0 0 24px}.alp-sec h4{margin:0 0 10px;font-size:16px;font-weight:800}
+.alp-artist,.alp-ar{width:100%;display:flex;align-items:center;gap:12px;padding:10px 14px 10px 10px;border-radius:18px;background:rgba(255,255,255,.06);border:1px solid transparent;color:var(--text);text-align:left;min-height:64px}
+.alp-artist.on,.alp-ar.on{border-color:color-mix(in srgb,var(--acc) 50%,transparent);background:color-mix(in srgb,var(--acc) 10%,rgba(255,255,255,.04))}
+.alp-artist>svg:last-child,.alp-ar>svg:last-child{margin-left:auto;width:18px;height:18px;color:var(--muted);flex:none}
+.alp-ar.on>svg:last-child{color:var(--acc)}
+.alp-artist .av,.alp-ar .av,.alp-av{width:44px;height:44px;flex:none;border-radius:50%;overflow:hidden}
+.alp-av{display:grid;place-items:center;background:rgba(255,255,255,.08);color:var(--muted)}.alp-av svg{width:20px;height:20px}
+.alp-at{flex:1;min-width:0;display:flex;flex-direction:column}.alp-at b{font-size:15px}.alp-at small{color:var(--muted);font-size:12.5px}
+.alp-year{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:10px;padding:0 4px;color:var(--muted);font-size:13.5px}
+.alp-year input{width:96px;height:42px;border-radius:13px;background:rgba(255,255,255,.07);border:1px solid transparent;color:var(--text);text-align:center;font-size:15px;outline:0}
+.alp-list{display:flex;flex-direction:column;gap:8px;margin-top:14px}
+.alp-note{color:var(--faint);font-size:12.5px;margin:10px 2px}
+.alp-del{display:block;margin:10px auto 0;padding:12px 18px;background:none;border:0;color:#ff6b6b;font-weight:700;font-size:14px}
+.alp-foot{flex:none;display:flex;gap:10px;padding:12px 20px calc(env(safe-area-inset-bottom,0px) + 16px);max-width:640px;width:100%;margin:0 auto}
+.alp-foot .btn{flex:1;height:56px;border-radius:999px;font-size:16.5px}
+.alp-foot .btn.primary{flex:1.3}
+.alp-body .ar-search{margin:4px 0 0}
 </style>
 </head>
 <body>
@@ -2506,8 +2540,12 @@ body.sel-mode .lib-songs .track.is-picked::after{border-color:var(--acc);backgro
   <div class="dlg am" id="amRoot"></div>
 </dialog>
 
-<dialog id="alDlg" class="wide">
-  <div class="dlg ap" id="alRoot"></div>
+<dialog id="alDlg" class="alp-dlg">
+  <div class="dlg alp" id="alRoot"></div>
+</dialog>
+
+<dialog id="alArDlg" class="alp-dlg">
+  <div class="dlg alp" id="alArRoot"></div>
 </dialog>
 
 <div class="sel-bar" id="selBar" hidden></div>
@@ -6086,24 +6124,47 @@ function alRowHTML(x, i, n) {
 }
 function renderAL() {
   const root = $('#alRoot'); if (!root) return;
-  const prev = alE.pic ? `<img src="${alE.pic}" alt="">` : alE.tr.length ? art(T(alE.tr[0].id)) : ico('music');
+  const sc = $('#alpBody'), y0 = sc ? sc.scrollTop : 0;
+  const prev = alE.pic ? `<img src="${alE.pic}" alt="">` : `${ico('music')}<span>Add artwork</span>`;
   const secs = alE.tr.reduce((m, x) => m + ((T(x.id) || {}).duration || 0), 0);
-  root.innerHTML = `<span class="sheet-grip" aria-hidden="true"></span><div class="am-head"><div class="ae-ttl"><h3 class="trunc" dir="auto">${alE.isNew ? 'Create an album' : 'Edit album'}</h3><p class="trunc" dir="auto">${alE.isNew ? 'Group songs into an album' : esc(alE.title)}</p></div><button class="icon-btn" data-act="al-close" aria-label="Close">${ico('close')}</button></div>
-    <div class="ae-form" id="alForm">
-    <div class="al-head"><button type="button" class="al-pic" data-act="al-pic" aria-label="Choose album artwork">${prev}<span class="al-cam">${ico('camera')}${alE.pic ? 'Change' : 'Artwork'}</span></button>
-      <div class="al-fields"><label class="ae-f"><span>Album title</span><input id="alF-title" value="${esc(alE.title)}" placeholder="Album title" autocomplete="off" maxlength="120"></label>
-      <label class="ae-f"><span>Album artist</span><input id="alF-artist" value="${esc(alE.artist)}" placeholder="Same as the songs’ artist" autocomplete="off" maxlength="120"></label></div></div>
-    ${alE.pic ? `<button type="button" class="al-clear" data-act="al-pic-clear">Remove artwork</button>` : ''}
-    <label class="ae-f al-year"><span>Release year (optional)</span><input id="alF-year" value="${esc(alE.year)}" placeholder="Unknown" inputmode="numeric" maxlength="4" autocomplete="off"></label>
-    <div class="al-sh"><div><b>Songs</b><small>${alE.tr.length ? plural(alE.tr.length, 'song') + (secs ? ' · ' + longTime(secs) : '') : 'None yet'}</small></div><button type="button" class="ab primary" data-act="al-add">${ico('plus')}Add songs</button></div>
-    <div class="al-trs" id="alTrs">${alE.tr.map((x, i) => alRowHTML(x, i, alE.tr.length)).join('') || `<div class="al-empty"><p>Pick the songs that belong together.</p><button type="button" class="btn primary" data-act="al-add">${ico('plus')}Choose songs</button></div>`}</div>
-    ${alE.tr.length > 1 ? '<p class="ap-note">The number on the left is the track number. Use the arrows to reorder, or type a number.</p>' : ''}
-    <p class="ap-note">Albums you make are saved inside Wave. Your music files and their tags are never changed.</p></div>
-    <div class="ae-foot">${alE.id ? '<button class="ab danger" data-act="al-delete">Delete album</button>' : ''}<button class="ab" data-act="al-close">Cancel</button><button class="ab primary" data-act="al-save">${alE.isNew ? 'Create album' : 'Save'}</button></div>`;
+  const an = alE.artist.trim(), ar = an && an !== 'Various Artists' ? artistList().find(a => a.name === an) : null;
+  const artistBtn = an
+    ? `<button type="button" class="alp-artist on" data-act="al-artist" aria-label="Album artist: ${esc(an)}. Tap to change">${ar ? avatarHTML(ar.name, ar.ids) : `<span class="alp-av">${ico('user')}</span>`}<span class="alp-at"><b class="trunc" dir="auto">${esc(an)}</b><small>Album artist · tap to change</small></span>${ico('chev-right')}</button>`
+    : `<button type="button" class="alp-artist" data-act="al-artist"><span class="alp-av">${ico('user')}</span><span class="alp-at"><b>Select an artist</b><small>From your music, or Various Artists</small></span>${ico('chev-right')}</button>`;
+  root.innerHTML = `<div class="alp-top"><button type="button" class="pk2-ib" data-act="al-close" aria-label="Back">${ico('chevron-left')}</button><h3>${alE.isNew ? 'Create Album' : 'Edit Album'}</h3><span class="alp-sp"></span></div>
+    <div class="alp-body" id="alpBody">
+      <div class="alp-id"><button type="button" class="alp-cover${alE.pic ? ' has' : ''}" data-act="al-pic" aria-label="Choose album artwork">${prev}</button>${alE.pic ? `<button type="button" class="link-btn" data-act="al-pic-clear">Remove artwork</button>` : ''}
+        <input class="alp-name" id="alF-title" value="${esc(alE.title)}" placeholder="Album name" autocomplete="off" maxlength="120" aria-label="Album name"></div>
+      <section class="alp-sec"><h4>Choose your artist</h4>${artistBtn}
+        <label class="alp-year"><span>Release year (optional)</span><input id="alF-year" value="${esc(alE.year)}" placeholder="Unknown" inputmode="numeric" maxlength="4" autocomplete="off"></label></section>
+      <section class="alp-sec"><div class="al-sh"><div><h4>Songs</h4><small>${alE.tr.length ? plural(alE.tr.length, 'song') + (secs ? ' · ' + longTime(secs) : '') : 'None yet'}</small></div><button type="button" class="ab primary" data-act="al-add">${ico('plus')}Add songs</button></div>
+        <div class="al-trs" id="alTrs">${alE.tr.map((x, i) => alRowHTML(x, i, alE.tr.length)).join('') || `<div class="al-empty"><p>Pick the songs that belong together.</p><button type="button" class="btn primary" data-act="al-add">${ico('plus')}Add songs</button></div>`}</div>
+        ${alE.tr.length > 1 ? '<p class="alp-note">The number on the left is the track number. Use the arrows to reorder, or type a number.</p>' : ''}</section>
+      <p class="alp-note">Albums you make are saved inside Wave. Your music files and their tags are never changed.</p>
+      ${alE.id ? '<button type="button" class="alp-del" data-act="al-delete">Delete album</button>' : ''}
+    </div>
+    <div class="alp-foot"><button type="button" class="btn" data-act="al-close">Cancel</button><button type="button" class="btn primary" data-act="al-save">Done</button></div>`;
+  const nb = $('#alpBody'); if (nb && y0) nb.scrollTop = y0;
 }
+/* ---------- choose the album artist from your own artists ---------- */
+const alAr = { q: '', list: [] };
+function renderAlAr() {
+  const root = $('#alArRoot'); if (!root) return;
+  const q = norm(alAr.q.trim()), all = artistList().filter(a => a.name && a.name !== 'Unknown artist');
+  const f = (q ? all.filter(a => norm(a.name).includes(q)) : all), show = f.slice(0, 120); alAr.list = show.map(a => a.name);
+  const rows = show.map((a, i) => `<button type="button" class="alp-ar${a.name === alE.artist.trim() ? ' on' : ''}" data-act="al-ar-pick" data-i="${i}">${avatarHTML(a.name, a.ids)}<span class="alp-at"><b class="trunc" dir="auto">${esc(a.name)}</b><small>${plural(a.ids.length, 'song')}</small></span>${a.name === alE.artist.trim() ? ico('check') : ''}</button>`).join('');
+  const special = q ? '' : `<button type="button" class="alp-ar${alE.artist.trim() === 'Various Artists' ? ' on' : ''}" data-act="al-ar-va"><span class="alp-av">${ico('music')}</span><span class="alp-at"><b>Various Artists</b><small>For compilations. Each song keeps its own artist.</small></span>${alE.artist.trim() === 'Various Artists' ? ico('check') : ''}</button>`;
+  const custom = q && !all.some(a => norm(a.name) === q) ? `<button type="button" class="alp-ar" data-act="al-ar-custom"><span class="alp-av">${ico('plus')}</span><span class="alp-at"><b class="trunc" dir="auto">Use “${esc(alAr.q.trim())}”</b><small>Not in your library yet</small></span></button>` : '';
+  const none = !q && alE.artist.trim() ? `<button type="button" class="alp-ar" data-act="al-ar-none"><span class="alp-av">${ico('close')}</span><span class="alp-at"><b>No album artist</b><small>Wave decides from the songs</small></span></button>` : '';
+  root.innerHTML = `<div class="alp-top"><button type="button" class="pk2-ib" data-act="al-ar-close" aria-label="Back">${ico('chevron-left')}</button><h3>Choose your artist</h3><span class="alp-sp"></span></div>
+    <div class="alp-body"><label class="ar-search">${ico('search')}<input id="alArQ" type="search" value="${esc(alAr.q)}" placeholder="Search your artists" aria-label="Search artists" autocomplete="off" spellcheck="false"></label>
+    <div class="alp-list">${special}${none}${rows}${custom}${!rows && !custom && !special ? '<div class="empty"><h3>No artists found</h3></div>' : ''}</div></div>`;
+}
+function openAlArtist() { alReadFields(); alAr.q = ''; renderAlAr(); $('#alArDlg').showModal(); if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); }
+function alSetArtist(n) { alE.artist = n; $('#alArDlg').close(); renderAL(); }
 function alReadFields() {
   const g = id => { const i = $('#' + id); return i ? i.value : null; };
-  if (g('alF-title') !== null) { alE.title = g('alF-title'); alE.artist = g('alF-artist'); alE.year = g('alF-year'); }
+  if (g('alF-title') !== null) { alE.title = g('alF-title'); alE.year = g('alF-year'); }
   $$('#alTrs .al-n').forEach(i => { const x = alE.tr[+i.dataset.i]; if (x) x.n = Math.max(0, parseInt(i.value, 10) || 0); });
 }
 function alMove(i, d) { alReadFields(); const j = i + d; if (j < 0 || j >= alE.tr.length) return; const a = alE.tr; [a[i], a[j]] = [a[j], a[i]]; a.forEach((x, k) => { x.n = k + 1; }); renderAL(); }
@@ -6141,8 +6202,9 @@ async function alDelete() {
   $('#alDlg').close(); toast('Album deleted');
   if (view.name === 'album') goBack(); else render();
 }
+$('#alArDlg').addEventListener('input', e => { if (e.target.id === 'alArQ') { alAr.q = e.target.value; const pos = e.target.selectionStart; renderAlAr(); const i = $('#alArQ'); if (i) { i.focus(); try { i.setSelectionRange(pos, pos); } catch (x) {} } } });
 $('#alDlg').addEventListener('cancel', e => { if (alDirty()) { e.preventDefault(); alClose(); } });
-$('#alRoot').addEventListener('input', e => { const t = e.target; if (t.id === 'alF-title') alE.title = t.value; else if (t.id === 'alF-artist') alE.artist = t.value; else if (t.id === 'alF-year') alE.year = t.value; else if (t.classList.contains('al-n')) { const x = alE.tr[+t.dataset.i]; if (x) x.n = Math.max(0, parseInt(t.value, 10) || 0); } });
+$('#alRoot').addEventListener('input', e => { const t = e.target; if (t.id === 'alF-title') alE.title = t.value; else if (t.id === 'alF-year') alE.year = t.value; else if (t.classList.contains('al-n')) { const x = alE.tr[+t.dataset.i]; if (x) x.n = Math.max(0, parseInt(t.value, 10) || 0); } });
 $('#alRoot').addEventListener('change', e => { if (e.target.classList.contains('al-n')) { alReadFields(); alE.tr.sort((a, b) => (a.n || 1e9) - (b.n || 1e9)); renderAL(); } });
 function alAddSongs() {
   alReadFields();
@@ -6466,10 +6528,13 @@ function setupColBar(isCol) {
   bar.innerHTML = `<span class="cs-bg"></span><button class="col-back" data-act="back" aria-label="Back">${ico('chevron-left')}</button><span class="cs-title trunc" dir="auto">${esc(colBar.name)}</span><button class="fab small" data-act="play-list" data-list="${esc(colBar.key)}" aria-label="Play">${ico('play', 'fillicon')}</button>`;
 }
 let scrollTick = 0, colCache = null, colOff = 0, snapT = 0;
-function cfMeasure() { const sl = $('#cfSlot'); colOff = sl ? sl.offsetHeight + 12 : 0; return colOff; }
+function cfMeasure() {
+  const sl = $('#cfSlot'); colOff = sl ? sl.offsetHeight + 12 : 0;
+  const v = $('#view'); if (v) v.style.minHeight = sl ? (window.innerHeight + colOff + 4) + 'px' : '';   // even a 2-song playlist can scroll far enough to tuck the bar away
+  return colOff;
+}
 function cfRest() {                                              // open a page with the filter bar tucked away above; pull down to see it
   const off = cfMeasure(); if (!off || colActive() || colFilter.q) return;
-  if (document.documentElement.scrollHeight - window.innerHeight < off + 60) return;
   window.scrollTo(0, off);
 }
 window.addEventListener('scroll', () => {                         // a half-shown bar settles open or closed
@@ -6857,6 +6922,12 @@ function act(a, el) {
     case 'al-edit': openAlbumEditor(el.dataset.id, null); break;
     case 'al-sort': alState.sort = el.dataset.v; try { localStorage.setItem('wave.alsort', alState.sort); } catch (e) {} alState.n = 60; $$('.al-sorts .chip').forEach(c => { const on = c.dataset.v === alState.sort; c.classList.toggle('on', on); c.setAttribute('aria-checked', on); }); paintAlbums(); break;
     case 'al-close': alClose(); break;
+    case 'al-artist': openAlArtist(); break;
+    case 'al-ar-close': $('#alArDlg').close(); break;
+    case 'al-ar-pick': alSetArtist(alAr.list[+el.dataset.i] || ''); break;
+    case 'al-ar-va': alSetArtist('Various Artists'); break;
+    case 'al-ar-none': alSetArtist(''); break;
+    case 'al-ar-custom': alSetArtist(alAr.q.trim()); break;
     case 'al-save': alSave(); break;
     case 'al-delete': alDelete(); break;
     case 'al-pic': alReadFields(); coverMode = 'al'; $('#coverInput').click(); break;
