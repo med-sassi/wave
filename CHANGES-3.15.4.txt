@@ -1,0 +1,7 @@
+Wave 3.15.4 - album management, library improvements, navigation UX (versionCode 54)
+- Top navigation: sticky tab bar (All, Recently played, Recently added, Albums, Playlists, Artists, Liked) with sliding indicator, 46px touch targets, section switch without rebuilding header/mini-player, per-section scroll position kept, search state kept.
+- Albums section (Home tab + Library tab): local albums only, artwork/title/album artist/year/track count, search, sort (A-Z / recently added / recently played), play, open album, open artist.
+- Custom albums: own entity stored in localStorage 'wave.albums' (separate from playlists and from audio files); create/edit/delete, artwork, year, add/remove songs, track numbers/order, compilations, confirmation when moving a song from another album; manual assignments win over tags and survive rescans; included in backups/auto recovery; remapped when missing songs return.
+- Album page ordered by track numbers; artist profile albums use the same entities.
+- Library: multi-select in Songs (add to playlist / album), "Add to album" in the song menu.
+- Not done (spec text cut off at section 6): duplicate detection, unavailable-song report, in-app song tag editing, manual rescan button.
