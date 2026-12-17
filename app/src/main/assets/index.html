@@ -2188,14 +2188,15 @@ dialog.sheet::backdrop{background:rgba(0,0,0,.55);backdrop-filter:none}
 .ar3-sort:active{background:rgba(255,255,255,.1);color:var(--text)}
 
 /* ---------- 3.15.4: library navigation + albums ---------- */
-.hnav{position:sticky;top:0;z-index:6;margin:6px calc(var(--pad,18px) * -1) 14px;padding:0 var(--pad,18px);overflow-x:auto;scrollbar-width:none;background:linear-gradient(#0c0c0e 78%,rgba(12,12,14,0));overscroll-behavior-x:contain}
+.hnav{position:sticky;top:0;z-index:6;margin:4px calc(var(--pad,18px) * -1) 12px;padding:8px var(--pad,18px);overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain;background:transparent;transition:background .2s}
+.hnav.stuck{background:linear-gradient(rgba(12,12,14,.92) 70%,rgba(12,12,14,0))}
 .hnav::-webkit-scrollbar{display:none}
-.hn-in{position:relative;display:flex;gap:4px;width:max-content;border-bottom:1px solid rgba(255,255,255,.07)}
-.hn{position:relative;flex:none;display:inline-flex;align-items:center;gap:6px;min-height:46px;padding:0 14px;font-size:14.5px;font-weight:700;color:var(--muted);background:none;border:0;touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:color .18s,background .18s;border-radius:10px 10px 0 0}
-.hn b{font-size:11.5px;font-weight:700;color:var(--faint);transition:color .18s}
-.hn:active{background:rgba(255,255,255,.06)}
-.hn.on{color:var(--text)}.hn.on b{color:var(--acc)}
-.hn-ind{position:absolute;left:0;bottom:-1px;height:3px;width:var(--w,0);border-radius:3px 3px 0 0;background:var(--acc);transform:translateX(var(--x,0));transition:transform .28s cubic-bezier(.3,.8,.25,1),width .28s cubic-bezier(.3,.8,.25,1)}
+.hn-in{position:relative;display:flex;gap:2px;width:max-content;padding:4px 0}
+.hn{position:relative;z-index:1;flex:none;display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border-radius:999px;font-size:14px;font-weight:650;color:var(--muted);background:none;border:0;touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:color .2s}
+.hn b{font-size:11.5px;font-weight:700;color:var(--faint);transition:color .2s}
+.hn:active span{opacity:.7}
+.hn.on{color:var(--text)}.hn.on b{color:color-mix(in srgb,var(--acc) 80%,#fff)}
+.hn-ind{position:absolute;z-index:0;left:0;top:4px;bottom:4px;width:var(--w,0);border-radius:999px;background:color-mix(in srgb,var(--acc) 17%,rgba(255,255,255,.06));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--acc) 38%,transparent);transform:translateX(var(--x,0));transition:transform .3s cubic-bezier(.3,.8,.25,1),width .3s cubic-bezier(.3,.8,.25,1)}
 .home-body{min-height:60vh}
 .home-body.hb-in{animation:hbIn .18s ease-out both}
 @keyframes hbIn{from{opacity:.4}to{opacity:1}}
@@ -5728,6 +5729,7 @@ function hnavSync(smooth) {                                           // slide t
   const nav = $('#hnav'); if (nav) { const want = on.offsetLeft - (nav.clientWidth - on.offsetWidth) / 2; try { nav.scrollTo({ left: Math.max(0, want), behavior: smooth ? 'smooth' : 'auto' }); } catch (e) { nav.scrollLeft = Math.max(0, want); } }
 }
 let hsBusy = 0;
+window.addEventListener('scroll', () => { const n = $('#hnav'); if (n) n.classList.toggle('stuck', n.getBoundingClientRect().top <= 1 && window.scrollY > 4); }, { passive: true });
 function homeSwitch(v) {                                              // switch section without rebuilding the header, the nav bar or the mini-player
   if (v === homeTab || !HOME_TABS.some(x => x[0] === v)) return;
   const body = $('#homeBody'), bar = $('#hnav');
@@ -5953,6 +5955,7 @@ function albumIndex() {
     fin({ id: 'c:' + a.id, custom: true, raw: a, title: a.title, artist, derivedArtist: !a.artist, year: a.year || (years.size ? commonOf(years, (x, y) => x < y) : 0), pic: a.pic || null, ids, nums, keys: new Set(a.artist ? [nameKey(a.artist)] : (artist === 'Various Artists' ? [] : [nameKey(artist)])) });
   });
   auto.forEach(g => {
+    if (g.ids.length < 2) return;                                     // an album found only from tags needs at least 2 local songs; a lone song is a single
     g.ids.sort(trackOrder);
     const va = g.owner === 'va';
     fin({ id: 'a:' + g.k, custom: false, autoKey: g.k, title: commonOf(g.names, (x, y) => x < y), artist: va ? 'Various Artists' : (g.aas.size ? commonOf(g.aas, (x, y) => x < y) : commonOf(g.prim, (x, y) => x < y)),
@@ -5968,7 +5971,7 @@ const albumLink = (a, cls = 'al-by') => {                                       
 };
 /* ---------- the Albums library ---------- */
 const alState = { q: '', n: 60, sort: (() => { try { const v = localStorage.getItem('wave.alsort'); return ['az', 'added', 'played'].includes(v) ? v : 'az'; } catch (e) { return 'az'; } })() };
-const AL_SORTS = [['az', 'A – Z'], ['added', 'Recently added'], ['played', 'Recently played']];
+const AL_SORTS = [['az', 'A – Z'], ['added', 'Added'], ['played', 'Played']];
 function albumsSorted() {
   const q = norm(alState.q.trim()), by = alState.sort;
   let l = albumIndex().list.filter(a => !q || norm(`${a.title} ${a.artist}`).includes(q));
