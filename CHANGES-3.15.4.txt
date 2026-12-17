@@ -9,3 +9,8 @@ Wave 3.15.4 - album management, library improvements, navigation UX (versionCode
 Additional requirements (applied):
 - Albums detected only from tags need at least 2 local songs; a lone song is a single (shown under Singles & Unknown Albums in artist profiles). Manually created albums stay albums even with 1 song. Nothing is deleted.
 - Navigation redesigned: no separate black bar; transparent labels with a sliding translucent pill (soft accent), faint fade-in backdrop only while stuck under scrolling content.
+
+UX fixes (applied):
+- Opening Search from the bottom bar no longer focuses the field, so the keyboard stays closed until you tap it.
+- Albums default to Recently added (when songs/album became available in Wave, not release year); the choice is saved.
+- Album creator redesigned like playlist creation (artwork + title/artist header, year, Songs section with count/duration and Add songs). Rows and the song picker show real cover, title, artist, duration; untitled songs show their file name, never "Song N".

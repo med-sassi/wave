@@ -2229,6 +2229,21 @@ body.sel-mode .lib-songs .track.is-picked::after{border-color:var(--acc);backgro
 .al-from{color:var(--acc)!important}
 .al-mv{display:flex;gap:2px}.al-mv button{width:36px;height:40px;display:grid;place-items:center;color:var(--muted);background:none;border:0}.al-mv button:disabled{opacity:.25}
 .al-empty{color:var(--faint);font-size:13px;margin:6px 0}
+
+.al-head{display:flex;gap:14px;align-items:flex-start;margin:4px 0 10px}
+.al-head .al-pic{position:relative;width:104px;height:104px;border-radius:16px;margin:0}
+.al-cam{position:absolute;left:6px;right:6px;bottom:6px;height:26px;border-radius:9px;display:flex;align-items:center;justify-content:center;gap:5px;background:rgba(0,0,0,.6);color:#fff;font-size:12px;font-weight:650}
+.al-cam svg{width:13px;height:13px}
+.al-fields{flex:1;min-width:0;display:flex;flex-direction:column;gap:8px}
+.al-fields .ae-f{margin:0}
+.al-clear{background:none;border:0;color:var(--muted);font-size:12.5px;padding:0 0 8px;text-decoration:underline}
+.al-sh{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:14px 0 6px}
+.al-sh b{display:block;font-size:16px}.al-sh small{color:var(--muted);font-size:12.5px}
+.al-th{width:44px;height:44px;flex:none;border-radius:8px;overflow:hidden;background:rgba(255,255,255,.06)}
+.al-th .art{width:100%;height:100%}
+.al-empty{text-align:center;padding:22px 10px;color:var(--muted);border:1px dashed rgba(255,255,255,.14);border-radius:16px}
+.al-empty p{margin:0 0 12px}
+.al-n{width:38px}
 </style>
 </head>
 <body>
@@ -5941,7 +5956,7 @@ function albumIndex() {
   });
   const coverOf = ids => ids.find(id => { const t = T(id); return t && t.native && artGood.has(t.mid); }) || ids.find(id => { const t = T(id); return t && !(t.native && artBad.has(t.mid)); }) || ids[0];
   const fin = e => {
-    e.dur = totalDur(e.ids); e.tid = coverOf(e.ids); e.added = Math.max(...e.ids.map(id => (T(id) || {}).added || 0));
+    e.dur = totalDur(e.ids); e.tid = coverOf(e.ids); e.added = Math.max(...e.ids.map(id => (T(id) || {}).added || 0), e.custom ? (e.raw.t || 0) : 0);
     list.push(e); byId.set(e.id, e); e.ids.forEach(id => trackAlb.set(id, e.id));
   };
   customs.forEach(a => {
@@ -5970,7 +5985,7 @@ const albumLink = (a, cls = 'al-by') => {                                       
   return en && en.n > 0 ? `<button class="${cls}" data-act="open-col" data-kind="artist" data-id="${esc(en.cid ? '@' + en.cid : en.name)}">${esc(a.artist)}</button>` : `<span class="${cls}">${esc(a.artist)}</span>`;
 };
 /* ---------- the Albums library ---------- */
-const alState = { q: '', n: 60, sort: (() => { try { const v = localStorage.getItem('wave.alsort'); return ['az', 'added', 'played'].includes(v) ? v : 'az'; } catch (e) { return 'az'; } })() };
+const alState = { q: '', n: 60, sort: (() => { try { const v = localStorage.getItem('wave.alsort'); return ['az', 'added', 'played'].includes(v) ? v : 'added'; } catch (e) { return 'added'; } })() };
 const AL_SORTS = [['az', 'A – Z'], ['added', 'Added'], ['played', 'Played']];
 function albumsSorted() {
   const q = norm(alState.q.trim()), by = alState.sort;
@@ -6040,6 +6055,9 @@ function removeFromAlbum(cid, ids) {
 }
 /* ---------- album editor ---------- */
 const alE = { id: null, autoKey: null, entId: null, isNew: true, title: '', artist: '', year: '', pic: null, tr: [], orig: '' };
+const baseName = f => String(f || '').replace(/^.*[\\/]/, '').replace(/\.[A-Za-z0-9]{2,5}$/, '');
+const songLabel = t => (t.name && t.name !== 'Unknown song') ? t.name : (baseName(t.file || t.path) || t.name || 'Unknown song');   // never an invented title: the real one, else the file name
+const artistLabel = t => (t.artist && t.artist !== 'Unknown artist') ? t.artist : 'Unknown artist';
 const alSnap = () => JSON.stringify([alE.title.trim(), alE.artist.trim(), String(alE.year).trim(), alE.pic, alE.tr.map(x => [x.id, x.n])]);
 const alDirty = () => alSnap() !== alE.orig;
 function openAlbumEditor(entId, seedIds) {
@@ -6059,22 +6077,29 @@ function openAlbumEditor(entId, seedIds) {
 function alRowHTML(x, i, n) {
   const t = T(x.id); if (!t) return '';
   const idx = albumIndex(), cur = idx.trackAlb.get(x.id), e = cur && idx.byId.get(cur), own = alE.entId && cur === alE.entId;
-  const note = e && !own && !x.ok ? `<small class="al-from">Now in “${esc(e.title)}”</small>` : '';
-  return `<div class="al-tr" data-i="${i}"><input class="al-n" inputmode="numeric" maxlength="3" value="${x.n || ''}" data-i="${i}" aria-label="Track number for ${esc(t.name)}">
-    <span class="al-tt"><b class="trunc" dir="auto">${esc(t.name)}</b><small class="trunc" dir="auto">${esc(t.artist)}</small>${note}</span>
-    <span class="al-mv"><button type="button" data-act="al-up" data-i="${i}" aria-label="Move up" ${i === 0 ? 'disabled' : ''}>${ico('up')}</button><button type="button" data-act="al-down" data-i="${i}" aria-label="Move down" ${i === n - 1 ? 'disabled' : ''}>${ico('down')}</button><button type="button" data-act="al-rm" data-i="${i}" aria-label="Remove ${esc(t.name)} from this album">${ico('close')}</button></span></div>`;
+  const note = e && !own ? `<small class="al-from">Now in “${esc(e.title)}”</small>` : '';
+  const nm = songLabel(t), sub = [artistLabel(t), t.duration ? time(t.duration) : ''].filter(Boolean).join(' · ');
+  return `<div class="al-tr" data-i="${i}"><input class="al-n" inputmode="numeric" maxlength="3" value="${x.n || ''}" data-i="${i}" aria-label="Track number for ${esc(nm)}">
+    <span class="al-th">${art(t)}</span>
+    <span class="al-tt"><b class="trunc" dir="auto">${esc(nm)}</b><small class="trunc" dir="auto">${esc(sub)}</small>${note}</span>
+    <span class="al-mv"><button type="button" data-act="al-up" data-i="${i}" aria-label="Move up" ${i === 0 ? 'disabled' : ''}>${ico('up')}</button><button type="button" data-act="al-down" data-i="${i}" aria-label="Move down" ${i === n - 1 ? 'disabled' : ''}>${ico('down')}</button><button type="button" data-act="al-rm" data-i="${i}" aria-label="Remove ${esc(nm)} from this album">${ico('close')}</button></span></div>`;
 }
 function renderAL() {
   const root = $('#alRoot'); if (!root) return;
   const prev = alE.pic ? `<img src="${alE.pic}" alt="">` : alE.tr.length ? art(T(alE.tr[0].id)) : ico('music');
-  root.innerHTML = `<span class="sheet-grip" aria-hidden="true"></span><div class="am-head"><div class="ae-ttl"><h3 class="trunc" dir="auto">${alE.isNew ? 'New album' : 'Edit album'}</h3><p class="trunc" dir="auto">${alE.isNew ? 'Group songs into an album' : esc(alE.title)}</p></div><button class="icon-btn" data-act="al-close" aria-label="Close">${ico('close')}</button></div>
-    <div class="ae-form" id="alForm"><p class="ap-note">Albums you make are saved inside Wave. Your music files and their tags are never changed.</p>
-    <div class="al-pic-row"><button type="button" class="al-pic" data-act="al-pic" aria-label="Choose album artwork">${prev}</button><div class="al-pic-t"><button type="button" class="ab" data-act="al-pic">${ico('camera')}Choose artwork</button>${alE.pic ? `<button type="button" class="ab" data-act="al-pic-clear">Remove</button>` : ''}<small>Without artwork, Wave uses a cover from the songs.</small></div></div>
-    <label class="ae-f"><span>Album title</span><input id="alF-title" value="${esc(alE.title)}" placeholder="Album title" autocomplete="off" maxlength="120"></label>
-    <label class="ae-f"><span>Album artist</span><input id="alF-artist" value="${esc(alE.artist)}" placeholder="Same as the songs’ artist" autocomplete="off" maxlength="120"></label>
-    <label class="ae-f"><span>Release year (optional)</span><input id="alF-year" value="${esc(alE.year)}" placeholder="Unknown" inputmode="numeric" maxlength="4" autocomplete="off"></label>
-    <div class="ae-f"><span>Songs · ${alE.tr.length}</span><div class="al-trs" id="alTrs">${alE.tr.map((x, i) => alRowHTML(x, i, alE.tr.length)).join('') || '<p class="al-empty">No songs yet.</p>'}</div><button type="button" class="ab" data-act="al-add">${ico('plus')}Add songs</button></div></div>
-    <div class="ae-foot">${alE.id ? '<button class="ab danger" data-act="al-delete">Delete album</button>' : ''}<button class="ab" data-act="al-close">Cancel</button><button class="ab primary" data-act="al-save">${alE.isNew ? 'Create' : 'Save'}</button></div>`;
+  const secs = alE.tr.reduce((m, x) => m + ((T(x.id) || {}).duration || 0), 0);
+  root.innerHTML = `<span class="sheet-grip" aria-hidden="true"></span><div class="am-head"><div class="ae-ttl"><h3 class="trunc" dir="auto">${alE.isNew ? 'Create an album' : 'Edit album'}</h3><p class="trunc" dir="auto">${alE.isNew ? 'Group songs into an album' : esc(alE.title)}</p></div><button class="icon-btn" data-act="al-close" aria-label="Close">${ico('close')}</button></div>
+    <div class="ae-form" id="alForm">
+    <div class="al-head"><button type="button" class="al-pic" data-act="al-pic" aria-label="Choose album artwork">${prev}<span class="al-cam">${ico('camera')}${alE.pic ? 'Change' : 'Artwork'}</span></button>
+      <div class="al-fields"><label class="ae-f"><span>Album title</span><input id="alF-title" value="${esc(alE.title)}" placeholder="Album title" autocomplete="off" maxlength="120"></label>
+      <label class="ae-f"><span>Album artist</span><input id="alF-artist" value="${esc(alE.artist)}" placeholder="Same as the songs’ artist" autocomplete="off" maxlength="120"></label></div></div>
+    ${alE.pic ? `<button type="button" class="al-clear" data-act="al-pic-clear">Remove artwork</button>` : ''}
+    <label class="ae-f al-year"><span>Release year (optional)</span><input id="alF-year" value="${esc(alE.year)}" placeholder="Unknown" inputmode="numeric" maxlength="4" autocomplete="off"></label>
+    <div class="al-sh"><div><b>Songs</b><small>${alE.tr.length ? plural(alE.tr.length, 'song') + (secs ? ' · ' + longTime(secs) : '') : 'None yet'}</small></div><button type="button" class="ab primary" data-act="al-add">${ico('plus')}Add songs</button></div>
+    <div class="al-trs" id="alTrs">${alE.tr.map((x, i) => alRowHTML(x, i, alE.tr.length)).join('') || `<div class="al-empty"><p>Pick the songs that belong together.</p><button type="button" class="btn primary" data-act="al-add">${ico('plus')}Choose songs</button></div>`}</div>
+    ${alE.tr.length > 1 ? '<p class="ap-note">The number on the left is the track number. Use the arrows to reorder, or type a number.</p>' : ''}
+    <p class="ap-note">Albums you make are saved inside Wave. Your music files and their tags are never changed.</p></div>
+    <div class="ae-foot">${alE.id ? '<button class="ab danger" data-act="al-delete">Delete album</button>' : ''}<button class="ab" data-act="al-close">Cancel</button><button class="ab primary" data-act="al-save">${alE.isNew ? 'Create album' : 'Save'}</button></div>`;
 }
 function alReadFields() {
   const g = id => { const i = $('#' + id); return i ? i.value : null; };
@@ -6516,7 +6541,7 @@ function goBack() {
 function navTo(k, id) {
   if (k === 'search') {
     if (view.name !== 'search') { view = { name: 'search', id: null }; prevView = null; renderView(); setNavState(); }
-    window.scrollTo(0, 0); $('#search').focus(); return;
+    window.scrollTo(0, 0); return;                       // the keyboard opens only when you tap the field
   }
   if (k === 'pl') return go('playlist', id);
   navStack.length = 0;
@@ -6731,7 +6756,7 @@ function pickRow(t, inn) {
   const sel = pickSel.has(t.id);
   return `<div class="pk-row${sel ? ' is-sel' : ''}${inn ? ' is-in' : ''}" data-id="${t.id}">
     <button class="pv" data-act="pv-toggle" data-id="${t.id}" aria-label="Hear 30 seconds from the middle of ${esc(t.name)}">${art(t)}<span class="pv-ico">${ico('play', 'fillicon i-play')}${ico('pause', 'fillicon i-pause')}</span><i class="pv-bar"></i></button>
-    <span class="pk-text" data-act="pick-toggle" data-id="${t.id}"><span class="pk-title" dir="auto" title="${esc(t.name)}">${esc(shortTitle(t.name))}</span><span class="pk-artist" dir="auto">${esc(t.artist)}${inn ? (pickCtx ? ' · In this album' : ' · In playlist') : t.duration ? ' · ' + time(t.duration) : ''}</span></span>
+    <span class="pk-text" data-act="pick-toggle" data-id="${t.id}"><span class="pk-title" dir="auto" title="${esc(songLabel(t))}">${esc(shortTitle(songLabel(t)))}</span><span class="pk-artist" dir="auto">${esc(artistLabel(t))}${inn ? (pickCtx ? ' · In this album' : ' · In playlist') : t.duration ? ' · ' + time(t.duration) : ''}</span></span>
     <button class="pk2-tick${sel ? ' on' : ''}${inn ? ' in' : ''}" data-act="pick-toggle" data-id="${t.id}" aria-pressed="${sel || inn}" aria-label="${inn ? 'Already added' : sel ? 'Deselect' : 'Select'}">${ico(sel || inn ? 'check' : 'plus')}</button>
   </div>`;
 }
