@@ -25,3 +25,7 @@ Album options (applied):
 - Hidden detected albums are stored in wave.albums (included in backups/recovery) and can be shown again from the "hidden albums" link.
 - Delete confirmation explains that music files, playlists, likes and history are untouched.
 - Not built: multi-select of albums, duplicate detection, missing-file report, in-app tag editing, manual rescan button.
+
+Album detail redesign + white-border fix (applied):
+- Album page now uses the playlist page layout: same info card (kind label "Album"), Edit / + Add / three-dot buttons in the card, filter bar above, big Play + Shuffle below, same track rows (number, cover, title, track artist, like, menu). Track order follows album track numbers.
+- White border: the album cards had tabindex plus the global :focus-visible accent ring, a sticky :hover border from .pl-card and the browser tap highlight; closing a menu also re-focused the card. Now: no outline/ring on album cards, tap highlight off, hover styles only on hover-capable pointers, and focus is not returned to album cards after a menu closes. The three-dot button and menu are unchanged.

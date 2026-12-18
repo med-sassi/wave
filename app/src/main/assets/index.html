@@ -2289,6 +2289,15 @@ dialog.alp-dlg::after,dialog.alp-dlg::before{display:none!important;content:none
 .menu .mh-t{min-width:0;display:flex;flex-direction:column}.menu .mh-t b{font-size:15px}.menu .mh-t small{color:var(--muted);font-size:12.5px}
 .col-bar .al-ib{flex:none;height:52px;min-width:52px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:0;background:rgba(255,255,255,.08);color:var(--text);border:0;font-weight:700;font-size:14px}
 .col-bar .al-ib.add{padding:0 16px}.col-bar .al-ib svg{width:20px;height:20px}
+
+/* no bright ring / sticky-hover border on album cards (long-press, three-dot, menu close) */
+.al-card,.al-card *{-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}
+.al-card:focus,.al-card:focus-visible,.al-card:focus-within,.al-dots:focus,.al-dots:focus-visible{outline:none!important;box-shadow:none}
+.al-card:focus-visible,.al-card:focus-within{border-color:rgba(255,255,255,.08)}
+@media(hover:none){.al-card:hover{transform:none;border-color:rgba(255,255,255,.08);box-shadow:none}}
+.al-card:active{transform:scale(.98)}
+.al-card ::selection{background:transparent}
+.al-icons{gap:4px}.al-icons .btn.small{padding:0 7px!important;gap:4px;font-size:13px}.al-icons .btn.small svg{width:14px;height:14px}.al-icons .round-btn.sm{width:32px;height:32px;flex:none}
 </style>
 </head>
 <body>
@@ -6518,7 +6527,7 @@ function collectionView(kind, id) {
   else if (kind === 'album') {
     const ent = albumIndex().byId.get(id);
     if (!ent) return `<div class="empty"><h3>This album is gone</h3><p>It has no songs on this phone right now.</p><button class="btn primary" data-nav="library">Go to your library</button></div>`;
-    ids = ent.ids; key = 'alb:' + id; name = ent.title; artHtml = albumArt(ent); label = ent.custom ? 'Album · yours' : 'Album';
+    ids = ent.ids; key = 'alb:' + id; name = ent.title; artHtml = albumArt(ent); label = 'Album';
     hue = ids.length ? trackAcc(T(ent.tid)).h : 200; empty = ['No songs here', 'This album has no songs on this phone right now.'];
     byLine = albumLink(ent); yearPill = ent.year ? `<span>${ent.year}</span>` : '';
     albEnt = ent;
@@ -6543,10 +6552,11 @@ function collectionView(kind, id) {
   h += eh ? `<div class="col-cover"><button class="cover-edit" data-act="pl-cover" data-id="${p.id}" aria-label="Change picture">${artHtml}<span class="cover-cam2">${ico('camera')}Change</span></button></div>` : `<div class="col-cover${round ? ' round' : ''}">${artHtml}</div>`;
   const icons = (canEdit && (plInfo || plEdit || plRm) ? `<button class="btn small edit-btn on" data-act="edit-done" aria-pressed="true">${ico('check')}Done</button>`
     : canEdit ? `<button class="btn small edit-btn" data-act="edit-info">${ico('edit')}Edit</button><button class="btn small add-btn" data-act="add-songs" data-id="${p.id}" aria-label="Add songs">${ico('plus')}Add</button><button class="round-btn sm ci-more" data-act="pl-menu" data-id="${p.id}" aria-haspopup="menu" aria-label="Playlist options" title="More">${ico('more')}</button>`
+    : albEnt ? `<button class="btn small edit-btn" data-act="al-edit" data-id="${esc(albEnt.id)}">${ico('edit')}Edit</button><button class="btn small add-btn" data-act="al-addsongs" data-id="${esc(albEnt.id)}" aria-label="Add songs to this album">${ico('plus')}Add</button><button class="round-btn sm ci-more" data-act="al-menu" data-id="${esc(albEnt.id)}" aria-haspopup="menu" aria-label="Album options" title="More">${ico('more')}</button>`
     : kind === 'artist' ? `<button class="ab" data-act="artist-add-songs" data-name="${esc(name)}" aria-label="Add songs to ${esc(name)}">${ico('plus')}Add</button>${ids.length ? `<button class="ab" data-act="manage-artists" data-name="${esc(name)}" aria-label="Manage ${esc(name)}">${ico('edit')}Manage</button>` : ''}<button class="ab icon" data-act="artist-more" data-id="${esc(ids.length || !catEnt || !catEnt.cid ? name : '@' + catEnt.cid)}" aria-label="More options" aria-haspopup="menu">${ico('more')}</button>`
     : (kind === 'mix' || kind === 'liked') && ids.length ? `<button class="round-btn sm" data-act="save-list" data-list="${esc(key)}" data-name="${esc(name)}" aria-label="Save as playlist" title="Save as playlist">${ico('playlist-add')}</button>` : '');
-  h += `<div class="col-meta"><p class="kind">${eh ? 'Name and picture' : plRm && canEdit ? 'Remove songs' : ed && canEdit ? 'Reorder songs' : label}</p>${eh ? `<label class="name-edit"><input id="plName" value="${esc(name)}" maxlength="60" autocomplete="off" enterkeyhint="done" aria-label="Playlist name"></label>` : `<h1 dir="auto">${esc(shownName)}</h1>`}${byLine}<div class="pills"><span>${plural(ids.length, 'song')}</span>${total ? `<span>${longTime(total)}</span>` : ''}${yearPill}</div>${albEnt ? `<div class="col-icons"><button class="btn small edit-btn" data-act="al-edit" data-id="${esc(albEnt.id)}">${ico('edit')}Edit album</button></div>` : ''}${icons && kind !== 'artist' && !albEnt ? `<div class="col-icons">${icons}</div>` : ''}</div></header>`;
-  if (ids.length || kind !== 'artist') h += `<div class="col-bar${kind === 'artist' ? ' ar-bar2' : ''}"><button class="btn-wide play" data-act="play-list" data-list="${esc(key)}">${ico('play', 'fillicon')}${kind === 'artist' ? 'Play All' : 'Play'}</button><button class="btn-wide ghost" data-act="shuffle-list" data-list="${esc(key)}">${ico('shuffle')}Shuffle</button>${albEnt ? `<button class="al-ib add" data-act="al-addsongs" data-id="${esc(albEnt.id)}" aria-label="Add songs to this album">${ico('plus')}<span>Add</span></button><button class="al-ib" data-act="al-menu" data-id="${esc(albEnt.id)}" aria-label="More options">${ico('more')}</button>` : ''}</div>`;
+  h += `<div class="col-meta"><p class="kind">${eh ? 'Name and picture' : plRm && canEdit ? 'Remove songs' : ed && canEdit ? 'Reorder songs' : label}</p>${eh ? `<label class="name-edit"><input id="plName" value="${esc(name)}" maxlength="60" autocomplete="off" enterkeyhint="done" aria-label="Playlist name"></label>` : `<h1 dir="auto">${esc(shownName)}</h1>`}${byLine}<div class="pills"><span>${plural(ids.length, 'song')}</span>${total ? `<span>${longTime(total)}</span>` : ''}${yearPill}</div>${icons && kind !== 'artist' ? `<div class="col-icons${albEnt ? ' al-icons' : ''}">${icons}</div>` : ''}</div></header>`;
+  if (ids.length || kind !== 'artist') h += `<div class="col-bar${kind === 'artist' ? ' ar-bar2' : ''}"><button class="btn-wide play" data-act="play-list" data-list="${esc(key)}">${ico('play', 'fillicon')}${kind === 'artist' ? 'Play All' : 'Play'}</button><button class="btn-wide ghost" data-act="shuffle-list" data-list="${esc(key)}">${ico('shuffle')}Shuffle</button></div>`;
   if (kind === 'artist') h += `<div class="ab-row">${icons}</div>` + (catEnt && !isUnknownArtist(name) ? artistInfoHTML(catEnt) : '');
   if (canEdit && ids.length && (plEdit || plRm)) h += `<p class="edit-hint${editFresh ? ' fresh' : ''}">${ico(plRm ? 'close' : 'grip')}<span>${plRm ? 'Tap the red ✕ next to a song to take it out of this playlist. Your library keeps the song. Press Done when you’re finished.' : 'Hold the handle and drag a song to move it. Or tap a number to send it to any spot. Press Done when you’re finished.'}</span></p>`;
   if (ids.length) h += `<div class="lib-songs numbered${kind === 'artist' ? ' ar-songs' : ''}${ed ? ' edit' : ''}${ed && editFresh ? ' fresh' : ''}" id="colSongs">${colSongsHTML()}</div>`;
@@ -6715,7 +6725,7 @@ function closeMenu() {
   m.classList.add('closing'); sc.classList.add('closing');
   clearTimeout(menuCloseT);
   menuCloseT = setTimeout(() => { m.hidden = true; sc.hidden = true; m.classList.remove('closing'); sc.classList.remove('closing'); }, 190);
-  if (had && menuAnchor && document.contains(menuAnchor)) menuAnchor.focus({ preventScroll: true });
+  if (had && menuAnchor && document.contains(menuAnchor) && !menuAnchor.closest('.al-card')) menuAnchor.focus({ preventScroll: true });
 }
 $('#scrim').addEventListener('click', closeMenu);
 $('#menu').addEventListener('click', e => {
