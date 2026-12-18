@@ -18,3 +18,10 @@ UX fixes (applied):
 Final UX corrections (applied):
 - Create/Edit Album is now a full-page screen (back arrow, cover, "Album name", "Choose your artist" picker incl. Various Artists, year, Add songs, side-by-side Cancel / Done). The old black footer (.ae-foot background) is gone; the footer is a transparent flex row with safe-area padding below a scrolling body. Draft is confirmed before discarding and survives the song picker. Nothing is saved until Done.
 - Playlist search/filter bar is always tucked away on open, for short and long playlists (page is given enough height to scroll the bar out of view); revealed by scrolling to the top.
+
+Album options (applied):
+- Long-press (or the three-dot button) on an album card opens a sheet with artwork/title/artist and: Play, Shuffle, Add to playlist, Add songs, Edit album, Change artwork, Album information, Delete album (custom albums) / Hide from Albums (detected albums). Long-press neither plays nor opens the album.
+- Album page: Play, Shuffle, + Add, and a three-dot menu. + Add opens the song picker (songs already in the album are marked), confirms moves from other albums, saves persistently, keeps title/artist/year/artwork.
+- Hidden detected albums are stored in wave.albums (included in backups/recovery) and can be shown again from the "hidden albums" link.
+- Delete confirmation explains that music files, playlists, likes and history are untouched.
+- Not built: multi-select of albums, duplicate detection, missing-file report, in-app tag editing, manual rescan button.

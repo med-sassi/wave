@@ -2278,6 +2278,17 @@ dialog.alp-dlg::after,dialog.alp-dlg::before{display:none!important;content:none
 .alp-foot .btn{flex:1;height:56px;border-radius:999px;font-size:16.5px}
 .alp-foot .btn.primary{flex:1.3}
 .alp-body .ar-search{margin:4px 0 0}
+
+.al-dots{position:absolute;top:6px;right:6px;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:rgba(0,0,0,.52);color:#fff;border:0;opacity:.92;z-index:2;-webkit-tap-highlight-color:transparent}
+.al-dots svg{width:18px;height:18px}.al-dots:active{transform:scale(.92)}
+.al-card{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.al-hid{display:block;margin:18px auto 4px;color:var(--muted);font-size:13.5px}
+.menu .m-head{display:flex;align-items:center;gap:12px;padding:10px 12px 12px;border-bottom:1px solid rgba(255,255,255,.07);margin-bottom:4px}
+.menu .m-head .mh-art{width:52px;height:52px;flex:none;border-radius:10px;overflow:hidden;background:#14151a}
+.menu .m-head .mh-art .art{width:100%;height:100%}
+.menu .mh-t{min-width:0;display:flex;flex-direction:column}.menu .mh-t b{font-size:15px}.menu .mh-t small{color:var(--muted);font-size:12.5px}
+.col-bar .al-ib{flex:none;height:52px;min-width:52px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:0;background:rgba(255,255,255,.08);color:var(--text);border:0;font-weight:700;font-size:14px}
+.col-bar .al-ib.add{padding:0 16px}.col-bar .al-ib svg{width:20px;height:20px}
 </style>
 </head>
 <body>
@@ -5953,15 +5964,15 @@ const ownerKeys = e => { const s = new Set(); if (!e) return s; [e.name, ...e.na
 const trackOrder = (a, b) => { const x = T(a), y = T(b); return ((x.track || 1e9) - (y.track || 1e9)) || collator.compare(x.name, y.name); };
 /* ---------- 3.15.4 albums: a real album entity, stored apart from playlists and apart from the audio files ---------- */
 const ALB_KEY = 'wave.albums';
-let ALB = { v: 1, albums: {}, none: {} }, albVer = 0, albMemo = null;
+let ALB = { v: 1, albums: {}, none: {}, hid: {} }, albVer = 0, albMemo = null;
 try {
   const s = JSON.parse(localStorage.getItem(ALB_KEY) || 'null');
-  if (s && typeof s === 'object') { if (s.albums && typeof s.albums === 'object') ALB.albums = s.albums; if (s.none && typeof s.none === 'object') ALB.none = s.none; }
+  if (s && typeof s === 'object') { if (s.albums && typeof s.albums === 'object') ALB.albums = s.albums; if (s.none && typeof s.none === 'object') ALB.none = s.none; if (s.hid && typeof s.hid === 'object') ALB.hid = s.hid; }
   Object.keys(ALB.albums).forEach(k => { const a = ALB.albums[k]; if (!a || typeof a !== 'object' || !Array.isArray(a.tr)) { delete ALB.albums[k]; return; } a.id = k; a.title = String(a.title || '').trim() || 'Untitled album'; a.tr = a.tr.filter(x => x && typeof x.id === 'string').map(x => ({ id: x.id, n: Number(x.n) > 0 ? Math.floor(Number(x.n)) : 0 })); });
 } catch (e) {}
 function saveALB() {
   albVer++; albMemo = null;
-  try { localStorage.setItem(ALB_KEY, JSON.stringify({ v: 1, albums: ALB.albums, none: ALB.none })); return true; } catch (e) { toast('Not enough storage to save this'); return false; }
+  try { localStorage.setItem(ALB_KEY, JSON.stringify({ v: 1, albums: ALB.albums, none: ALB.none, hid: ALB.hid })); return true; } catch (e) { toast('Not enough storage to save this'); return false; }
 }
 function remapAlbums(mapId) {                                                    // song ids change when a missing song comes back: keep the albums intact
   let ch = false;
@@ -6008,7 +6019,7 @@ function albumIndex() {
     fin({ id: 'c:' + a.id, custom: true, raw: a, title: a.title, artist, derivedArtist: !a.artist, year: a.year || (years.size ? commonOf(years, (x, y) => x < y) : 0), pic: a.pic || null, ids, nums, keys: new Set(a.artist ? [nameKey(a.artist)] : (artist === 'Various Artists' ? [] : [nameKey(artist)])) });
   });
   auto.forEach(g => {
-    if (g.ids.length < 2) return;                                     // an album found only from tags needs at least 2 local songs; a lone song is a single
+    if (g.ids.length < 2 || ALB.hid[g.k]) return;                     // (hidden albums stay hidden; their songs are plain singles) // an album found only from tags needs at least 2 local songs; a lone song is a single
     g.ids.sort(trackOrder);
     const va = g.owner === 'va';
     fin({ id: 'a:' + g.k, custom: false, autoKey: g.k, title: commonOf(g.names, (x, y) => x < y), artist: va ? 'Various Artists' : (g.aas.size ? commonOf(g.aas, (x, y) => x < y) : commonOf(g.prim, (x, y) => x < y)),
@@ -6036,10 +6047,14 @@ function albumsSorted() {
 }
 function albumCard(a, i) {
   const n = esc(a.title), sub = [a.artist, a.year || ''].filter(Boolean).join(' · ');
-  return `<article class="pl-card al-card" data-act="open-col" data-kind="album" data-id="${esc(a.id)}" tabindex="0" role="link" aria-label="${n}${a.artist ? ', ' + esc(a.artist) : ''}, ${plural(a.ids.length, 'song')}"><div class="pl-cover">${albumArt(a)}<button class="a-play" data-act="play-list" data-list="alb:${esc(a.id)}" aria-label="Play ${n}">${ico('play', 'fillicon')}</button></div>
+  return `<article class="pl-card al-card" data-act="open-col" data-kind="album" data-id="${esc(a.id)}" tabindex="0" role="link" aria-label="${n}${a.artist ? ', ' + esc(a.artist) : ''}, ${plural(a.ids.length, 'song')}"><div class="pl-cover">${albumArt(a)}<button class="al-dots" data-act="al-menu" data-id="${esc(a.id)}" aria-label="Options for ${n}">${ico('more')}</button><button class="a-play" data-act="play-list" data-list="alb:${esc(a.id)}" aria-label="Play ${n}">${ico('play', 'fillicon')}</button></div>
     <div class="a-name trunc" dir="auto">${n}</div><div class="a-sub trunc" dir="auto">${esc(sub)}</div><div class="a-sub">${plural(a.ids.length, 'song')}</div></article>`;
 }
 function albumsBodyHTML() {
+  const nh = Object.keys(ALB.hid).length;
+  return albumsBodyCore() + (nh ? `<button class="link-btn al-hid" data-act="al-hidden">${nh === 1 ? '1 hidden album' : nh + ' hidden albums'}</button>` : '');
+}
+function albumsBodyCore() {
   const all = albumIndex().list.length, l = albumsSorted();
   if (!all) return `<div class="pl-empty"><div class="bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div><h3>No albums yet</h3><p>Albums appear when your songs have album information. You can also group songs into an album yourself.</p>${tracks.length ? `<button class="btn primary" data-act="al-new">${ico('plus')}Create album</button>` : ''}</div>`;
   if (!l.length) return `<div class="empty"><h3>No albums found</h3><p>Try another spelling.</p></div>`;
@@ -6193,13 +6208,78 @@ async function alSave() {
   toast(alE.isNew ? 'Album created' : 'Album saved');
   if (wasNew || (view.name === 'album' && view.id !== 'c:' + id)) go('album', 'c:' + id, { back: view.name === 'album' });
 }
-async function alDelete() {
-  const a = alE.id && ALB.albums[alE.id]; if (!a) return;
-  if (!(await confirmDialog({ title: `Delete “${a.title}”?`, text: 'This removes the album from Wave. Your songs and music files are not deleted: they go back to the album in their tags, or to Singles & Unknown Albums.', ok: 'Delete album', cancel: 'Cancel' }))) return;
+
+/* ---------- album options: long-press / three-dot menu, artwork, info, hide, delete, + Add ---------- */
+function alMaterialize(e) {                                         // an automatic album becomes a custom one the moment you change it; tags stay untouched
+  if (e.custom) return ALB.albums[e.raw.id];
+  const a = { id: 'alb_' + uid(), title: e.title, artist: e.artist, year: e.year || 0, pic: e.pic || null, tr: e.ids.map((x, i) => ({ id: x, n: e.nums.get(x) || i + 1 })), from: e.autoKey, t: Date.now() };
+  ALB.albums[a.id] = a; return a;
+}
+function alFollow(oldId, a) { if (view.name === 'album' && view.id === oldId) go('album', 'c:' + a.id, { back: true }); else render(); }
+function alSetPic(entId, url) {
+  const e = albumIndex().byId.get(entId); if (!e) return;
+  const a = alMaterialize(e); a.pic = url; if (saveALB()) { alFollow(entId, a); toast('Artwork updated'); }
+}
+function alQuickAdd(entId) {
+  const e = albumIndex().byId.get(entId); if (!e) return;
+  openPickCtx({ name: e.title, label: 'In this album', ids: () => (albumIndex().byId.get(entId) || { ids: [] }).ids, done: ids => alQuickApply(entId, ids) });
+}
+async function alQuickApply(entId, ids) {
+  const e = albumIndex().byId.get(entId); if (!e || !ids.length) return;
+  if (!(await confirmMove(ids, e.title, entId))) return;
+  const a = alMaterialize(e); claimTracks(a, ids);
+  if (saveALB()) { alFollow(entId, a); toast(`Added ${plural(ids.length, 'song')} to ${a.title}. Use Edit album to change the track order.`, 3600); }
+}
+async function alDeleteById(id) {
+  const a = ALB.albums[id]; if (!a) return false;
+  if (!(await confirmDialog({ title: `Delete “${a.title}”?`, text: 'The album grouping will be removed from Wave.\n\nYour music files stay on your phone and nothing is deleted. Your playlists, likes and listening history are not affected. The songs go back to the album in their tags, or to Singles & Unknown Albums.', ok: 'Delete album', cancel: 'Cancel' }))) return false;
   const from = a.from; delete ALB.albums[a.id];
   if (from) tracks.forEach(t => { if (ALB.none[t.id] && autoAlbumKey(t) === from) delete ALB.none[t.id]; });
-  if (!saveALB()) return;
-  $('#alDlg').close(); toast('Album deleted');
+  if (!saveALB()) return false;
+  toast('Album deleted'); return true;
+}
+async function alHide(e) {
+  if (!(await confirmDialog({ title: `Hide “${e.title}” from Albums?`, text: 'The songs stay in your library and appear as singles. Your music files are not touched. You can show the album again from the Albums list.', ok: 'Hide album', cancel: 'Cancel', calm: true }))) return;
+  ALB.hid[e.autoKey] = e.title; if (saveALB()) { toast('Album hidden'); if (view.name === 'album' && view.id === e.id) goBack(); else render(); }
+}
+function alHiddenMenu(anchor) {
+  const items = Object.keys(ALB.hid).map(k => ({ label: 'Show “' + ALB.hid[k] + '”', icon: 'plus', run: () => { delete ALB.hid[k]; if (saveALB()) { render(); toast('Album shown again'); } } }));
+  openMenu(anchor, items, 'Hidden albums');
+}
+function alInfo(e) {
+  const files = [...new Set(e.ids.map(id => dirOf((T(id) || {}).path)).filter(Boolean))];
+  const lines = [`Album artist: ${e.artist || 'Unknown'}`, `Year: ${e.year || 'Not set'}`, `Songs: ${e.ids.length}`, `Length: ${longTime(e.dur)}`, e.custom ? 'Type: Album you made in Wave' : 'Type: Found from your songs’ tags', files.length ? `Folder: ${files.length === 1 ? files[0] : files.length + ' folders'}` : ''].filter(Boolean);
+  return confirmDialog({ title: e.title, text: lines.join('\n'), ok: 'Close', calm: true, single: true });
+}
+function albumMenu(entId, anchor) {
+  const e = albumIndex().byId.get(entId); if (!e) return;
+  const items = [
+    { label: 'Play', icon: 'play', run: () => playList('alb:' + e.id, false) },
+    { label: 'Shuffle', icon: 'shuffle', run: () => playList('alb:' + e.id, true) },
+    { label: 'Add to playlist', icon: 'playlist-add', run: a => addIdsToPlaylist(e.ids.slice(), a || anchor, e.title) },
+    { label: 'Add songs', icon: 'plus', run: () => alQuickAdd(e.id) },
+    { label: 'Edit album', icon: 'edit', run: () => openAlbumEditor(e.id, null) },
+    { label: 'Change artwork', icon: 'camera', run: () => { coverMode = 'alq:' + e.id; $('#coverInput').click(); } },
+    { label: 'Album information', icon: 'info', run: () => alInfo(e) }];
+  if (e.custom) items.push({ label: 'Delete album', icon: 'trash', danger: true, run: async () => { if (await alDeleteById(e.raw.id)) { if (view.name === 'album' && view.id === e.id) goBack(); else render(); } } });
+  else items.push({ label: 'Hide from Albums', icon: 'close', danger: true, run: () => alHide(e) });
+  const head = `<div class="m-head"><span class="mh-art">${albumArt(e)}</span><span class="mh-t"><b class="trunc" dir="auto">${esc(e.title)}</b><small class="trunc" dir="auto">${esc([e.artist, plural(e.ids.length, 'song')].filter(Boolean).join(' · '))}</small></span></div>`;
+  openMenu(anchor, items, e.title, head);
+}
+/* long-press on an album card opens the same menu, without starting playback or opening the album */
+let alLpT = 0, alLpTimer = 0, alLpXY = null;
+document.addEventListener('pointerdown', e => {
+  const c = e.target.closest && e.target.closest('.al-card'); if (!c || e.target.closest('.a-play,.al-dots') || e.button > 0) return;
+  alLpXY = [e.clientX, e.clientY]; clearTimeout(alLpTimer);
+  alLpTimer = setTimeout(() => { alLpT = Date.now(); alLpTimer = 0; try { navigator.vibrate && navigator.vibrate(14); } catch (x) {} albumMenu(c.dataset.id, c.querySelector('.al-dots') || c); }, 480);
+}, { passive: true });
+['pointerup', 'pointercancel', 'scroll'].forEach(n => document.addEventListener(n, () => { clearTimeout(alLpTimer); alLpTimer = 0; }, { passive: true, capture: true }));
+document.addEventListener('pointermove', e => { if (alLpTimer && alLpXY && Math.hypot(e.clientX - alLpXY[0], e.clientY - alLpXY[1]) > 10) { clearTimeout(alLpTimer); alLpTimer = 0; } }, { passive: true });
+document.addEventListener('contextmenu', e => { if (e.target.closest && e.target.closest('.al-card')) e.preventDefault(); });
+document.addEventListener('click', e => { if (Date.now() - alLpT < 700 && e.target.closest && e.target.closest('.al-card')) { e.stopPropagation(); e.preventDefault(); } }, true);
+async function alDelete() {
+  if (!alE.id || !(await alDeleteById(alE.id))) return;
+  $('#alDlg').close();
   if (view.name === 'album') goBack(); else render();
 }
 $('#alArDlg').addEventListener('input', e => { if (e.target.id === 'alArQ') { alAr.q = e.target.value; const pos = e.target.selectionStart; renderAlAr(); const i = $('#alArQ'); if (i) { i.focus(); try { i.setSelectionRange(pos, pos); } catch (x) {} } } });
@@ -6466,7 +6546,7 @@ function collectionView(kind, id) {
     : kind === 'artist' ? `<button class="ab" data-act="artist-add-songs" data-name="${esc(name)}" aria-label="Add songs to ${esc(name)}">${ico('plus')}Add</button>${ids.length ? `<button class="ab" data-act="manage-artists" data-name="${esc(name)}" aria-label="Manage ${esc(name)}">${ico('edit')}Manage</button>` : ''}<button class="ab icon" data-act="artist-more" data-id="${esc(ids.length || !catEnt || !catEnt.cid ? name : '@' + catEnt.cid)}" aria-label="More options" aria-haspopup="menu">${ico('more')}</button>`
     : (kind === 'mix' || kind === 'liked') && ids.length ? `<button class="round-btn sm" data-act="save-list" data-list="${esc(key)}" data-name="${esc(name)}" aria-label="Save as playlist" title="Save as playlist">${ico('playlist-add')}</button>` : '');
   h += `<div class="col-meta"><p class="kind">${eh ? 'Name and picture' : plRm && canEdit ? 'Remove songs' : ed && canEdit ? 'Reorder songs' : label}</p>${eh ? `<label class="name-edit"><input id="plName" value="${esc(name)}" maxlength="60" autocomplete="off" enterkeyhint="done" aria-label="Playlist name"></label>` : `<h1 dir="auto">${esc(shownName)}</h1>`}${byLine}<div class="pills"><span>${plural(ids.length, 'song')}</span>${total ? `<span>${longTime(total)}</span>` : ''}${yearPill}</div>${albEnt ? `<div class="col-icons"><button class="btn small edit-btn" data-act="al-edit" data-id="${esc(albEnt.id)}">${ico('edit')}Edit album</button></div>` : ''}${icons && kind !== 'artist' && !albEnt ? `<div class="col-icons">${icons}</div>` : ''}</div></header>`;
-  if (ids.length || kind !== 'artist') h += `<div class="col-bar${kind === 'artist' ? ' ar-bar2' : ''}"><button class="btn-wide play" data-act="play-list" data-list="${esc(key)}">${ico('play', 'fillicon')}${kind === 'artist' ? 'Play All' : 'Play'}</button><button class="btn-wide ghost" data-act="shuffle-list" data-list="${esc(key)}">${ico('shuffle')}Shuffle</button></div>`;
+  if (ids.length || kind !== 'artist') h += `<div class="col-bar${kind === 'artist' ? ' ar-bar2' : ''}"><button class="btn-wide play" data-act="play-list" data-list="${esc(key)}">${ico('play', 'fillicon')}${kind === 'artist' ? 'Play All' : 'Play'}</button><button class="btn-wide ghost" data-act="shuffle-list" data-list="${esc(key)}">${ico('shuffle')}Shuffle</button>${albEnt ? `<button class="al-ib add" data-act="al-addsongs" data-id="${esc(albEnt.id)}" aria-label="Add songs to this album">${ico('plus')}<span>Add</span></button><button class="al-ib" data-act="al-menu" data-id="${esc(albEnt.id)}" aria-label="More options">${ico('more')}</button>` : ''}</div>`;
   if (kind === 'artist') h += `<div class="ab-row">${icons}</div>` + (catEnt && !isUnknownArtist(name) ? artistInfoHTML(catEnt) : '');
   if (canEdit && ids.length && (plEdit || plRm)) h += `<p class="edit-hint${editFresh ? ' fresh' : ''}">${ico(plRm ? 'close' : 'grip')}<span>${plRm ? 'Tap the red ✕ next to a song to take it out of this playlist. Your library keeps the song. Press Done when you’re finished.' : 'Hold the handle and drag a song to move it. Or tap a number to send it to any spot. Press Done when you’re finished.'}</span></p>`;
   if (ids.length) h += `<div class="lib-songs numbered${kind === 'artist' ? ' ar-songs' : ''}${ed ? ' edit' : ''}${ed && editFresh ? ' fresh' : ''}" id="colSongs">${colSongsHTML()}</div>`;
@@ -6616,11 +6696,11 @@ function navTo(k, id) {
 /* ---------- menus ---------- */
 let menuAnchor = null, menuItems = [];
 let menuCloseT = 0;
-function openMenu(anchor, items, title) {
+function openMenu(anchor, items, title, head) {
   clearTimeout(menuCloseT); $('#menu').classList.remove('closing'); $('#scrim').classList.remove('closing');
   menuAnchor = anchor; menuItems = items;
   const m = $('#menu'), sc = $('#scrim');
-  m.innerHTML = (title ? `<div class="m-title trunc" dir="auto">${esc(title)}</div>` : '') +
+  m.innerHTML = (head ? head : title ? `<div class="m-title trunc" dir="auto">${esc(title)}</div>` : '') +
     items.map((it, i) => `<button role="menuitem" data-mi="${i}" class="${it.danger ? 'danger' : ''}">${it.icon ? ico(it.icon) : ''}<span>${esc(it.label)}</span></button>`).join('');
   sc.hidden = false; sc.classList.toggle('sheet', innerWidth <= 560); m.hidden = false;
   const r = anchor.getBoundingClientRect(), mw = m.offsetWidth, mh = m.offsetHeight;
@@ -6753,6 +6833,7 @@ $('#coverInput').addEventListener('change', async e => {
       CAT.pics[cid] = { u: c2.url, n: nm || '' };
       if (saveCAT()) { arCache = null; render(); toast('Picture updated'); }
     }
+    else if (coverMode && coverMode.startsWith('alq:')) alSetPic(coverMode.slice(4), cv.url);
     else if (coverMode === 'al') { alReadFields(); alE.pic = cv.url; renderAL(); }
     else if (coverMode && coverMode.startsWith('pl:')) {
       const p = playlists.find(x => x.id === coverMode.slice(3));
@@ -6922,6 +7003,9 @@ function act(a, el) {
     case 'al-edit': openAlbumEditor(el.dataset.id, null); break;
     case 'al-sort': alState.sort = el.dataset.v; try { localStorage.setItem('wave.alsort', alState.sort); } catch (e) {} alState.n = 60; $$('.al-sorts .chip').forEach(c => { const on = c.dataset.v === alState.sort; c.classList.toggle('on', on); c.setAttribute('aria-checked', on); }); paintAlbums(); break;
     case 'al-close': alClose(); break;
+    case 'al-menu': albumMenu(el.dataset.id, el); break;
+    case 'al-addsongs': alQuickAdd(el.dataset.id); break;
+    case 'al-hidden': alHiddenMenu(el); break;
     case 'al-artist': openAlArtist(); break;
     case 'al-ar-close': $('#alArDlg').close(); break;
     case 'al-ar-pick': alSetArtist(alAr.list[+el.dataset.i] || ''); break;
