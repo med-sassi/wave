@@ -2298,6 +2298,23 @@ dialog.alp-dlg::after,dialog.alp-dlg::before{display:none!important;content:none
 .al-card:active{transform:scale(.98)}
 .al-card ::selection{background:transparent}
 .al-icons{gap:4px}.al-icons .btn.small{padding:0 7px!important;gap:4px;font-size:13px}.al-icons .btn.small svg{width:14px;height:14px}.al-icons .round-btn.sm{width:32px;height:32px;flex:none}
+
+/* ---------- 3.16 Home ---------- */
+.hello{margin-bottom:6px}
+.hi{font-size:22px!important;letter-spacing:-.03em;margin:4px 0 6px!important}
+.hi small{font-size:13px}
+.qa{gap:8px;margin:2px 0 22px}
+.qa-t{min-height:56px;padding:0 10px 0 0;border-radius:12px;overflow:hidden;gap:10px;background:rgba(255,255,255,.07);box-shadow:none;-webkit-tap-highlight-color:transparent}
+.qa-t .art,.qa-t>span:first-child,.qa-t>svg{flex:none}
+.qa-t .art{width:56px;height:56px;border-radius:0}
+.qa-t b{font-size:13.5px;font-weight:700;line-height:1.2;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.qa-t:active,.card:active,.bub:active{transform:scale(.97)}
+.qa-t:focus,.qa-t:focus-visible,.card:focus-visible,.bub:focus-visible,.jb:focus-visible{outline:none}
+.card.jb .aw{display:block;aspect-ratio:1;border-radius:14px;overflow:hidden}
+.card.jb .aw .art{width:100%;height:100%;border-radius:0}
+[data-lp]{-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+.sec{margin-bottom:26px}
+.rail,.bubbles{-webkit-overflow-scrolling:touch;scroll-behavior:smooth}
 </style>
 </head>
 <body>
@@ -4746,7 +4763,7 @@ function loadCatalog() {
   return fetch('artists.json', { cache: 'no-cache' }).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
     .then(j => { ingestCatalog(j); reconcileCatalog(); })
     .catch(e => { DB.error = String(e && e.message || e); })
-    .then(() => { arCache = null; if (onArtistsScreen()) renderView(); });
+    .then(() => { arCache = null; if (onArtistsScreen() || view.name === 'home') renderView(); });   // Home shows favorite artists, which need the catalog
 }
 const onArtistsScreen = () => (view.name === 'home' && homeTab === 'artists') || (view.name === 'library' && libTab === 'artists') || view.name === 'artist' || view.name === 'album';
 const FIELDS = ['name', 'aliases', 'country', 'region', 'subregion', 'genres', 'type', 'status', 'start', 'bio'];
@@ -5706,20 +5723,18 @@ function nativeEmpty() {
     : `<h2>Allow access to your music</h2><p>Wave needs permission to read the songs on this phone. Nothing leaves your device.</p><button class="btn primary" data-act="grant">Allow access</button>`) + `</section>`;
 }
 let homeTab = 'all';
-const HOME_TABS = [['all', 'All'], ['recent', 'Recently played'], ['new', 'Recently added'], ['albums', 'Albums'], ['playlists', 'Playlists'], ['artists', 'Artists'], ['liked', 'Liked']];
+const HOME_TABS = [['all', 'All'], ['music', 'Music'], ['playlists', 'Playlists'], ['albums', 'Albums'], ['artists', 'Artists']];
 const initial = () => ((theme.name || '').trim().charAt(0) || 'W').toUpperCase();
 function homeHeader() {
   const nm = (theme.name || '').trim();
   return `<header class="hello"><button class="avatar" data-act="settings" aria-label="Profile and appearance"><span>${esc(initial())}</span></button>
     <div class="hello-brand"><svg class="logo sm" aria-hidden="true"><use href="#i-logo"/></svg><b>wave.</b></div>
-    <div class="hello-btns"><button class="round-btn" data-nav="search" aria-label="Search">${ico('search')}</button><button class="round-btn" data-act="open-col" data-kind="liked" aria-label="Liked songs">${ico('heart')}</button></div></header>
-    <h1 class="hi">${nm ? `<small>${greeting()}</small>Hi, ${esc(nm)}` : greeting()}</h1>
-    <p class="hi-sub">${plural(tracks.length, 'song')} · ${longTime(totalDur(tracks.map(t => t.id)))} · ${plural(artistList().filter(a => a.name !== 'Unknown artist').length, 'artist')}</p>
+    <div class="hello-btns"><button class="round-btn" data-nav="search" aria-label="Search">${ico('search')}</button><button class="round-btn" data-act="settings" aria-label="Settings">${ico('sliders')}</button></div></header>
+    <h1 class="hi">${nm ? `<small>${greeting()}</small>${esc(nm)}` : greeting()}</h1>
     ${hnavHTML()}`;
 }
-const hnCount = k => ({ albums: albumIndex().list.length, playlists: playlists.length, artists: artistList().filter(a => a.name !== 'Unknown artist').length, liked: listIds('liked').length })[k] || 0;
 function hnavHTML() {
-  return `<nav class="hnav" id="hnav" role="tablist" aria-label="Library sections"><div class="hn-in" id="hnIn">${HOME_TABS.map(([k, l]) => { const n = hnCount(k); return `<button class="hn${homeTab === k ? ' on' : ''}" role="tab" aria-selected="${homeTab === k}" data-act="home-tab" data-v="${k}"><span>${l}</span>${n ? `<b>${n}</b>` : ''}</button>`; }).join('')}<i class="hn-ind" id="hnInd" aria-hidden="true"></i></div></nav><div id="homeBody" class="home-body">`;
+  return `<nav class="hnav" id="hnav" role="tablist" aria-label="Home filters"><div class="hn-in" id="hnIn">${HOME_TABS.map(([k, l]) => `<button class="hn${homeTab === k ? ' on' : ''}" role="tab" aria-selected="${homeTab === k}" data-act="home-tab" data-v="${k}"><span>${l}</span></button>`).join('')}<i class="hn-ind" id="hnInd" aria-hidden="true"></i></div></nav><div id="homeBody" class="home-body">`;
 }
 function continueCard() {                                          // pick up where you left off
   const rp = !curId && resumePt && T(resumePt.id) ? resumePt : null;
@@ -5735,17 +5750,48 @@ function continueCard() {                                          // pick up wh
 }
 let lastPl = ''; try { lastPl = localStorage.getItem('wave.lastpl') || ''; } catch (e) {}
 const noteList = key => { if (key && String(key).startsWith('pl:')) { lastPl = String(key).slice(3); try { localStorage.setItem('wave.lastpl', lastPl); } catch (e) {} } };
-function quickAccess() {                                           // four spots: liked, recently played, the playlist you played last, the artist you played last
-  const t = [['liked', '', 'Liked songs', specialArt('liked')], ['recent', '', 'Recently played', specialArt('recent')]];
-  const lp = playlists.find(p => p.id === lastPl) || playlists[0];
-  if (lp) t.push(['playlist', lp.id, lp.name, plArt(lp)]);
-  const al = artistList().filter(a => a.name !== 'Unknown artist');
-  let la = null;
-  for (const id of listIds('recent')) { const tr = T(id); if (!tr) continue; const nm = (tr.artists && tr.artists[0]) || tr.artist; la = al.find(a => a.name === nm); if (la) break; }
-  if (!la) la = al[0];
-  if (la) t.push(['artist', la.name, la.name, avatarHTML(la.name, la.ids)]);
-  const tiles = t.slice(0, 4).map(([k, id, nm, a]) => `<button class="qa-t" data-act="open-col" data-kind="${k}" data-id="${esc(id)}">${a}<b dir="auto">${esc(nm)}</b></button>`);
-  return `<div class="qa">${tiles.join('')}</div>`;
+/* ---------- 3.16 Home: everything shown comes from songs that are on the phone ---------- */
+const lpMax = ids => { let m = 0; for (const id of ids) { const v = lpRank(id); if (v > m) m = v; } return m; };
+function homeCollections() {                                       // playlists and albums that have at least one song available, with how much they were played
+  const out = [];
+  playlists.forEach(p => { const ids = p.ids.filter(id => tmap.has(id)); if (ids.length) out.push({ k: 'playlist', id: p.id, title: p.name, sub: 'Playlist', art: plArt(p), ids, lp: lpMax(ids), pl: ids.reduce((n, id) => n + (plays[id] || 0), 0), added: 0, pr: 1 }); });
+  albumIndex().list.forEach(e => out.push({ k: 'album', id: e.id, title: e.title, sub: e.artist || 'Album', art: albumArt(e), ids: e.ids, lp: lpMax(e.ids), pl: e.ids.reduce((n, id) => n + (plays[id] || 0), 0), added: e.added, pr: 0 }));
+  return out;
+}
+const hmCard = c => `<button class="card jb" data-act="open-col" data-kind="${c.k}" data-id="${esc(c.id)}" data-lp="${c.k}"><span class="aw">${c.art}</span><div class="c-title trunc" dir="auto">${esc(c.title)}</div><div class="c-sub trunc" dir="auto">${esc(c.sub)}</div></button>`;
+let qaSet = new Set();
+function quickAccess() {                                           // up to six compact tiles: Liked songs, then the playlists and albums you use most
+  qaSet = new Set(); const t = [];
+  if (liked.length) t.push(`<button class="qa-t" data-act="open-col" data-kind="liked" data-id="">${specialArt('liked')}<b dir="auto">Liked songs</b></button>`);
+  homeCollections().sort((x, y) => y.pl - x.pl || y.lp - x.lp || y.pr - x.pr || y.added - x.added).slice(0, 6 - t.length).forEach(c => {
+    qaSet.add(c.k + c.id);
+    t.push(`<button class="qa-t" data-act="open-col" data-kind="${c.k}" data-id="${esc(c.id)}" data-lp="${c.k}">${c.art}<b dir="auto">${esc(c.title)}</b></button>`);
+  });
+  return t.length ? `<div class="qa">${t.join('')}</div>` : '';
+}
+function jumpBackIn() {                                            // albums and playlists you listened to lately
+  let l = homeCollections().filter(c => c.lp > 0).sort((x, y) => y.lp - x.lp);
+  const fresh = l.filter(c => !qaSet.has(c.k + c.id)); if (fresh.length >= 3) l = fresh;
+  l = l.slice(0, 10); if (!l.length) return '';
+  return section('Jump back in', `<div class="rail">${l.map(hmCard).join('')}</div>`);
+}
+function recentlyAddedSection() {
+  const idx = albumIndex(), al = idx.list.slice().sort((a, b) => b.added - a.added).slice(0, 8), seen = new Set(al.map(a => a.id)), items = al.map(a => ({ t: a.added, h: hmCard({ k: 'album', id: a.id, title: a.title, sub: a.artist || 'Album', art: albumArt(a) }) }));
+  listIds('mix:new').slice(0, 30).forEach(id => { const t = T(id); if (!t) return; const e = idx.trackAlb.get(id); if (e && seen.has(e)) return; items.push({ t: t.added || 0, h: trackCard(id, 'mix:new') }); });
+  items.sort((a, b) => b.t - a.t); const l = items.slice(0, 12); if (!l.length) return '';
+  return section('Recently added', `<div class="rail">${l.map(x => x.h).join('')}</div>`, `<button class="link-btn" data-act="open-col" data-kind="mix" data-id="new">See all</button>`);
+}
+function recentlyPlayedSection() {
+  const rc = listIds('recent').slice(0, 14); if (!rc.length) return '';
+  return section('Recently played', `<div class="rail">${rc.map(id => trackCard(id, 'recent')).join('')}</div>`, `<button class="link-btn" data-act="open-col" data-kind="recent">See all</button>`);
+}
+function yourAlbumsSection() {
+  const l = homeCollections().filter(c => c.k === 'album').sort((x, y) => y.lp - x.lp || y.added - x.added).slice(0, 14); if (!l.length) return '';
+  return section('Your albums', `<div class="rail">${l.map(hmCard).join('')}</div>`, `<button class="link-btn" data-act="home-tab" data-v="albums">See all</button>`);
+}
+function favArtistsSection() {
+  const l = catEntries().all.filter(e => e.n > 0 && isFav(e)).slice(0, 20); if (!l.length) return '';
+  return section('Favorite artists', `<div class="bubbles">${l.map(e => `<button class="bub" data-act="open-col" data-kind="artist" data-id="${esc(entNav(e))}">${entAvatar(e)}<b dir="auto">${esc(e.name)}</b></button>`).join('')}</div>`);
 }
 const artistBubbles = list => `<div class="bubbles">${list.map(a => `<button class="bub" data-act="open-col" data-kind="artist" data-id="${esc(a.name)}">${avatarHTML(a.name, a.ids)}<b dir="auto">${esc(a.name)}</b></button>`).join('')}</div>`;
 function featureCards() {
@@ -5776,20 +5822,17 @@ function homeView() {
   return homeHeader() + homeBodyHTML() + '</div>';
 }
 function homeBodyHTML() {
-  let h = '';
   if (homeTab === 'albums') return albumsView();
-  if (homeTab === 'recent') return songsPage('Recently played', listIds('recent'), 'recent', ['Nothing played yet', 'Songs you listen to will show up here.']);
-  if (homeTab === 'new') return h + songsPage('Recently added', listIds('mix:new'), 'mix:new', ['Nothing new yet', 'Songs you add will show up here.']);
-  if (homeTab === 'playlists') return h + playlistsView();
-  if (homeTab === 'artists') return h + artistsView();
-  if (homeTab === 'liked') return h + songsPage('Liked songs', listIds('liked'), 'liked', ['No liked songs yet', 'Tap the heart next to a song to keep it here.']);
-  h += continueCard() + quickAccess();
-  h += section('Curated for you', featureCards());
-  const rc = listIds('recent').slice(0, 14);
-  if (rc.length) h += section('Recently played', `<div class="rail">${rc.map(id => trackCard(id, 'recent')).join('')}</div>`, `<button class="link-btn" data-act="open-col" data-kind="recent">See all</button>`);
-  const arts = artistList().filter(a => a.name !== 'Unknown artist').slice(0, 14);
-  if (arts.length) h += section('Your artists', artistBubbles(arts), `<button class="link-btn" data-act="tab" data-v="artists" data-go="library">See all</button>`);
+  if (homeTab === 'playlists') return playlistsView();
+  if (homeTab === 'artists') return artistsView();
   const all = listIds('all');
+  if (homeTab === 'music') {                                       // songs first: what you played and what arrived lately
+    return continueCard() + recentlyPlayedSection() + recentlyAddedSection() + section('Your songs', rows(all, 'all', 12), all.length > 12 ? `<button class="link-btn" data-act="see-all">See all ${all.length}</button>` : '');
+  }
+  qaSet = new Set();
+  let h = continueCard(); const qa = quickAccess();
+  h += qa + jumpBackIn() + recentlyPlayedSection() + recentlyAddedSection() + yourAlbumsSection() + favArtistsSection();
+  h += section('Curated for you', featureCards());
   h += section('Your songs', rows(all, 'all', 8), all.length > 8 ? `<button class="link-btn" data-act="see-all">See all ${all.length}</button>` : '');
   return h;
 }
@@ -6056,7 +6099,7 @@ function albumsSorted() {
 }
 function albumCard(a, i) {
   const n = esc(a.title), sub = [a.artist, a.year || ''].filter(Boolean).join(' · ');
-  return `<article class="pl-card al-card" data-act="open-col" data-kind="album" data-id="${esc(a.id)}" tabindex="0" role="link" aria-label="${n}${a.artist ? ', ' + esc(a.artist) : ''}, ${plural(a.ids.length, 'song')}"><div class="pl-cover">${albumArt(a)}<button class="al-dots" data-act="al-menu" data-id="${esc(a.id)}" aria-label="Options for ${n}">${ico('more')}</button><button class="a-play" data-act="play-list" data-list="alb:${esc(a.id)}" aria-label="Play ${n}">${ico('play', 'fillicon')}</button></div>
+  return `<article class="pl-card al-card" data-lp="album" data-act="open-col" data-kind="album" data-id="${esc(a.id)}" tabindex="0" role="link" aria-label="${n}${a.artist ? ', ' + esc(a.artist) : ''}, ${plural(a.ids.length, 'song')}"><div class="pl-cover">${albumArt(a)}<button class="al-dots" data-act="al-menu" data-id="${esc(a.id)}" aria-label="Options for ${n}">${ico('more')}</button><button class="a-play" data-act="play-list" data-list="alb:${esc(a.id)}" aria-label="Play ${n}">${ico('play', 'fillicon')}</button></div>
     <div class="a-name trunc" dir="auto">${n}</div><div class="a-sub trunc" dir="auto">${esc(sub)}</div><div class="a-sub">${plural(a.ids.length, 'song')}</div></article>`;
 }
 function albumsBodyHTML() {
@@ -6275,17 +6318,29 @@ function albumMenu(entId, anchor) {
   const head = `<div class="m-head"><span class="mh-art">${albumArt(e)}</span><span class="mh-t"><b class="trunc" dir="auto">${esc(e.title)}</b><small class="trunc" dir="auto">${esc([e.artist, plural(e.ids.length, 'song')].filter(Boolean).join(' · '))}</small></span></div>`;
   openMenu(anchor, items, e.title, head);
 }
-/* long-press on an album card opens the same menu, without starting playback or opening the album */
+/* long-press on an album / playlist card opens its options, without starting playback or opening it */
+function playlistQuickMenu(id, anchor) {
+  const p = playlists.find(x => x.id === id); if (!p) return;
+  const ids = p.ids.filter(x => tmap.has(x));
+  const items = [
+    { label: 'Play', icon: 'play', run: () => playList('pl:' + p.id, false) },
+    { label: 'Shuffle', icon: 'shuffle', run: () => playList('pl:' + p.id, true) },
+    { label: 'Open playlist', icon: 'list', run: () => go('playlist', p.id) },
+    { label: 'Delete playlist', icon: 'trash', danger: true, run: () => playlistDelete(p) }];
+  const head = `<div class="m-head"><span class="mh-art">${plArt(p)}</span><span class="mh-t"><b class="trunc" dir="auto">${esc(p.name)}</b><small class="trunc">Playlist · ${plural(ids.length, 'song')}</small></span></div>`;
+  openMenu(anchor, items, p.name, head);
+}
+const lpOpen = c => c.dataset.lp === 'playlist' ? playlistQuickMenu(c.dataset.id, c) : albumMenu(c.dataset.id, c.querySelector('.al-dots') || c);
 let alLpT = 0, alLpTimer = 0, alLpXY = null;
 document.addEventListener('pointerdown', e => {
-  const c = e.target.closest && e.target.closest('.al-card'); if (!c || e.target.closest('.a-play,.al-dots') || e.button > 0) return;
+  const c = e.target.closest && e.target.closest('[data-lp]'); if (!c || e.target.closest('.a-play,.al-dots') || e.button > 0) return;
   alLpXY = [e.clientX, e.clientY]; clearTimeout(alLpTimer);
-  alLpTimer = setTimeout(() => { alLpT = Date.now(); alLpTimer = 0; try { navigator.vibrate && navigator.vibrate(14); } catch (x) {} albumMenu(c.dataset.id, c.querySelector('.al-dots') || c); }, 480);
+  alLpTimer = setTimeout(() => { alLpT = Date.now(); alLpTimer = 0; try { navigator.vibrate && navigator.vibrate(14); } catch (x) {} lpOpen(c); }, 480);
 }, { passive: true });
 ['pointerup', 'pointercancel', 'scroll'].forEach(n => document.addEventListener(n, () => { clearTimeout(alLpTimer); alLpTimer = 0; }, { passive: true, capture: true }));
 document.addEventListener('pointermove', e => { if (alLpTimer && alLpXY && Math.hypot(e.clientX - alLpXY[0], e.clientY - alLpXY[1]) > 10) { clearTimeout(alLpTimer); alLpTimer = 0; } }, { passive: true });
-document.addEventListener('contextmenu', e => { if (e.target.closest && e.target.closest('.al-card')) e.preventDefault(); });
-document.addEventListener('click', e => { if (Date.now() - alLpT < 700 && e.target.closest && e.target.closest('.al-card')) { e.stopPropagation(); e.preventDefault(); } }, true);
+document.addEventListener('contextmenu', e => { if (e.target.closest && e.target.closest('[data-lp]')) e.preventDefault(); });
+document.addEventListener('click', e => { if (Date.now() - alLpT < 700 && e.target.closest && e.target.closest('[data-lp]')) { e.stopPropagation(); e.preventDefault(); } }, true);
 async function alDelete() {
   if (!alE.id || !(await alDeleteById(alE.id))) return;
   $('#alDlg').close();
@@ -6725,7 +6780,7 @@ function closeMenu() {
   m.classList.add('closing'); sc.classList.add('closing');
   clearTimeout(menuCloseT);
   menuCloseT = setTimeout(() => { m.hidden = true; sc.hidden = true; m.classList.remove('closing'); sc.classList.remove('closing'); }, 190);
-  if (had && menuAnchor && document.contains(menuAnchor) && !menuAnchor.closest('.al-card')) menuAnchor.focus({ preventScroll: true });
+  if (had && menuAnchor && document.contains(menuAnchor) && !menuAnchor.closest('.al-card,[data-lp]')) menuAnchor.focus({ preventScroll: true });
 }
 $('#scrim').addEventListener('click', closeMenu);
 $('#menu').addEventListener('click', e => {
@@ -7651,7 +7706,7 @@ $('#artistsDlg').addEventListener('close', () => { previewStop(true); save(true)
 
 /* ---------- settings ---------- */
 /* ===================== Wave 3.13: settings pages, backups, unavailable songs ===================== */
-const WAVE_VERSION = '3.15.4', BK_FORMAT = 1, BK_KEEP = 10, MISSING_KEY = 'wave.missing';
+const WAVE_VERSION = '3.16', BK_FORMAT = 1, BK_KEEP = 10, MISSING_KEY = 'wave.missing';
 const LOCAL_ID = /^a\d+$/;
 let setPage = 'home', setAnim = false, bkBusy = '';
 const bridge = fn => { try { return NATIVE && WaveNative[fn] ? WaveNative : null; } catch (e) { return null; } };

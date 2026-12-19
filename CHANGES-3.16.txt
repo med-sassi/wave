@@ -1,0 +1,13 @@
+WAVE 3.16 - COMPLETE HOME SCREEN REDESIGN
+Changed: app/src/main/assets/index.html, app/build.gradle.kts (versionCode 55, versionName 3.16)
+
+Header: avatar, Wave brand, Search, Settings (compact; greeting kept small).
+Filters (All / Music / Playlists / Albums / Artists): filter Home content in place; they never open Library or touch the bottom navigation. Sliding selected pill, per-filter scroll position kept.
+All: Continue listening, Quick Access (2-column, max 6: Liked songs + most used playlists/albums, tap opens, long-press opens options), Jump back in, Recently played, Recently added (songs + albums, newest first by time added), Your albums, Favorite artists, Curated for you, Your songs.
+Music: Recently played + Recently added + songs.  Playlists / Albums / Artists: the existing lists, inside Home.
+Sections with no useful content are hidden (no history -> no Jump back in / Recently played; no favorites -> no Favorite artists).
+Favorite artists: only explicitly favorited artists that have local songs.
+Smart Mix: intentionally NOT implemented, no placeholder.
+Long-press now works on playlist and album cards (Play, Shuffle, Open / Delete etc.) without navigating.
+Fix: Home re-renders when the artist catalog finishes loading, so favorite artists appear right after a cold start.
+Removed from Home: Library-style tabs (Recently played / Recently added / Liked) and header heart; Liked songs is a Quick Access tile.
