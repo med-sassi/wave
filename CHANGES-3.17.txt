@@ -1,0 +1,18 @@
+WAVE 3.17 - CURATED FOR YOU & SMART MUSIC SYSTEM
+Changed: app/src/main/assets/index.html, app/build.gradle.kts (versionCode 56, versionName 3.17)
+
+New local store "wave.taste" (included in automatic preservation, recovery and manual Backup & Restore; song ids are remapped like playlists when a missing song returns):
+  preferences (artists / genres / regions / albums / songs: prioritized or excluded), mix balance, qualified-listen / start / early-skip counters, refresh counters, smart-playlist rules.
+
+Engine (Smart Mix, Daily Mix, Discover More, Forgotten Favorites, Based on Your Taste):
+  - inputs: your explicit choices, favorite artists (existing favorites), liked songs, play history (plays/lastPlayed), qualified listens, early skips, artist database genre/region (only where the database has them; nothing invented).
+  - exclusions (song, album, artist, genre, region) are applied first and always win over any priority.
+  - familiarity = qualified listens (30 s, or half of a short song; plays from before 3.17 still count). Opening a song only records a start. One early skip (<10 s) is a tiny penalty; unplayed songs are never penalised.
+  - balance Familiar / Balanced / Discovery changes the weights and how many unfamiliar songs may join (0 / 25% / 60%).
+  - variety: per-artist caps, no same artist back-to-back, small seeded jitter; Refresh avoids the previous songs.
+  - collections are hidden when there is no signal or too few songs, and a later collection that overlaps an earlier one by >70% is not shown.
+  - every song carries a reason that is true (priority, favorite artist, liked, genre/region you chose, listening, days since last played).
+  - cached per library / preference / day / listening bucket; not rebuilt on every UI action.
+Home: "Curated for you" rail (artwork from your covers, title, description, song count). Detail screen: Play, Shuffle, Refresh mix, balance chips (Smart Mix), Save as playlist (explicit), track list with reasons.
+Settings > Personalization > Music preferences: balance, artists/albums/songs with search, genre and region chips (tap: prioritize / exclude / clear), reset.
+Smart Playlists (Library > Playlists and Home > Playlists): templates Most played, Recently added, Never played, Forgotten favorites, Favorite artists, By genre; custom editor with several conditions (genre, artist, album, play count, last played, recently added, favorite), match all/any, order, live count. They follow library/history/favorites automatically and are never stored as ordinary playlists.
