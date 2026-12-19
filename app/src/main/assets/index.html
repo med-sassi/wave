@@ -2345,6 +2345,97 @@ dialog.alp-dlg::after,dialog.alp-dlg::before{display:none!important;content:none
 .tp-pref small{color:var(--muted);font-size:12.5px;display:block}.tp-add{margin-top:10px}
 .set-note{color:var(--faint);font-size:12.5px;line-height:1.45;margin:10px 2px 4px}
 .tp-chip:focus-visible,.tp-b:focus-visible{outline:0}
+
+/* ===== 3.17b design upgrade: Home, Curated for you, Smart Mix, Smart playlists ===== */
+:root{--r-card:20px;--r-art:16px;--r-btn:999px}
+/* header */
+.hello{margin-bottom:2px;gap:10px}
+.hello-brand{font-size:21px}.logo.sm{width:30px;height:30px;border-radius:9px}
+.hello-btns{align-items:center;gap:8px}
+.hello-btns .round-btn{width:42px;height:42px}
+.avatar{width:42px;height:42px;font-size:16px;box-shadow:0 0 0 2px rgba(255,255,255,.1)}
+.avatar span{width:36px;height:36px}
+.hi{font-size:24px!important;margin:10px 0 8px!important}.hi small{font-size:13px;font-weight:600;color:var(--muted)}
+/* filters */
+.hnav{margin:2px calc(var(--pad,18px) * -1) 10px;padding:6px var(--pad,18px)}
+.hn-in{gap:4px}
+.hn{min-height:40px;padding:0 12px;font-size:14px;background:rgba(255,255,255,.05)}
+.hn.on{background:none}
+.hn-ind{top:4px;bottom:4px;background:color-mix(in srgb,var(--acc) 24%,rgba(255,255,255,.05));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--acc) 45%,transparent)}
+/* quick access */
+.qa{gap:8px;margin:2px 0 26px}.qa-t{min-height:52px;border-radius:14px}.qa-t .art{width:52px;height:52px}.qa-t b{font-size:13px}
+/* rails: borderless, consistent art */
+.sec{margin-bottom:28px}.sec-head{margin-bottom:12px}.sec-head h2{font-size:20px;letter-spacing:-.03em}
+.rail .card.jb,.rail .card{flex:0 0 140px;width:140px;max-width:140px;padding:0;background:none;border-radius:0}
+.rail .card .aw{border-radius:var(--r-art);box-shadow:0 10px 24px rgba(0,0,0,.35)}
+.rail .card .c-title{margin-top:9px;font-size:14px;font-weight:700;padding:0 2px}
+.rail .card .c-sub{font-size:12.5px;color:var(--muted);padding:0 2px}
+.rail{gap:14px;padding:2px 2px 10px}
+.rail .card:active .aw{transform:scale(.97)}.rail .card .aw{transition:transform .18s cubic-bezier(.3,1.4,.5,1)}
+/* Curated for you */
+.cur-sec{display:flex;flex-direction:column;gap:14px}
+.cur-feat{position:relative;display:flex;align-items:center;gap:16px;padding:16px;border-radius:26px;overflow:hidden;isolation:isolate;cursor:pointer;background:hsl(var(--ch) 28% 13%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08),0 14px 34px rgba(0,0,0,.4);transition:transform .2s cubic-bezier(.3,1.4,.5,1);-webkit-tap-highlight-color:transparent;outline:none}
+.cur-feat:active{transform:scale(.985)}
+.cf-bg{position:absolute;inset:-30px;z-index:-2;opacity:.5;filter:blur(30px) saturate(1.4);transform:scale(1.2)}
+.cf-bg .art{width:100%;height:100%;border-radius:0}
+.cur-feat::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(100deg,hsl(var(--ch) 40% 10% / .72),hsl(var(--ch) 40% 10% / .2))}
+.cf-art{flex:none;width:112px;height:112px;border-radius:20px;overflow:hidden;box-shadow:0 14px 30px rgba(0,0,0,.5),inset 0 0 0 1px rgba(255,255,255,.14)}
+.cf-art .art{width:100%;height:100%;border-radius:0}
+.cf-t{min-width:0;flex:1;display:flex;flex-direction:column;gap:2px;padding-right:50px}
+.cf-t small{font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:color-mix(in srgb,var(--acc) 75%,#fff)}
+.cf-t b{font-size:22px;font-weight:800;letter-spacing:-.035em;line-height:1.1}
+.cf-t p{margin:3px 0 0;font-size:13px;line-height:1.3;color:rgba(255,255,255,.72);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.cf-n{font-size:12px;color:rgba(255,255,255,.55);margin-top:4px}
+.cf-play{position:absolute;right:14px;bottom:14px;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--acc);color:var(--on-acc);box-shadow:0 8px 20px color-mix(in srgb,var(--acc) 40%,transparent);transition:transform .15s}
+.cf-play:active{transform:scale(.9)}.cf-play svg{width:20px;height:20px}
+.cur-rail{margin:0 -2px}
+.rail .cur-c,.cur-c{position:relative;flex:0 0 150px;width:150px;height:150px;border-radius:22px;overflow:hidden;isolation:isolate;padding:0;text-align:left;background:hsl(var(--ch) 30% 18%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08),0 10px 24px rgba(0,0,0,.35);scroll-snap-align:start;transition:transform .18s cubic-bezier(.3,1.4,.5,1);-webkit-tap-highlight-color:transparent;outline:none}
+.cur-c:active{transform:scale(.96)}
+.cc-art{position:absolute;inset:0;z-index:-2}.cc-art .art{width:100%;height:100%;border-radius:0;filter:saturate(1.15)}
+.cc-shade{position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,hsl(var(--ch) 50% 20% / .25) 0%,hsl(var(--ch) 45% 8% / .9) 100%)}
+.cc-ic{position:absolute;left:10px;top:10px;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:rgba(0,0,0,.35);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:#fff}
+.cc-ic svg{width:15px;height:15px}
+.cc-t{position:absolute;left:12px;right:10px;bottom:10px;display:flex;flex-direction:column;gap:1px}
+.cc-t b{font-size:15px;font-weight:800;letter-spacing:-.02em;line-height:1.15;text-shadow:0 1px 8px rgba(0,0,0,.5)}.cc-t small{font-size:11.5px;color:rgba(255,255,255,.7)}
+.cur-feat:focus-visible,.cur-c:focus-visible,.pl-card:focus-visible{outline:none}
+/* Smart Mix / Smart playlist inside */
+.col-hero.sp-hero{position:relative;isolation:isolate;flex-direction:column;align-items:center;text-align:center;gap:16px;padding:56px 20px 10px;margin:-20px calc(-1 * var(--pad,18px)) 0;width:auto;border-radius:0 0 34px 34px;background:linear-gradient(180deg,hsl(var(--ch) 42% 22% / .95),hsl(var(--ch) 30% 12% / .0) 100%)!important;overflow:hidden}
+.sp-hero .sh-bg{position:absolute;inset:-40px;z-index:-1;opacity:.28;filter:blur(36px) saturate(1.3);transform:scale(1.3)}
+.sp-hero .sh-bg .art{width:100%;height:100%;border-radius:0}
+.sp-hero .col-cover{width:min(56vw,212px);border-radius:28px;box-shadow:0 24px 54px rgba(0,0,0,.55),0 0 0 1px rgba(255,255,255,.12);transform-origin:50% 0}
+.sp-hero .col-cover .art{border-radius:0}
+.sp-hero .sh-meta{display:flex;flex-direction:column;align-items:center;gap:0;width:100%}
+.sp-hero .kind{font-size:11.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:color-mix(in srgb,var(--acc) 75%,#fff);margin:0 0 6px}
+.sp-hero h1{font-size:clamp(26px,7.6vw,34px)}
+.sh-desc{margin:6px 0 0;color:rgba(255,255,255,.7);font-size:14px;line-height:1.4;max-width:30ch}
+.sp-hero .pills{justify-content:center;margin-top:12px}
+.sp-hero .pills span{background:rgba(255,255,255,.09);box-shadow:none;font-weight:650;color:rgba(255,255,255,.85)}
+.sh-bar{display:flex;align-items:center;gap:10px;margin:8px 0 16px}
+.sh-bar .btn-wide{flex:1;height:52px;border-radius:var(--r-btn);font-size:16px}
+.sh-bar .btn-wide[disabled],.sh-ib[disabled]{opacity:.4}
+.sh-ib{flex:none;width:52px;height:52px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.08);box-shadow:inset 0 0 0 1px rgba(255,255,255,.1);color:var(--text);transition:transform .15s,background .15s;-webkit-tap-highlight-color:transparent;outline:none}
+.sh-ib:active{transform:scale(.92);background:rgba(255,255,255,.15)}.sh-ib svg{width:21px;height:21px}
+.sh-mode{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 16px;color:var(--muted);font-size:13px}
+.sh-mode .chips{margin:0}.sh-mode .chip{min-height:34px;padding:0 12px;font-size:13px}
+.sh-rules{display:flex;align-items:center;gap:12px;margin:0 0 16px}
+.sh-rules .btn.small{height:38px;display:inline-flex;align-items:center;gap:6px;padding:0 14px;border-radius:999px;background:rgba(255,255,255,.08);box-shadow:inset 0 0 0 1px rgba(255,255,255,.12);color:var(--text);font-weight:700;font-size:13.5px;flex:none}
+.sh-rules .btn.small svg{width:16px;height:16px}.sh-note{color:var(--faint);font-size:12.5px;line-height:1.3}
+.sp-songs .track{border-radius:16px}
+/* smart playlist library */
+.sp-grid{margin-bottom:26px}.sp-badge{position:absolute;left:8px;top:8px;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:rgba(0,0,0,.4);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);color:var(--acc);z-index:2}
+.sp-badge svg{width:13px;height:13px}
+.pl-head{margin-top:4px}
+/* rule editor */
+.sp-rules{gap:0}
+.sp-rule{display:grid;grid-template-columns:1fr 1fr 40px;gap:8px;padding:12px;border-radius:18px;background:rgba(255,255,255,.055);box-shadow:inset 0 0 0 1px rgba(255,255,255,.06)}
+.sp-join{align-self:center;margin:6px auto;padding:2px 12px;border-radius:999px;font-size:11.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);background:rgba(255,255,255,.05)}
+.sp-num{grid-column:1 / 3;display:flex;align-items:center;gap:10px}.sp-num input{flex:1;min-width:0;text-align:left}.sp-num em{font-style:normal;color:var(--muted);font-size:14px}
+.sp-rule select{appearance:none;-webkit-appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%);background-position:calc(100% - 17px) 19px,calc(100% - 12px) 19px;background-size:5px 5px;background-repeat:no-repeat;padding-right:28px}
+.sp-rule select,.sp-rule input{font-weight:650}
+.sp-rule select:focus,.sp-rule input:focus{border-color:color-mix(in srgb,var(--acc) 55%,transparent)}
+/* tiny layout niceties */
+.rail .card.jb .aw .art,.rail .card .aw .art{border-radius:0}
+.alp-sec .chips{flex-wrap:wrap;overflow:visible}
 </style>
 </head>
 <body>
@@ -5740,7 +5831,7 @@ function rowHTML(t, n, plain, edit) {
   const l = likedSet.has(t.id), nm = esc(t.name), num = plain ? String(n).padStart(2, '0') : n;
   return `<div class="track${t.id === curId ? ' is-current' : ''}${t.missing ? ' is-missing' : ''}" data-id="${t.id}" tabindex="0" style="--n:${Math.min(n, 14)}">
     <div class="t-idx">${edit ? `<button class="num-btn" data-act="mv-to" aria-label="Move ${nm} to another place">${num}</button>` : ''}<span class="num">${num}</span><span class="eq" aria-hidden="true"><i></i><i></i><i></i></span><button class="t-play" data-act="row-play" tabindex="-1" aria-label="Play ${nm}">${ico('play', 'fillicon i-play')}${ico('pause', 'fillicon i-pause')}</button></div>
-    <div class="t-main">${art(t)}<div class="t-text"><div class="t-title" dir="auto">${nm}${t.remote === 'deezer' ? '<span class="tag">30s</span>' : ''}</div><div class="t-artist" dir="auto">${view.name === 'artist' ? `${hasAlbum(t) ? esc(t.album) : ''}${t.duration ? `<span class="t-inl">${hasAlbum(t) ? ' · ' : ''}${time(t.duration)}</span>` : ''}` : `${esc(t.artist)}${t.duration ? `<span class="t-inl"> · ${time(t.duration)}</span>` : ''}`}</div>${whyHTML(t.id)}</div></div>
+    <div class="t-main">${art(t)}<div class="t-text"><div class="t-title" dir="auto">${nm}${t.remote === 'deezer' ? '<span class="tag">30s</span>' : ''}</div><div class="t-artist" dir="auto">${view.name === 'artist' ? `${hasAlbum(t) ? esc(t.album) : ''}${t.duration ? `<span class="t-inl">${hasAlbum(t) ? ' · ' : ''}${time(t.duration)}</span>` : ''}` : `${esc(t.artist)}${t.duration ? `<span class="t-inl"> · ${time(t.duration)}</span>` : ''}`}</div></div></div>
     <div class="t-album" dir="auto">${esc(t.album)}</div>
     <div class="t-time">${t.duration ? time(t.duration) : ''}</div>
     ${edit ? `<div class="mv-stack"><button class="mv" data-act="mv-up" aria-label="Move up">${ico('up')}</button><button class="mv" data-act="mv-down" aria-label="Move down">${ico('down')}</button></div><button class="grip" aria-label="Drag to move ${nm}" title="Drag to move">${ico('grip')}</button>` : `<button class="icon-btn like${l ? ' liked' : ''}" data-act="like" aria-pressed="${l}" aria-label="${l ? 'Remove from Liked songs' : 'Save to Liked songs'}">${ico('heart')}</button>
@@ -5769,9 +5860,8 @@ const HOME_TABS = [['all', 'All'], ['music', 'Music'], ['playlists', 'Playlists'
 const initial = () => ((theme.name || '').trim().charAt(0) || 'W').toUpperCase();
 function homeHeader() {
   const nm = (theme.name || '').trim();
-  return `<header class="hello"><button class="avatar" data-act="settings" aria-label="Profile and appearance"><span>${esc(initial())}</span></button>
-    <div class="hello-brand"><svg class="logo sm" aria-hidden="true"><use href="#i-logo"/></svg><b>wave.</b></div>
-    <div class="hello-btns"><button class="round-btn" data-nav="search" aria-label="Search">${ico('search')}</button><button class="round-btn" data-act="settings" aria-label="Settings">${ico('sliders')}</button></div></header>
+  return `<header class="hello"><div class="hello-brand"><svg class="logo sm" aria-hidden="true"><use href="#i-logo"/></svg><b>wave.</b></div>
+    <div class="hello-btns"><button class="round-btn" data-nav="search" aria-label="Search">${ico('search')}</button><button class="round-btn" data-act="settings" aria-label="Settings">${ico('sliders')}</button><button class="avatar" data-act="settings" aria-label="Profile and appearance"><span>${esc(initial())}</span></button></div></header>
     <h1 class="hi">${nm ? `<small>${greeting()}</small>${esc(nm)}` : greeting()}</h1>
     ${hnavHTML()}`;
 }
@@ -5824,7 +5914,7 @@ function recentlyAddedSection() {
   return section('Recently added', `<div class="rail">${l.map(x => x.h).join('')}</div>`, `<button class="link-btn" data-act="open-col" data-kind="mix" data-id="new">See all</button>`);
 }
 function recentlyPlayedSection() {
-  const rc = listIds('recent').slice(0, 14); if (!rc.length) return '';
+  const skip = (curId && T(curId) ? curId : (resumePt && T(resumePt.id) ? resumePt.id : listIds('recent')[0])), rc = listIds('recent').filter(i => i !== skip).slice(0, 14); if (!rc.length) return '';
   return section('Recently played', `<div class="rail">${rc.map(id => trackCard(id, 'recent')).join('')}</div>`, `<button class="link-btn" data-act="open-col" data-kind="recent">See all</button>`);
 }
 function yourAlbumsSection() {
@@ -6049,24 +6139,57 @@ function curVisible() {                                                   // lat
   CUR_ORDER.forEach(id => { const c = curated(id); if (!c.ids.length) return; const s = new Set(c.ids); if (shown.some(o => { let n = 0; o.forEach(i => { if (s.has(i)) n++; }); return n / Math.min(o.size, s.size) > 0.7; })) return; shown.push(s); out.push(id); });
   return (curMemo.vis = out);
 }
-function curCard(id) {
+const CUR_ICON = { smart: 'star', daily: 'clock', discover: 'globe', forgotten: 'heart', taste: 'wave' };
+function curFeat(id) {                                                    // the most important collection gets a wide card
   const c = curated(id), D = CUR[id];
-  return `<button class="card jb cur" data-act="open-col" data-kind="mix" data-id="${id}"><span class="aw">${mosaic(c.ids)}</span><div class="c-title trunc" dir="auto">${esc(D.name)}</div><div class="c-sub cur-d" dir="auto">${esc(curSub(id))}</div><div class="c-sub cur-n">${plural(c.ids.length, 'song')}</div></button>`;
+  return `<div class="cur-feat" style="--ch:${D.h}" role="link" tabindex="0" data-act="open-col" data-kind="mix" data-id="${id}" data-lp="cur" aria-label="${esc(D.name)}, ${plural(c.ids.length, 'song')}">
+    <span class="cf-bg" aria-hidden="true">${mosaic(c.ids)}</span>
+    <span class="cf-art">${mosaic(c.ids)}</span>
+    <div class="cf-t"><small>Made for you</small><b dir="auto">${esc(D.name)}</b><p>${esc(curSub(id))}</p><span class="cf-n">${plural(c.ids.length, 'song')}</span></div>
+    <button class="cf-play" data-act="play-list" data-list="cur:${id}" aria-label="Play ${esc(D.name)}">${ico('play', 'fillicon')}</button></div>`;
+}
+function curTile(id) {                                                    // compact collections: one square each, tinted by its own colour
+  const c = curated(id), D = CUR[id];
+  return `<button class="cur-c" style="--ch:${D.h}" data-act="open-col" data-kind="mix" data-id="${id}" data-lp="cur" aria-label="${esc(D.name)}, ${plural(c.ids.length, 'song')}">
+    <span class="cc-art">${mosaic(c.ids)}</span><span class="cc-shade"></span><span class="cc-ic">${ico(CUR_ICON[id] || 'music')}</span>
+    <span class="cc-t"><b dir="auto">${esc(D.name)}</b><small>${plural(c.ids.length, 'song')}</small></span></button>`;
 }
 function curatedSection() {
   if (!tracks.length) return '';
   const v = curVisible(); if (!v.length) return '';
-  return section('Curated for you', `<div class="rail">${v.map(curCard).join('')}</div>`);
+  const rest = v.slice(1);
+  return section('Curated for you', `<div class="cur-sec">${curFeat(v[0])}${rest.length ? `<div class="rail cur-rail">${rest.map(curTile).join('')}</div>` : ''}</div>`);
 }
-function whyHTML(id) {
-  if (!colCtx || !colCtx.key.startsWith('cur:') || view.name !== 'mix') return '';
-  const w = curated(colCtx.key.slice(4)).why.get(id); return w ? `<div class="t-why" dir="auto">${esc(w)}</div>` : '';
+function curMenu(id, anchor, full) {
+  const D = CUR[id], ids = curated(id).ids; if (!D) return;
+  const items = [
+    { label: 'Play', icon: 'play', run: () => playList('cur:' + id, false) },
+    { label: 'Shuffle', icon: 'shuffle', run: () => playList('cur:' + id, true) },
+    { label: 'Refresh mix', icon: 'repeat', run: () => { const r = curRefresh(id); toast(r.ids.length ? 'Mix refreshed' : 'Nothing new to suggest right now'); renderView(); } }];
+  if (full) {
+    items.push({ label: 'Add to playlist', icon: 'playlist-add', run: () => addIdsToPlaylist(ids.slice(), anchor, D.name) });
+    items.push({ label: 'Save as playlist', icon: 'save', run: () => { playlists.push({ id: 'pl-' + uid(), name: D.name, ids: ids.slice(), cover: null, acc: null }); save(true); renderSidebar(); toast(`Saved “${D.name}” as a playlist`); } });
+    items.push({ label: 'Manage preferences', icon: 'sliders', run: () => { setPage = 'taste'; setAnim = false; renderSettings(); $('#settingsDlg').showModal(); } });
+  } else items.push({ label: 'Open', icon: 'list', run: () => go('mix', id) });
+  const head = `<div class="m-head"><span class="mh-art">${mosaic(ids)}</span><span class="mh-t"><b class="trunc" dir="auto">${esc(D.name)}</b><small class="trunc">Curated for you · ${plural(ids.length, 'song')}</small></span></div>`;
+  openMenu(anchor, items, D.name, head);
 }
-function curExtrasHTML(id) {
-  const D = CUR[id];
-  let h = `<div class="cur-x"><p class="cur-desc">${esc(curSub(id))}</p>`;
-  if (id === 'smart') h += `<div class="chips bal" role="radiogroup" aria-label="Mix balance">${[['familiar', 'Familiar'], ['balanced', 'Balanced'], ['discovery', 'Discovery']].map(([k, l]) => `<button class="chip${TASTE.bal === k ? ' on' : ''}" role="radio" aria-checked="${TASTE.bal === k}" data-act="bal-set" data-v="${k}">${l}</button>`).join('')}</div>`;
-  h += `<button class="btn small cur-refresh" data-act="cur-refresh" data-id="${id}">${ico('repeat')}Refresh mix</button></div>`;
+/* shared inside-screen for curated collections and smart playlists */
+function specialDetailHTML(kind, id, name, key, ids, total, label, desc) {
+  const sp = kind === 'smart' ? spById(id) : null, D = kind === 'mix' ? CUR[id] : null;
+  const hue = D ? D.h : ids.length ? trackAcc(T(ids[0])).h : hash(name) % 360;
+  const artHtml = ids.length ? mosaic(ids) : specialArt('recent');
+  let h = `<header class="col-hero sp-hero${D ? ' cur-' + id : ' sp-pl'}" style="--ch:${hue}"><span class="sh-bg" aria-hidden="true">${artHtml}</span>
+    <div class="col-cover">${artHtml}</div>
+    <div class="col-meta sh-meta"><p class="kind">${label}</p><h1 dir="auto">${esc(name)}</h1><p class="sh-desc" dir="auto">${esc(desc)}</p>
+      <div class="pills"><span>${plural(ids.length, 'song')}</span>${total ? `<span>${longTime(total)}</span>` : ''}</div></div></header>`;
+  h += `<div class="sh-bar"><button class="btn-wide play" data-act="play-list" data-list="${esc(key)}" ${ids.length ? '' : 'disabled'}>${ico('play', 'fillicon')}Play</button>
+    <button class="sh-ib" data-act="shuffle-list" data-list="${esc(key)}" aria-label="Shuffle" title="Shuffle" ${ids.length ? '' : 'disabled'}>${ico('shuffle')}</button>
+    ${D ? `<button class="sh-ib" data-act="cur-refresh" data-id="${id}" aria-label="Refresh mix" title="Refresh mix">${ico('repeat')}</button>` : ''}
+    <button class="sh-ib" data-act="${D ? 'cur-menu' : 'sp-menu'}" data-id="${esc(id)}" aria-haspopup="menu" aria-label="More options" title="More options">${ico('more')}</button></div>`;
+  if (sp) h += `<div class="sh-rules"><button class="btn small" data-act="sp-edit" data-id="${esc(id)}">${ico('edit')}Edit rules</button><span class="sh-note">Updates by itself as your music changes.</span></div>`;
+  if (id === 'smart' && D) h += `<div class="sh-mode"><span>Mix style</span><div class="chips bal" role="radiogroup" aria-label="Mix balance">${[['familiar', 'Familiar'], ['balanced', 'Balanced'], ['discovery', 'Discovery']].map(([k, l]) => `<button class="chip${TASTE.bal === k ? ' on' : ''}" role="radio" aria-checked="${TASTE.bal === k}" data-act="bal-set" data-v="${k}">${l}</button>`).join('')}</div></div>`;
+  h += ids.length ? `<div class="lib-songs numbered sp-songs" id="colSongs">${colSongsHTML()}</div>` : `<div class="empty"><h3>${D ? 'Nothing to suggest right now' : 'No songs match yet'}</h3><p>${D ? 'Play and like a few songs, or choose your music preferences, and this will fill up.' : 'This playlist fills itself when songs match its rules.'}</p></div>`;
   return h;
 }
 function setBalance(v) {
@@ -6079,9 +6202,9 @@ const SP_FIELDS = {
   genre: { l: 'Genre', t: 'text', ops: [['is', 'is'], ['not', 'is not']] },
   artist: { l: 'Artist', t: 'text', ops: [['is', 'is'], ['not', 'is not']] },
   album: { l: 'Album', t: 'text', ops: [['is', 'is'], ['not', 'is not']] },
-  plays: { l: 'Play count', t: 'num', ops: [['>=', 'at least'], ['<=', 'at most'], ['=', 'exactly']] },
-  lastplayed: { l: 'Last played', t: 'days', ops: [['within', 'in the last … days'], ['before', 'not in the last … days'], ['never', 'never']] },
-  added: { l: 'Recently added', t: 'days', ops: [['within', 'in the last … days']] },
+  plays: { l: 'Times played', t: 'num', ops: [['>=', 'at least'], ['<=', 'at most'], ['=', 'exactly']] },
+  lastplayed: { l: 'Last played', t: 'days', ops: [['within', 'in the last'], ['before', 'not in the last'], ['never', 'never']] },
+  added: { l: 'Added to Wave', t: 'days', ops: [['within', 'in the last']] },
   fav: { l: 'Favorites', t: 'sel', ops: [['is', 'is']], vals: [['liked', 'a liked song'], ['artist', 'by a favorite artist'], ['either', 'liked or by a favorite artist']] }
 };
 const SP_TPL = {
@@ -6128,7 +6251,8 @@ function spDescribe(sp) {
     const F = SP_FIELDS[r.f], o = F.ops.find(x => x[0] === r.o);
     if (r.f === 'fav') return `Favorites: ${(F.vals.find(x => x[0] === r.v) || [0, r.v])[1]}`;
     if (r.o === 'never') return `${F.l} never`;
-    if (F.t === 'days') return `${F.l} ${o[1].replace('…', r.v)}`;
+    if (F.t === 'days') return `${F.l} ${o[1]} ${r.v} days`;
+    if (F.t === 'num') return `Played ${o[1]} ${r.v} ${r.v === '1' ? 'time' : 'times'}`;
     return `${F.l} ${o[1]} ${r.v}`;
   });
   return rs.length ? rs.join(sp.match === 'any' ? ' or ' : ' and ') : 'No conditions yet';
@@ -6150,13 +6274,15 @@ $('#spDlg').addEventListener('close', () => { spE = null; });
 $('#tpDlg').addEventListener('close', () => { tp = null; });
 loadTaste();
 const spById = id => TASTE.sp.find(s => s.id === id);
-function spCard(sp) {
-  const ids = spIds(sp);
-  return `<article class="pl-smart sp" data-act="open-col" data-kind="smart" data-id="${esc(sp.id)}" tabindex="0" role="link" aria-label="${esc(sp.name)}"><span class="pl-sico">${ico('star')}</span><div><b class="trunc" dir="auto">${esc(sp.name)}</b><small>Smart · ${plural(ids.length, 'song')}</small></div></article>`;
+function spCard(sp, i) {
+  const ids = spIds(sp), tot = totalDur(ids), n = esc(sp.name);
+  return `<article class="pl-card sp-card" style="--ah:${hash(sp.name) % 360};--i:${Math.min(i, 14)}" data-lp="smart" data-act="open-col" data-kind="smart" data-id="${esc(sp.id)}" tabindex="0" role="link" aria-label="${n}, smart playlist, ${plural(ids.length, 'song')}">
+    <div class="pl-cover">${ids.length ? mosaic(ids) : specialArt('recent')}<span class="sp-badge">${ico('star')}</span>${ids.length ? `<button class="a-play" data-act="play-list" data-list="sp:${esc(sp.id)}" aria-label="Play ${n}">${ico('play', 'fillicon')}</button>` : ''}</div>
+    <div class="a-name trunc" dir="auto">${n}</div><div class="a-sub">Smart · ${plural(ids.length, 'song')}${tot ? ' · ' + longTime(tot) : ''}</div></article>`;
 }
 function spSection() {
   return `<div class="pl-head"><h2>Smart playlists</h2><button class="pl-new" data-act="sp-new">${ico('plus')}New</button></div>` +
-    (TASTE.sp.length ? `<div class="pl-smarts sps">${TASTE.sp.map(spCard).join('')}</div>` : `<p class="sp-hint">Playlists that fill themselves from rules, like “never played” or “by genre”. Your ordinary playlists are never touched.</p>`);
+    (TASTE.sp.length ? `<div class="a-grid sp-grid">${TASTE.sp.map(spCard).join('')}</div>` : `<p class="sp-hint">Playlists that fill themselves from simple rules, like “never played” or “a genre you love”. Your ordinary playlists are never touched.</p>`);
 }
 let spE = null;
 function spNew(btn) {
@@ -6181,7 +6307,7 @@ function spValueHTML(r, i) {
   const F = SP_FIELDS[r.f];
   if (r.o === 'never') return '';
   if (F.t === 'sel') return `<select data-sp="v" data-i="${i}" aria-label="Value">${F.vals.map(([k, l]) => `<option value="${k}"${r.v === k ? ' selected' : ''}>${l}</option>`).join('')}</select>`;
-  if (F.t === 'num' || F.t === 'days') return `<input data-sp="v" data-i="${i}" type="number" min="0" inputmode="numeric" value="${esc(r.v)}" placeholder="${F.t === 'days' ? 'days' : 'times'}" aria-label="${F.t === 'days' ? 'Days' : 'Play count'}">`;
+  if (F.t === 'num' || F.t === 'days') return `<span class="sp-num"><input data-sp="v" data-i="${i}" type="number" min="0" inputmode="numeric" value="${esc(r.v)}" placeholder="0" aria-label="${F.t === 'days' ? 'Days' : 'Times played'}"><em>${F.t === 'days' ? 'days' : 'times'}</em></span>`;
   return `<input data-sp="v" data-i="${i}" type="text" list="spDl-${r.f}" value="${esc(r.v)}" placeholder="${F.l}" autocomplete="off" aria-label="${F.l}">`;
 }
 function spDatalists() {
@@ -6196,9 +6322,9 @@ function renderSP() {
   root.innerHTML = `<div class="alp-top"><button type="button" class="pk2-ib" data-act="sp-close" aria-label="Back">${ico('chevron-left')}</button><h3>${s.id ? 'Edit smart playlist' : 'New smart playlist'}</h3><span class="alp-sp"></span></div>
     <div class="alp-body" id="spBody">
       <input class="alp-name sp-name" data-sp="name" value="${esc(s.name)}" placeholder="Playlist name" maxlength="60" autocomplete="off" aria-label="Playlist name">
-      <section class="alp-sec"><h4>Songs that match</h4>
-        <div class="chips" role="radiogroup" aria-label="Match">${[['all', 'All conditions'], ['any', 'Any condition']].map(([k, l]) => `<button type="button" class="chip${s.match === k ? ' on' : ''}" role="radio" aria-checked="${s.match === k}" data-act="sp-match" data-v="${k}">${l}</button>`).join('')}</div>
-        <div class="sp-rules">${s.rules.map((r, i) => `<div class="sp-rule"><select data-sp="f" data-i="${i}" aria-label="Condition">${Object.keys(SP_FIELDS).map(k => `<option value="${k}"${r.f === k ? ' selected' : ''}>${SP_FIELDS[k].l}</option>`).join('')}</select>
+      <section class="alp-sec"><h4>Include songs that match</h4>
+        <div class="chips" role="radiogroup" aria-label="Match">${[['all', 'Match all rules'], ['any', 'Match any rule']].map(([k, l]) => `<button type="button" class="chip${s.match === k ? ' on' : ''}" role="radio" aria-checked="${s.match === k}" data-act="sp-match" data-v="${k}">${l}</button>`).join('')}</div>
+        <div class="sp-rules">${s.rules.map((r, i) => `${i ? `<div class="sp-join">${s.match === 'any' ? 'or' : 'and'}</div>` : ''}<div class="sp-rule"><select data-sp="f" data-i="${i}" aria-label="Condition">${Object.keys(SP_FIELDS).map(k => `<option value="${k}"${r.f === k ? ' selected' : ''}>${SP_FIELDS[k].l}</option>`).join('')}</select>
           <select data-sp="o" data-i="${i}" aria-label="Operator">${SP_FIELDS[r.f].ops.map(o => `<option value="${o[0]}"${r.o === o[0] ? ' selected' : ''}>${o[1]}</option>`).join('')}</select>${spValueHTML(r, i)}
           <button type="button" class="sp-x" data-act="sp-del-rule" data-i="${i}" aria-label="Remove condition">${ico('close')}</button></div>`).join('')}</div>
         ${s.rules.length < 8 ? `<button type="button" class="ab" data-act="sp-add-rule">${ico('plus')}Add condition</button>` : ''}</section>
@@ -6328,7 +6454,7 @@ function homeBodyHTML() {
   }
   qaSet = new Set();
   let h = continueCard(); const qa = quickAccess();
-  h += qa + jumpBackIn() + curatedSection() + recentlyPlayedSection() + recentlyAddedSection() + yourAlbumsSection() + favArtistsSection();
+  h += qa + curatedSection() + jumpBackIn() + recentlyPlayedSection() + recentlyAddedSection() + yourAlbumsSection() + favArtistsSection();
   h += section('Your songs', rows(all, 'all', 8), all.length > 8 ? `<button class="link-btn" data-act="see-all">See all ${all.length}</button>` : '');
   return h;
 }
@@ -6827,10 +6953,10 @@ function playlistQuickMenu(id, anchor) {
   const head = `<div class="m-head"><span class="mh-art">${plArt(p)}</span><span class="mh-t"><b class="trunc" dir="auto">${esc(p.name)}</b><small class="trunc">Playlist · ${plural(ids.length, 'song')}</small></span></div>`;
   openMenu(anchor, items, p.name, head);
 }
-const lpOpen = c => c.dataset.lp === 'playlist' ? playlistQuickMenu(c.dataset.id, c) : albumMenu(c.dataset.id, c.querySelector('.al-dots') || c);
+const lpOpen = c => c.dataset.lp === 'cur' ? curMenu(c.dataset.id, c) : c.dataset.lp === 'smart' ? spMenu(c.dataset.id, c) : c.dataset.lp === 'playlist' ? playlistQuickMenu(c.dataset.id, c) : albumMenu(c.dataset.id, c.querySelector('.al-dots') || c);
 let alLpT = 0, alLpTimer = 0, alLpXY = null;
 document.addEventListener('pointerdown', e => {
-  const c = e.target.closest && e.target.closest('[data-lp]'); if (!c || e.target.closest('.a-play,.al-dots') || e.button > 0) return;
+  const c = e.target.closest && e.target.closest('[data-lp]'); if (!c || e.target.closest('.a-play,.al-dots,.cf-play') || e.button > 0) return;
   alLpXY = [e.clientX, e.clientY]; clearTimeout(alLpTimer);
   alLpTimer = setTimeout(() => { alLpT = Date.now(); alLpTimer = 0; try { navigator.vibrate && navigator.vibrate(14); } catch (x) {} lpOpen(c); }, 480);
 }, { passive: true });
@@ -7106,7 +7232,9 @@ function collectionView(kind, id) {
   if (ed) { colReset(); colFilter.sort = 'order'; }
   colCtx = { key, ids, ed };
   if (kind === 'artist') return artistProfileHTML(catEnt, id, name, key, ids, shownName);
-  let h = (ids.length && !ed && !plRm && !plInfo ? `<div class="cf-slot" id="cfSlot">${filterBarHTML(canEdit ? 'Filter this playlist' : 'Filter songs')}</div>` : '') + `<header class="col-hero${kind === 'artist' ? ' ar-hero' : ''}" style="--hero:${hero}">`;
+  if (kind === 'mix' && CUR[id]) return specialDetailHTML('mix', id, name, key, ids, total, 'Curated for you', curSub(id));
+  if (kind === 'smart') return specialDetailHTML('smart', id, name, key, ids, total, 'Smart playlist', spDescribe(spById(id)));
+  let h = (ids.length && !ed && !plRm && !plInfo && kind !== 'smart' && !(kind === 'mix' && CUR[id]) ? `<div class="cf-slot" id="cfSlot">${filterBarHTML(canEdit ? 'Filter this playlist' : 'Filter songs')}</div>` : '') + `<header class="col-hero${kind === 'artist' ? ' ar-hero' : ''}" style="--hero:${hero}">`;
   const eh = canEdit && plInfo;
   h += eh ? `<div class="col-cover"><button class="cover-edit" data-act="pl-cover" data-id="${p.id}" aria-label="Change picture">${artHtml}<span class="cover-cam2">${ico('camera')}Change</span></button></div>` : `<div class="col-cover${round ? ' round' : ''}">${artHtml}</div>`;
   const icons = (canEdit && (plInfo || plEdit || plRm) ? `<button class="btn small edit-btn on" data-act="edit-done" aria-pressed="true">${ico('check')}Done</button>`
@@ -7117,7 +7245,6 @@ function collectionView(kind, id) {
     : (kind === 'mix' || kind === 'liked') && ids.length ? `<button class="round-btn sm" data-act="save-list" data-list="${esc(key)}" data-name="${esc(name)}" aria-label="Save as playlist" title="Save as playlist">${ico('playlist-add')}</button>` : '');
   h += `<div class="col-meta"><p class="kind">${eh ? 'Name and picture' : plRm && canEdit ? 'Remove songs' : ed && canEdit ? 'Reorder songs' : label}</p>${eh ? `<label class="name-edit"><input id="plName" value="${esc(name)}" maxlength="60" autocomplete="off" enterkeyhint="done" aria-label="Playlist name"></label>` : `<h1 dir="auto">${esc(shownName)}</h1>`}${byLine}<div class="pills"><span>${plural(ids.length, 'song')}</span>${total ? `<span>${longTime(total)}</span>` : ''}${yearPill}</div>${icons && kind !== 'artist' ? `<div class="col-icons${albEnt ? ' al-icons' : ''}">${icons}</div>` : ''}</div></header>`;
   if (ids.length || kind !== 'artist') h += `<div class="col-bar${kind === 'artist' ? ' ar-bar2' : ''}"><button class="btn-wide play" data-act="play-list" data-list="${esc(key)}">${ico('play', 'fillicon')}${kind === 'artist' ? 'Play All' : 'Play'}</button><button class="btn-wide ghost" data-act="shuffle-list" data-list="${esc(key)}">${ico('shuffle')}Shuffle</button></div>`;
-  if (kind === 'mix' && CUR[id]) h += curExtrasHTML(id);
   if (kind === 'artist') h += `<div class="ab-row">${icons}</div>` + (catEnt && !isUnknownArtist(name) ? artistInfoHTML(catEnt) : '');
   if (canEdit && ids.length && (plEdit || plRm)) h += `<p class="edit-hint${editFresh ? ' fresh' : ''}">${ico(plRm ? 'close' : 'grip')}<span>${plRm ? 'Tap the red ✕ next to a song to take it out of this playlist. Your library keeps the song. Press Done when you’re finished.' : 'Hold the handle and drag a song to move it. Or tap a number to send it to any spot. Press Done when you’re finished.'}</span></p>`;
   if (ids.length) h += `<div class="lib-songs numbered${kind === 'artist' ? ' ar-songs' : ''}${ed ? ' edit' : ''}${ed && editFresh ? ' fresh' : ''}" id="colSongs">${colSongsHTML()}</div>`;
@@ -7617,6 +7744,7 @@ function act(a, el) {
       save(true); renderSidebar(); toast(`Saved “${nm}” as a playlist`); break;
     }
     case 'bal-set': setBalance(el.dataset.v); break;
+    case 'cur-menu': curMenu(el.dataset.id, el, true); break;
     case 'cur-refresh': { const r = curRefresh(el.dataset.id); toast(r.ids.length ? 'Mix refreshed' : 'Nothing new to suggest right now'); renderView(); break; }
     case 'tp-open': openTP(el.dataset.k); break;
     case 'tp-close': $('#tpDlg').close(); tp = null; break;

@@ -16,3 +16,9 @@ Engine (Smart Mix, Daily Mix, Discover More, Forgotten Favorites, Based on Your 
 Home: "Curated for you" rail (artwork from your covers, title, description, song count). Detail screen: Play, Shuffle, Refresh mix, balance chips (Smart Mix), Save as playlist (explicit), track list with reasons.
 Settings > Personalization > Music preferences: balance, artists/albums/songs with search, genre and region chips (tap: prioritize / exclude / clear), reset.
 Smart Playlists (Library > Playlists and Home > Playlists): templates Most played, Recently added, Never played, Forgotten favorites, Favorite artists, By genre; custom editor with several conditions (genre, artist, album, play count, last played, recently added, favorite), match all/any, order, live count. They follow library/history/favorites automatically and are never stored as ordinary playlists.
+
+DESIGN UPGRADE (same 3.17 package)
+- Curated for you: wide featured card for Your Smart Mix (blurred cover backdrop, art, description, play button) + compact tinted tiles for the other collections; long-press menu (Play, Shuffle, Refresh mix, Open); press animations, no outlines.
+- Smart Mix screen: its own centered hero with backdrop, title, description, song count and duration; action row Play / Shuffle / Refresh / three-dot (Play, Shuffle, Refresh mix, Add to playlist, Save as playlist, Manage preferences); Mix style chips. Per-song explanations removed from the UI (the engine still computes them internally).
+- Smart playlists: playlist-style grid cards (artwork, name, "Smart - N songs - duration"), same hero/action layout inside with Edit rules; friendlier rule editor (plain labels, "and/or" joins, days/times units).
+- Home: brand left with search, settings, avatar right; pill filters; compact Quick Access; borderless consistent rail cards; Recently played no longer repeats the song shown in Continue listening; Curated for you sits right after Quick Access.
