@@ -30,3 +30,8 @@ DESIGN UPGRADE (same 3.17 package)
 - "Jump back in" removed; replaced by "Quick picks": exactly six compact items (playlist, artist, Smart Mix, album, song, May you like), with fallbacks, no duplicates, hidden without history.
 - Navigator: segmented track with a gliding filled pill, tabs fit the width, label "Music" is now "Songs".
 - Last played Smart Mix is remembered in the taste data (wave.taste, "lm").
+
+3.17 - UI quality correction
+- Navigator: no grey container or per-tab grey backgrounds; tabs sit apart with a visible gap, a soft accent pill + small accent bar marks the active tab, selected tab is kept in view.
+- Based on your taste: title + subtitle, square 152 px cards with different treatments for song mix, genre mix, artist (round, avatar on a halo) and album (real cover).
+- Cover quality (ArtCache.kt): list covers are now cut from the picture embedded in the song (best local source) at up to 720 px, never enlarged, reduced in halving steps, JPEG 93; the system thumbnail (often tiny) is only the fallback and is requested at 1024 px. New cache folder art3 so old 480 px copies are not reused. Full-screen player and taste album cards request the full-size cover (?hd=1).

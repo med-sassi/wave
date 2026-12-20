@@ -12,12 +12,17 @@ import android.util.Size
 import java.io.ByteArrayOutputStream
 import java.io.File
 
-/** Finds album artwork for a song and keeps a small JPEG copy in the app cache. */
+/**
+ * Finds album artwork for a song and keeps a JPEG copy in the app cache.
+ * The list copy is sharp: it comes from the picture embedded in the song (the best local source), is never enlarged
+ * beyond its real size, and is only ever reduced in steps with filtering. The system thumbnail (often tiny) is
+ * used only when a song has no embedded picture, and then it is requested large.
+ */
 object ArtCache {
-    private const val SIZE = 480
+    private const val SIZE = 720
 
     fun get(ctx: Context, id: Long): ByteArray? {
-        val dir = File(ctx.cacheDir, "art2")
+        val dir = File(ctx.cacheDir, "art3")             // new folder: covers cached by older versions at 480 px are not reused
         dir.mkdirs()
         val hit = File(dir, "$id.jpg")
         val miss = File(dir, "$id.none")
@@ -29,19 +34,16 @@ object ArtCache {
         }
 
         val uri = ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, id)
-        var bmp: Bitmap? = null
-        if (Build.VERSION.SDK_INT >= 29) {
-            try {
-                bmp = ctx.contentResolver.loadThumbnail(uri, Size(SIZE, SIZE), null)
-            } catch (e: Exception) { /* no thumbnail */ }
+        var bmp: Bitmap? = fromTags(ctx, uri)
+        if (bmp == null && Build.VERSION.SDK_INT >= 29) {
+            try { bmp = ctx.contentResolver.loadThumbnail(uri, Size(1024, 1024), null) } catch (e: Exception) { /* no thumbnail */ }
         }
-        if (bmp == null) bmp = fromTags(ctx, uri)
         if (bmp == null) {
             try { miss.createNewFile() } catch (e: Exception) { }
             return null
         }
         val out = ByteArrayOutputStream()
-        square(bmp).compress(Bitmap.CompressFormat.JPEG, 88, out)
+        square(bmp).compress(Bitmap.CompressFormat.JPEG, 93, out)
         val bytes = out.toByteArray()
         try { hit.writeBytes(bytes) } catch (e: Exception) { }
         return bytes
@@ -101,12 +103,16 @@ object ArtCache {
         return bytes
     }
 
-    /** Centre-crops to a square and resizes, so every cover has exactly the same size. */
+    /** Centre-crops to a square (keeping the aspect ratio). Never enlarges; reduces in halving steps, which keeps detail. */
     private fun square(src: Bitmap): Bitmap {
         val side = minOf(src.width, src.height)
         if (side <= 0) return src
-        val cropped = Bitmap.createBitmap(src, (src.width - side) / 2, (src.height - side) / 2, side, side)
-        return if (side == SIZE) cropped else Bitmap.createScaledBitmap(cropped, SIZE, SIZE, true)
+        var cur = Bitmap.createBitmap(src, (src.width - side) / 2, (src.height - side) / 2, side, side)
+        while (cur.width > SIZE) {
+            val next = maxOf(SIZE, cur.width / 2)
+            cur = Bitmap.createScaledBitmap(cur, next, next, true)
+        }
+        return cur
     }
 
     private fun fromTags(ctx: Context, uri: Uri): Bitmap? {
@@ -117,7 +123,7 @@ object ArtCache {
             val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
             BitmapFactory.decodeByteArray(pic, 0, pic.size, bounds)
             var sample = 1
-            while (bounds.outWidth / sample > 720 || bounds.outHeight / sample > 720) sample *= 2
+            while (minOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= SIZE) sample *= 2    // keep at least SIZE pixels
             val opts = BitmapFactory.Options().apply { inSampleSize = sample }
             BitmapFactory.decodeByteArray(pic, 0, pic.size, opts)
         } catch (e: Exception) {

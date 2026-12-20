@@ -2486,6 +2486,34 @@ dialog.alp-dlg::after,dialog.alp-dlg::before{display:none!important;content:none
 .home-body.hb-in{animation:hbIn2 .26s cubic-bezier(.2,.8,.25,1) both}
 @keyframes hbIn2{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 .tx-c:focus-visible,.dx-c:focus-visible,.qp:focus-visible,.hn:focus-visible{outline:none}
+
+/* ===== 3.17d: navigator without a grey container; Based on your taste reworked ===== */
+.hnav{margin:2px calc(var(--pad,18px) * -1) 10px!important;padding:6px var(--pad,18px)!important}
+.hn-in{width:max-content!important;min-width:0!important;gap:6px!important;padding:0!important;background:none!important;border-radius:0!important}
+.hn{flex:none!important;background:none!important;min-height:38px;padding:0 10px!important;font-size:13.5px;font-weight:650;color:var(--muted);transition:color .25s}
+.hn.on{color:var(--text)!important}
+.hn-ind{top:0!important;bottom:0!important;background:color-mix(in srgb,var(--acc) 20%,transparent)!important;box-shadow:none!important;border-radius:999px}
+.hn-ind::after{content:"";position:absolute;left:50%;bottom:4px;width:14px;height:3px;margin-left:-7px;border-radius:2px;background:var(--acc)}
+.sec-sub{margin:3px 0 0;font-size:13px;font-weight:550;color:var(--muted)}
+.tx-head{align-items:flex-end}
+.tx-rail{gap:16px;padding-top:4px}
+.tx-c{width:152px;gap:2px}
+.tx-art{width:152px;height:152px;border-radius:20px;margin-bottom:9px;box-shadow:none;background:#15151a}
+.tx-art::after{display:none}
+.tx-art .cur-gen svg{transform:none}
+.tx-c b{font-size:15px;font-weight:760;letter-spacing:-.02em}
+.tx-c small{font-size:12.5px;color:var(--muted);font-weight:600}
+.tx-artist{width:152px;align-items:center;text-align:center}
+.tx-artist b,.tx-artist small{max-width:100%}
+.tx-artist .tx-art{border-radius:50%;background:none;overflow:visible}
+.tx-halo{position:absolute;inset:0;border-radius:50%;overflow:hidden;opacity:.9}
+.tx-halo svg{display:block;width:100%;height:100%}
+.tx-av{left:12px;top:12px;right:12px;bottom:12px;width:auto;height:auto;transform:none;box-shadow:0 6px 18px rgba(0,0,0,.45)}
+.tx-album .tx-art{height:152px;border-radius:12px}
+.tx-album .tx-art::before{content:"";position:absolute;inset:0;z-index:1;border-radius:inherit;box-shadow:inset 0 0 0 1px rgba(255,255,255,.07);pointer-events:none}
+.tx-genre .tx-art{border-radius:26px 26px 26px 8px}
+.tx-song .tx-art{border-radius:20px}
+.art img{image-rendering:auto;object-fit:cover}
 </style>
 </head>
 <body>
@@ -3260,7 +3288,7 @@ function genStyle(t) { const h = trackAcc(t).h; return `--a1:hsl(${h} 55% 58%);-
 function art(t, extra = '') {
   if (!t) return `<span class="art gen ${extra}" style="--a1:hsl(205 35% 40%);--a2:hsl(225 38% 22%)">${ico('music')}</span>`;
   if (t.remote) return `<span class="art gen ${extra}" style="${genStyle(t)}">${ico('music')}${t.cover ? `<img src="${API(t.cover)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : ''}</span>`;
-  if (t.native) return `<span class="art gen ${extra}" style="${genStyle(t)}">${ico('music')}<img src="${nativeArtSrc(t)}" data-tid="${t.id}" alt="" loading="lazy" decoding="async" onload="waveArtOk(this)" onerror="waveArtFail(this)"></span>`;
+  if (t.native) return `<span class="art gen ${extra}" style="${genStyle(t)}">${ico('music')}<img src="${nativeArtSrc(t, /\bhd\b/.test(extra))}" data-tid="${t.id}" alt="" loading="lazy" decoding="async" onload="waveArtOk(this)" onerror="waveArtFail(this)"></span>`;
   const c = covers.get(t.id);
   return c ? `<span class="art ${extra}"><img src="${c}" alt="" decoding="async"></span>`
            : `<span class="art gen ${extra}" style="${genStyle(t)}">${ico('music')}</span>`;
@@ -4774,7 +4802,7 @@ window.waveArtFail = async img => {
   const sib = await findSiblingArt(t);
   if (sib) img.src = '/art/' + sib; else img.remove();
 };
-const nativeArtSrc = t => '/art/' + (artAlias.get(t.id) || t.mid);
+const nativeArtSrc = (t, hd) => '/art/' + (artAlias.get(t.id) || t.mid) + (hd ? '?hd=1' : '');
 const bestArtTrack = ids => { const ts = ids.map(T).filter(Boolean); return ts.find(t => !t.native || !artBad.has(t.mid)) || ts[0]; };
 
 /* ---------- playlists, artists, mixes ---------- */
@@ -5591,7 +5619,7 @@ function updateMeta() {
   $('#dock').hidden = !t;
   $$('.js-title').forEach(e => e.textContent = t ? (t.name) : '');
   $$('.js-artist').forEach(e => e.textContent = t ? t.artist : '');
-  $$('.js-art').forEach(e => { const k = t ? t.id : ''; if (e.dataset.tid !== k) { e.innerHTML = art(t); e.dataset.tid = k; } });
+  $$('.js-art').forEach(e => { const k = t ? t.id : ''; if (e.dataset.tid !== k) { e.innerHTML = art(t, e.closest('#np') ? 'hd' : ''); e.dataset.tid = k; } });
   $$('.js-note').forEach(e => e.textContent = t && t.remote === 'deezer' ? '30-second preview · Deezer' : t && t.remote === 'audius' ? 'Full song · Audius' : '');
   const dk = $('#dock');
   const du = !t ? '' : t.native ? nativeArtSrc(t) : t.remote && t.cover ? API(t.cover) : covers.get(t.id) || '';
@@ -6322,16 +6350,15 @@ function txCard(kind, id, title, sub, artHtml, hue, extra = '') {
 function tasteSection() {
   if (!tracks.length) return '';
   const vis = curVisible(), out = [];
-  if (vis.includes('taste')) { const c = curated('taste'); out.push(txCard('mix', 'taste', 'Based on your taste', plural(c.ids.length, 'song'), curArt('taste'), CUR.taste.h)); }
-  curDef('g:x'); Object.keys(DYN).filter(k => DYN[k].kind === 'genre').slice(0, 2).forEach(id => { const c = curated(id); if (c.ids.length) out.push(txCard('mix', id, DYN[id].name, `${DYN[id].tag} · ${plural(c.ids.length, 'song')}`, curArt(id), DYN[id].h)); });
+  if (vis.includes('taste')) { const c = curated('taste'); out.push(txCard('mix', 'taste', 'Your taste mix', 'Mix · ' + plural(c.ids.length, 'song'), curArt('taste'), CUR.taste.h, 'tx-song')); }
+  curDef('g:x'); Object.keys(DYN).filter(k => DYN[k].kind === 'genre').slice(0, 2).forEach(id => { const c = curated(id); if (c.ids.length) out.push(txCard('mix', id, DYN[id].name, `Genre · ${plural(c.ids.length, 'song')}`, curArt(id), DYN[id].h, 'tx-genre')); });
   Object.keys(DYN).filter(k => DYN[k].kind === 'artist').slice(0, 2).forEach(id => { const c = curated(id), D = DYN[id]; if (!c.ids.length) return;
-    out.push(txCard('mix', id, D.name, `${D.tag} · ${plural(c.ids.length, 'song')}`, `<span class="art cur-gen">${curSVG('artist', D.h, id)}</span><span class="tx-av">${avatarHTML(D.who, c.ids.filter(i => (T(i).artists || [T(i).artist]).map(nameKey).includes(D.ak)))}</span>`, D.h, 'tx-artist')); });
-  // an album that fits: highest average closeness to your listening
-  try { const M = curModel(), idx = albumIndex(), sc = new Map(); M.rows.forEach(r => { if (!r.alb) return; const o = sc.get(r.alb) || { s: 0, n: 0, f: 0 }; o.s += r.gProf * 10 + r.pref * 0.3 + (r.artW > 0 ? 2 : 0); o.n++; o.f += r.f; sc.set(r.alb, o); });
+    out.push(txCard('mix', id, D.name, `Artist · ${plural(c.ids.length, 'song')}`, `<span class="tx-halo">${curSVG('artist', D.h, id)}</span><span class="tx-av">${avatarHTML(D.who, c.ids.filter(i => (T(i).artists || [T(i).artist]).map(nameKey).includes(D.ak)))}</span>`, D.h, 'tx-artist')); });
+  try { const M = curModel(), idx = albumIndex(), sc = new Map(); M.rows.forEach(r => { if (!r.alb) return; const o = sc.get(r.alb) || { s: 0, n: 0 }; o.s += r.gProf * 10 + r.pref * 0.3 + (r.artW > 0 ? 2 : 0); o.n++; sc.set(r.alb, o); });
     const best = Array.from(sc.entries()).filter(([id, o]) => o.n >= 4 && idx.byId.get(id)).sort((a, b) => b[1].s / b[1].n - a[1].s / a[1].n)[0];
-    if (best && best[1].s > 0) { const e = idx.byId.get(best[0]); out.push(txCard('album', e.id, e.title, `Album · ${e.artist || plural(e.ids.length, 'song')}`, albumArt(e), hash(e.title) % 360, 'tx-album')); } } catch (e) {}
+    if (best && best[1].s > 0) { const e = idx.byId.get(best[0]); out.push(txCard('album', e.id, e.title, `Album · ${e.artist || plural(e.ids.length, 'song')}`, albumArt(e, 'hd'), hash(e.title) % 360, 'tx-album')); } } catch (e) {}
   if (!out.length) return '';
-  return section('Based on your taste', `<div class="rail tx-rail">${out.join('')}</div>`);
+  return `<section class="sec tx-sec"><div class="sec-head tx-head"><div><h2>Based on your taste</h2><p class="sec-sub">Mixes, artists and albums from what you play</p></div></div><div class="rail tx-rail">${out.join('')}</div></section>`;
 }
 /* Discover: wide cards that point away from your usual listening */
 function dxCard(kind, id, title, sub, artHtml, hue) {
