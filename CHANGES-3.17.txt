@@ -22,3 +22,11 @@ DESIGN UPGRADE (same 3.17 package)
 - Smart Mix screen: its own centered hero with backdrop, title, description, song count and duration; action row Play / Shuffle / Refresh / three-dot (Play, Shuffle, Refresh mix, Add to playlist, Save as playlist, Manage preferences); Mix style chips. Per-song explanations removed from the UI (the engine still computes them internally).
 - Smart playlists: playlist-style grid cards (artwork, name, "Smart - N songs - duration"), same hero/action layout inside with Edit rules; friendlier rule editor (plain labels, "and/or" joins, days/times units).
 - Home: brand left with search, settings, avatar right; pill filters; compact Quick Access; borderless consistent rail cards; Recently played no longer repeats the song shown in Continue listening; Curated for you sits right after Quick Access.
+
+3.17 - Smart Mix artwork, curated sections and Home navigation
+- Drawn, deterministic artwork for every mix (smart, daily, forgotten, taste, discover, genre, artist, explore); identical on every launch.
+- New "Based on your taste" rail (taste mix, genre mixes, artist mixes with avatar, an album that fits) and "Discover" rail (Discover more, Explore <genre>, Sounds of <region>, an unplayed album). Built only from local songs and artist-database metadata; hidden when empty.
+- Mix pages use the new artwork; no per-song explanations. Play, Shuffle, Refresh and More work for the new mixes.
+- "Jump back in" removed; replaced by "Quick picks": exactly six compact items (playlist, artist, Smart Mix, album, song, May you like), with fallbacks, no duplicates, hidden without history.
+- Navigator: segmented track with a gliding filled pill, tabs fit the width, label "Music" is now "Songs".
+- Last played Smart Mix is remembered in the taste data (wave.taste, "lm").
