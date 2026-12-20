@@ -48,3 +48,10 @@ DESIGN UPGRADE (same 3.17 package)
 - Playlists > New creates only a normal playlist. The manual Smart Mix creation entries (menu item and the Smart playlists "New" button) are removed; existing Smart Mixes remain listed, playable, refreshable and editable.
 - Made for you: featured Smart Mix + one rail of uniform cards (Familiar / Mix / Discover badges).
 - Rule engine fixes from the previous step (seconds vs milliseconds, country/region, operators, unknown metadata, empty results) stay in place.
+
+== Spotify-inspired Home redesign ==
+- Recent activity: two-column grid, every item the same horizontal card (square artwork left, title, small type label). Playlists, albums, Smart Mixes, artists and songs; real history first, deduped (also by shared cover source), at most one Smart Mix, filled from the library when history is thin, never invented. Hidden if fewer than 2 items.
+- Made for you: featured Smart Mix with large rectangular artwork, title, subtitle, song count, play button; below it labelled rails (Familiar music / Your mixes / Discover) of uniform rectangular cards. No circles, no per-song explanations, no repeats of Recent activity.
+- Continue listening made quieter (flat charcoal, smaller cover/play button, thin progress).
+- Rectangular artwork forced (no circular crops) in Recent activity and Made for you.
+- Capsule navigator, bottom nav spacing, Smart Mix feature and automatic generation unchanged; Quick picks and manual Smart Mix creation stay removed.

@@ -2565,6 +2565,50 @@ dialog.alp-dlg::after,dialog.alp-dlg::before{display:none!important;content:none
 .mf-c.round .mf-b{left:50%;top:auto;bottom:-4px;transform:translateX(-50%)}
 .mf-c b.trunc{font-size:14.5px;font-weight:740;letter-spacing:-.015em}
 .mf-c small{font-size:12.5px;color:var(--muted);font-weight:600}
+
+/* ===== 3.17g: Spotify-inspired Home: two-column rectangular activity, featured artwork card, rectangular recommendations ===== */
+.ra-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ra-h{display:flex;align-items:center;gap:0;min-width:0;height:56px;padding:0 10px 0 0;border-radius:10px;background:#1b1c20;overflow:hidden;color:var(--text);text-align:left;transition:transform .15s,background .2s}
+.ra-h:active{transform:scale(.98);background:#222328}
+.ra-ha{flex:none;display:block;width:56px;height:56px;border-radius:0;overflow:hidden;background:#15151a}
+.ra-ha .art,.ra-ha .av{width:100%;height:100%;border-radius:0!important;aspect-ratio:auto}
+.ra-ha .av{font-size:18px}
+.ra-ht{min-width:0;margin-left:10px;display:flex;flex-direction:column;gap:1px}
+.ra-ht b{font-size:13px;font-weight:700;line-height:1.18}
+.ra-ht small{font-size:9.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--faint)}
+.fx-feat{position:relative;display:block;height:196px;margin:14px 0 4px;border-radius:16px;overflow:hidden;isolation:isolate;color:#fff;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .18s;background:#14141a}
+.fx-feat:active{transform:scale(.985)}
+.fx-art{position:absolute;inset:0;z-index:-2;display:block}
+.fx-art .cur-gen{width:100%;height:100%;min-height:0}
+.fx-art .cur-gen svg{width:100%;height:100%;transform:scale(1.45);transform-origin:78% 40%}
+.fx-shade{position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,rgba(8,9,11,.86) 0%,rgba(8,9,11,.5) 48%,rgba(8,9,11,0) 78%),linear-gradient(0deg,rgba(8,9,11,.55),rgba(8,9,11,0) 55%)}
+.fx-t{position:absolute;left:18px;bottom:16px;right:84px;display:flex;flex-direction:column;gap:3px}
+.fx-t small{font-size:10.5px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--acc)}
+.fx-t b{font-size:26px;font-weight:820;letter-spacing:-.035em;line-height:1.05}
+.fx-t p{margin:2px 0 0;font-size:13px;font-weight:550;color:rgba(255,255,255,.78);line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.fx-n{margin-top:3px;font-size:11.5px;font-weight:700;color:rgba(255,255,255,.58)}
+.fx-play{position:absolute;right:16px;bottom:16px;width:52px;height:52px;border-radius:50%;display:grid;place-items:center;background:var(--acc);color:var(--on-acc);box-shadow:0 8px 20px rgba(0,0,0,.4)}
+.fx-play svg{width:22px;height:22px}
+.mf-h{margin:22px 0 10px;font-size:17px;font-weight:780;letter-spacing:-.02em}
+.mf-rail{margin-top:0;gap:12px}
+.mf-c{width:148px}
+.mf-art{width:148px;height:148px;border-radius:10px;margin-bottom:8px}
+.mf-art>.art{border-radius:0}
+.mf-art .av{width:100%;height:100%;border-radius:0!important}
+.mf-c b.trunc{font-size:13.5px;font-weight:720}
+.mf-c small{font-size:12px}
+.mf-b{display:none}
+.ra-ha .av img,.ra-ha img,.mf-art .av img,.mf-art img{border-radius:0!important}
+/* continue listening: quieter */
+.resume{padding:10px 12px 14px;margin:0 0 18px;border-radius:14px;background:#17181c!important;box-shadow:none!important;border:0!important}
+.rs-bg,.resume::after{display:none!important}
+.rs-main .art{width:52px;border-radius:8px;box-shadow:none}
+.rs-t b{font-size:15px;margin:2px 0 1px}
+.rs-t small{font-size:12.5px;color:var(--muted)}
+.rs-k{font-size:10px;letter-spacing:.1em}
+.rs-play{width:42px;height:42px;box-shadow:none}
+.rs-play svg{width:19px;height:19px}
+.rs-bar{left:12px;right:12px;bottom:6px;height:2px}
 </style>
 </head>
 <body>
@@ -6031,40 +6075,38 @@ function quickAccess() {                                           // up to six 
   return t.length ? `<div class="qa">${t.join('')}</div>` : '';
 }
 let homeSeen = { al: new Set(), ar: new Set() };
-function recentActivity() {                                        // exactly five items: 2 horizontal + 3 vertical, from real listening
+function recentActivity() {                                        // Spotify-style two columns: one rectangular card for everything
   const rec = listIds('recent'), idx = albumIndex(), cols = homeCollections(), ents = catEntries().all.filter(e => e.n > 0 && !isUnknownArtist(e.name));
-  const item = (key, kind, id, title, tag, art, round, extra) => Object.assign({ key, kind, id, title, tag, art, round }, extra);
-  const mkPl = p => { const ids = p.ids.filter(i => tmap.has(i)); return p && ids.length ? item('pl' + p.id, 'playlist', p.id, p.name, 'Playlist', plArt(p)) : null; };
-  const mkAl = e => e ? item('al' + e.id, 'album', e.id, e.title, 'Album', albumArt(e), false, { al: e.id }) : null;
-  const mkAr = e => e ? item('ar' + (e.cid || e.name), 'artist', entNav(e), e.name, 'Artist', entAvatar(e), true, { ar: nameKey(e.name) }) : null;
-  const mkSong = (id, tag) => { const t = T(id); return t ? item('so' + id, 'song', id, t.name, tag || 'Song', art(t)) : null; };
+  const item = (key, kind, id, title, tag, art, extra) => Object.assign({ key, kind, id, title, tag, art }, extra);
+  const mkPl = p => { if (!p) return null; const ids = p.ids.filter(i => tmap.has(i)); return ids.length ? item('pl' + p.id, 'playlist', p.id, p.name, 'Playlist', plArt(p)) : null; };
+  const mkAl = e => e ? item('al' + e.id, 'album', e.id, e.title, 'Album', albumArt(e), { al: e.id, tid: e.pic ? null : e.tid }) : null;
+  const mkAr = e => { if (!e) return null; const sr = avatarSrc(e.name, e.ids, e.cid); return item('ar' + (e.cid || e.name), 'artist', entNav(e), e.name, 'Artist', entAvatar(e), { ar: nameKey(e.name), tid: sr && sr.tid }); };
+  const mkSong = id => { const t = T(id); return t ? item('so' + id, 'song', id, t.name, 'Song', art(t), { tid: id }) : null; };
   const mkMix = id => { const D = curDef(id), c = curated(id); return D && c.ids.length ? item('mx' + id, 'mix', id, D.name, 'Smart Mix', curArt(id)) : null; };
-  const slots = [null, null, null, null, null, null];
-  const lpl = playlists.find(p => p.id === lastPl), byPl = cols.filter(c => c.k === 'playlist' && c.lp > 0).sort((a, b) => b.lp - a.lp)[0];
-  slots[0] = (lpl && lpMax(lpl.ids.filter(i => tmap.has(i))) > 0 && mkPl(lpl)) || (byPl && mkPl(playlists.find(p => p.id === byPl.id)));
-  for (const id of rec) { const e = ents.find(x => x.ids.includes(id)); if (e) { slots[1] = mkAr(e); break; } }
-  const lm = TASTE.lm && curDef(TASTE.lm) ? TASTE.lm : null; slots[2] = (lm && mkMix(lm)) || mkMix('smart');
-  for (const id of rec) { const e = idx.byId.get(idx.trackAlb.get(id)); if (e) { slots[3] = mkAl(e); break; } }
-  if (rec[0]) slots[4] = mkSong(rec[0]);
-    const hz = [slots[0], slots[3]], vt = [slots[1], slots[2], slots[4]], used = new Set();
-  hz.concat(vt).forEach(x => { if (x) used.add(x.key); });
-  const pool = [];
-  cols.filter(c => c.lp > 0).sort((a, b) => b.lp - a.lp).forEach(c => pool.push(c.k === 'album' ? () => mkAl(idx.byId.get(c.id)) : () => mkPl(playlists.find(p => p.id === c.id))));
-  rec.slice(0, 12).forEach(id => pool.push(() => mkSong(id)));
-  ents.filter(e => e.ids.some(i => rec.includes(i))).slice(0, 6).forEach(e => pool.push(() => mkAr(e)));
-  // not enough history: other real items from the library, never invented
-  playlists.filter(p => p.ids.some(i => tmap.has(i))).slice(0, 4).forEach(p => pool.push(() => mkPl(p)));
-  idx.list.slice().sort((a, b) => (b.added || 0) - (a.added || 0)).slice(0, 6).forEach(e => pool.push(() => mkAl(e)));
-  ents.slice().sort((a, b) => b.n - a.n).slice(0, 6).forEach(e => pool.push(() => mkAr(e)));
-  const fill = arr => { for (let i = 0; i < arr.length; i++) { if (arr[i]) continue; while (pool.length) { const x = pool.shift()(); if (x && !used.has(x.key)) { used.add(x.key); arr[i] = x; break; } } } };
-  fill(hz); fill(vt);
-  const H = hz.filter(Boolean), V = vt.filter(Boolean);
-  homeSeen = { al: new Set(H.concat(V).filter(x => x.al).map(x => x.al)), ar: new Set(H.concat(V).filter(x => x.ar).map(x => x.ar)) };
-  if (H.length + V.length < 2) return '';
+  const lists = { playlist: [], album: [], mix: [], artist: [], song: [] };
+  cols.filter(c => c.lp > 0).sort((a, b) => b.lp - a.lp).forEach(c => { if (c.k === 'album') lists.album.push(() => mkAl(idx.byId.get(c.id))); else lists.playlist.push(() => mkPl(playlists.find(p => p.id === c.id))); });
+  const lpl = playlists.find(p => p.id === lastPl); if (lpl) lists.playlist.unshift(() => mkPl(lpl));
+  if (TASTE.lm && curDef(TASTE.lm)) lists.mix.push(() => mkMix(TASTE.lm));
+  const seenEnt = new Set(); rec.slice(0, 20).forEach(id => { const e = ents.find(x => x.ids.includes(id)); if (e && !seenEnt.has(e.name)) { seenEnt.add(e.name); lists.artist.push(() => mkAr(e)); } });
+  rec.slice(0, 12).forEach(id => lists.song.push(() => mkSong(id)));
+  const out = [], used = new Set(), tids = new Set();
+  const take = fn => { const x = fn(); if (!x || used.has(x.key) || (x.tid && tids.has(x.tid))) return false; used.add(x.key); if (x.tid) tids.add(x.tid); out.push(x); return true; };
+  // songs first claim their cover so an album/artist that merely reuses it is not shown as a different thing
+  const order = ['playlist', 'album', 'mix', 'artist', 'song'];
+  while (out.length < 6 && order.some(k => lists[k].length)) for (const k of order) { if (out.length >= 6) break; while (lists[k].length) { if (take(lists[k].shift())) break; } }
+  // not enough history: other real items from the library
+  const fb = [];
+  playlists.filter(p => p.ids.some(i => tmap.has(i))).slice(0, 4).forEach(p => fb.push(() => mkPl(p)));
+  idx.list.slice().sort((a, b) => (b.added || 0) - (a.added || 0)).slice(0, 6).forEach(e => fb.push(() => mkAl(e)));
+  fb.push(() => mkMix('smart'), () => mkMix('daily'));
+  ents.slice().sort((a, b) => b.n - a.n).slice(0, 6).forEach(e => fb.push(() => mkAr(e)));
+  while (out.length < 6 && fb.length) take(fb.shift());
+  if (out.length % 2) out.pop();
+  homeSeen = { al: new Set(out.filter(x => x.al).map(x => x.al)), ar: new Set(out.filter(x => x.ar).map(x => x.ar)) };
+  if (out.length < 2) return '';
   const act = x => x.kind === 'song' ? `data-act="play-card" data-list="recent" data-id="${esc(x.id)}"` : `data-act="open-col" data-kind="${x.kind}" data-id="${esc(x.id)}"` + (x.kind === 'playlist' || x.kind === 'album' ? ` data-lp="${x.kind}"` : '');
-  const h = x => `<button class="ra-h" ${act(x)}><span class="ra-ha">${x.art}</span><span class="ra-ht"><b class="trunc2" dir="auto">${esc(x.title)}</b></span></button>`;
-  const v = x => `<button class="ra-v${x.round ? ' round' : ''}" ${act(x)}><span class="ra-va">${x.art}</span><b class="trunc" dir="auto">${esc(x.title)}</b><small>${x.tag}</small></button>`;
-  return section('Recent activity', `<div class="ra"><div class="ra-row ra-hz">${H.map(h).join('')}</div><div class="ra-row ra-vt">${V.map(v).join('')}</div></div>`);
+  const h = x => `<button class="ra-h" ${act(x)}><span class="ra-ha">${x.art}</span><span class="ra-ht"><b class="trunc2" dir="auto">${esc(x.title)}</b><small>${x.tag}</small></span></button>`;
+  return section('Recent activity', `<div class="ra"><div class="ra-grid">${out.map(h).join('')}</div></div>`);
 }
 function recentlyAddedSection() {
   const idx = albumIndex(), al = idx.list.slice().sort((a, b) => b.added - a.added).slice(0, 8), seen = new Set(al.map(a => a.id)), items = al.map(a => ({ t: a.added, h: hmCard({ k: 'album', id: a.id, title: a.title, sub: a.artist || 'Album', art: albumArt(a) }) }));
@@ -6380,12 +6422,12 @@ function computeDyn(id, D, M, avoid) {
   return { ids: picks.map(x => x.r.id), why };
 }
 const CUR_ICON = { smart: 'star', daily: 'clock', discover: 'globe', forgotten: 'heart', taste: 'wave' };
-function curFeat(id) {                                                    // the most important collection gets a wide card
+function curFeat(id) {                                                    // the featured collection: the artwork IS the card
   const c = curated(id), D = curDef(id);
-  return `<div class="cur-feat" style="--ch:${D.h}" role="link" tabindex="0" data-act="open-col" data-kind="mix" data-id="${id}" data-lp="cur" aria-label="${esc(D.name)}, ${plural(c.ids.length, 'song')}">
-    <span class="cf-art">${curArt(id)}</span>
-    <div class="cf-t"><small>Made for you</small><b dir="auto">${esc(D.name)}</b><p>${esc(curSub(id))}</p><span class="cf-n">${plural(c.ids.length, 'song')}</span></div>
-    <button class="cf-play" data-act="play-list" data-list="cur:${id}" aria-label="Play ${esc(D.name)}">${ico('play', 'fillicon')}</button></div>`;
+  return `<div class="fx-feat" style="--ch:${D.h}" role="link" tabindex="0" data-act="open-col" data-kind="mix" data-id="${id}" data-lp="cur" aria-label="${esc(D.name)}, ${plural(c.ids.length, 'song')}">
+    <span class="fx-art">${curArt(id)}</span><span class="fx-shade"></span>
+    <div class="fx-t"><small>Made for you</small><b dir="auto">${esc(D.name)}</b><p>${esc(curSub(id))}</p><span class="fx-n">${plural(c.ids.length, 'song')}</span></div>
+    <button class="fx-play" data-act="play-list" data-list="cur:${id}" aria-label="Play ${esc(D.name)}">${ico('play', 'fillicon')}</button></div>`;
 }
 function curTile(id) {                                                    // compact collection tile
   const c = curated(id), D = curDef(id);
@@ -6401,10 +6443,9 @@ function curatedSection() {
 }
 
 /* One connected experience: familiar music, personal mixes and discovery, with a shared look */
-function mfCard(kind, id, title, sub, artHtml, badge, hue, round) {
-  return `<button class="mf-c${round ? ' round' : ''}" style="--ch:${hue}" data-act="open-col" data-kind="${kind}" data-id="${esc(id)}" data-lp="${kind === 'mix' ? 'cur' : kind}"><span class="mf-art">${artHtml}<i class="mf-b">${badge}</i></span><b class="trunc" dir="auto">${esc(title)}</b><small class="trunc" dir="auto">${esc(sub)}</small></button>`;
+function mfCard(kind, id, title, sub, artHtml, hue) {
+  return `<button class="mf-c" style="--ch:${hue}" data-act="open-col" data-kind="${kind}" data-id="${esc(id)}" data-lp="${kind === 'mix' ? 'cur' : kind}"><span class="mf-art">${artHtml}</span><b class="trunc" dir="auto">${esc(title)}</b><small class="trunc" dir="auto">${esc(sub)}</small></button>`;
 }
-/* one connected experience: a featured Smart Mix, then ONE rail where Familiar, Mix and Discover cards share size, radius and artwork language, told apart by a small badge */
 function madeForYou() {
   if (!tracks.length) return '';
   const vis = curVisible(), taken = [];
@@ -6414,21 +6455,21 @@ function madeForYou() {
   if (featId) { feat = curFeat(featId); mark(featId); }
   curDef('g:x');
   const fam = [], mixes = [], disc = [], n = id => plural(curated(id).ids.length, 'song');
-  if (vis.includes('taste') && featId !== 'taste' && fresh('taste')) { mark('taste'); fam.push(mfCard('mix', 'taste', 'Your taste mix', n('taste'), curArt('taste'), 'Familiar', CUR.taste.h)); }
-  Object.keys(DYN).filter(k => DYN[k].kind === 'artist').slice(0, 3).forEach(id => { const D = DYN[id]; if (homeSeen.ar.has(D.ak) || fam.length >= 3 || !fresh(id)) return; mark(id); const c = curated(id);
-    fam.push(mfCard('mix', id, D.name, n(id), `<span class="tx-halo">${curSVG('artist', D.h, id)}</span><span class="tx-av">${avatarHTML(D.who, c.ids.filter(i => (T(i).artists || [T(i).artist]).map(nameKey).includes(D.ak)))}</span>`, 'Familiar', D.h, true)); });
+  if (vis.includes('taste') && featId !== 'taste' && fresh('taste')) { mark('taste'); fam.push(mfCard('mix', 'taste', 'Your taste mix', n('taste'), curArt('taste'), CUR.taste.h)); }
+  Object.keys(DYN).filter(k => DYN[k].kind === 'artist').slice(0, 3).forEach(id => { const D = DYN[id]; if (homeSeen.ar.has(D.ak) || fam.length >= 3 || !fresh(id)) return; mark(id); const c = curated(id), ids = c.ids.filter(i => (T(i).artists || [T(i).artist]).map(nameKey).includes(D.ak)), sr = avatarSrc(D.who, ids);
+    fam.push(mfCard('mix', id, D.name, n(id), sr ? `<span class="art mf-ph">${avatarHTML(D.who, ids)}</span>` : curArt(id), D.h)); });
   try { const M = curModel(), idx = albumIndex(), sc = new Map(); M.rows.forEach(r => { if (!r.alb) return; const o = sc.get(r.alb) || { s: 0, n: 0 }; o.s += r.gProf * 10 + r.pref * 0.3 + (r.artW > 0 ? 2 : 0); o.n++; sc.set(r.alb, o); });
     const best = Array.from(sc.entries()).filter(([id, o]) => o.n >= 4 && idx.byId.get(id) && !homeSeen.al.has(id)).sort((a, b) => b[1].s / b[1].n - a[1].s / a[1].n)[0];
-    if (best && best[1].s > 0) { const e = idx.byId.get(best[0]); fam.push(mfCard('album', e.id, e.title, e.artist || plural(e.ids.length, 'song'), albumArt(e), 'Album', hash(e.title) % 360)); } } catch (e) {}
-  ['daily', 'forgotten'].forEach(id => { if (vis.includes(id) && id !== featId) mixes.push(mfCard('mix', id, CUR[id].name, n(id), curArt(id), 'Mix', CUR[id].h)); });
-  Object.keys(DYN).filter(k => DYN[k].kind === 'genre').slice(0, 3).forEach(id => { if (mixes.length < 4 && fresh(id)) { mark(id); mixes.push(mfCard('mix', id, DYN[id].name, n(id), curArt(id), 'Mix', DYN[id].h)); } });
-  if (vis.includes('discover') && fresh('discover')) { mark('discover'); disc.push(mfCard('mix', 'discover', 'Discover more', n('discover'), curArt('discover'), 'Discover', CUR.discover.h)); }
-  Object.keys(DYN).filter(k => DYN[k].kind === 'xgenre' || DYN[k].kind === 'xregion').forEach(id => { if (disc.length < 4 && fresh(id)) { mark(id); disc.push(mfCard('mix', id, DYN[id].name, n(id), curArt(id), 'Discover', DYN[id].h)); } });
+    if (best && best[1].s > 0) { const e = idx.byId.get(best[0]); fam.push(mfCard('album', e.id, e.title, e.artist || plural(e.ids.length, 'song'), albumArt(e), hash(e.title) % 360)); } } catch (e) {}
+  ['daily', 'forgotten'].forEach(id => { if (vis.includes(id) && id !== featId) mixes.push(mfCard('mix', id, CUR[id].name, n(id), curArt(id), CUR[id].h)); });
+  Object.keys(DYN).filter(k => DYN[k].kind === 'genre').slice(0, 3).forEach(id => { if (mixes.length < 4 && fresh(id)) { mark(id); mixes.push(mfCard('mix', id, DYN[id].name, n(id), curArt(id), DYN[id].h)); } });
+  if (vis.includes('discover') && fresh('discover')) { mark('discover'); disc.push(mfCard('mix', 'discover', 'Discover more', n('discover'), curArt('discover'), CUR.discover.h)); }
+  Object.keys(DYN).filter(k => DYN[k].kind === 'xgenre' || DYN[k].kind === 'xregion').forEach(id => { if (disc.length < 4 && fresh(id)) { mark(id); disc.push(mfCard('mix', id, DYN[id].name, n(id), curArt(id), DYN[id].h)); } });
   try { const M = curModel(), idx = albumIndex(); const un = idx.list.filter(e => e.ids.length >= 4 && !homeSeen.al.has(e.id) && e.ids.every(i => famOf(i) === 0 && !lastPlayed[i])).sort((a, b) => b.added - a.added)[0];
-    if (un && M.signal && disc.length < 5) disc.push(mfCard('album', un.id, un.title, 'New to you', albumArt(un), 'Discover', hash(un.title) % 360)); } catch (e) {}
-  const all = fam.concat(mixes, disc);
-  if (!feat && !all.length) return '';
-  return `<section class="sec mf"><div class="sec-head tx-head"><div><h2>Made for you</h2><p class="sec-sub">Familiar favorites, your mixes and something new</p></div></div>${feat}${all.length ? `<div class="rail mf-rail">${all.join('')}</div>` : ''}</section>`;
+    if (un && M.signal && disc.length < 5) disc.push(mfCard('album', un.id, un.title, 'New to you', albumArt(un), hash(un.title) % 360)); } catch (e) {}
+  if (!feat && !fam.length && !mixes.length && !disc.length) return '';
+  const sub = (t, rail) => rail.length ? `<h3 class="mf-h">${t}</h3><div class="rail mf-rail">${rail.join('')}</div>` : '';
+  return `<section class="sec mf"><div class="sec-head tx-head"><div><h2>Made for you</h2><p class="sec-sub">Familiar favorites, your mixes and something new</p></div></div>${feat}${sub('Familiar music', fam)}${sub('Your mixes', mixes)}${sub('Discover', disc)}</section>`;
 }
 /* Based on your taste: tall artwork cards, each a different kind of thing you actually listen to */
 function txCard(kind, id, title, sub, artHtml, hue, extra = '') {
@@ -7271,7 +7312,7 @@ function playlistQuickMenu(id, anchor) {
 const lpOpen = c => c.dataset.lp === 'cur' ? curMenu(c.dataset.id, c) : c.dataset.lp === 'smart' ? spMenu(c.dataset.id, c) : c.dataset.lp === 'playlist' ? playlistQuickMenu(c.dataset.id, c) : albumMenu(c.dataset.id, c.querySelector('.al-dots') || c);
 let alLpT = 0, alLpTimer = 0, alLpXY = null;
 document.addEventListener('pointerdown', e => {
-  const c = e.target.closest && e.target.closest('[data-lp]'); if (!c || e.target.closest('.a-play,.al-dots,.cf-play') || e.button > 0) return;
+  const c = e.target.closest && e.target.closest('[data-lp]'); if (!c || e.target.closest('.a-play,.al-dots,.cf-play,.fx-play') || e.button > 0) return;
   alLpXY = [e.clientX, e.clientY]; clearTimeout(alLpTimer);
   alLpTimer = setTimeout(() => { alLpT = Date.now(); alLpTimer = 0; try { navigator.vibrate && navigator.vibrate(14); } catch (x) {} lpOpen(c); }, 480);
 }, { passive: true });
