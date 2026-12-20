@@ -2514,6 +2514,30 @@ dialog.alp-dlg::after,dialog.alp-dlg::before{display:none!important;content:none
 .tx-genre .tx-art{border-radius:26px 26px 26px 8px}
 .tx-song .tx-art{border-radius:20px}
 .art img{image-rendering:auto;object-fit:cover}
+
+/* ===== 3.17e: recent activity (2 horizontal + 3 vertical), unified Made for you, smart mix messages ===== */
+.ra{display:flex;flex-direction:column;gap:12px}
+.ra-row{display:grid;gap:12px}
+.ra-hz{grid-template-columns:1fr 1fr}
+.ra-vt{grid-template-columns:repeat(3,1fr)}
+.ra-h{display:flex;align-items:center;gap:11px;min-width:0;height:68px;padding:6px 10px 6px 6px;border-radius:18px;background:rgba(255,255,255,.055);color:var(--text);text-align:left;-webkit-tap-highlight-color:transparent;transition:transform .18s,background .2s}
+.ra-h:active,.ra-v:active{transform:scale(.97)}
+.ra-ha{flex:none;width:56px;height:56px;border-radius:13px;overflow:hidden;background:#15151a}
+.ra-ha .art,.ra-va .art,.ra-va .av{width:100%;height:100%;border-radius:0;aspect-ratio:auto}
+.ra-ht{min-width:0;display:flex;flex-direction:column;gap:2px}
+.ra-ht b{font-size:13.5px;font-weight:720;line-height:1.2}
+.ra-ht small,.ra-v small{font-size:10.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--faint)}
+.trunc2{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.ra-v{min-width:0;display:flex;flex-direction:column;gap:2px;color:var(--text);text-align:left;-webkit-tap-highlight-color:transparent;transition:transform .18s}
+.ra-va{display:block;width:100%;aspect-ratio:1/1;border-radius:18px;overflow:hidden;margin-bottom:6px;background:#15151a}
+.ra-v.round .ra-va{border-radius:50%}
+.ra-v b{font-size:13px;font-weight:720;line-height:1.2}
+.mf .cur-feat{margin-top:12px}
+.mf-sub{margin:22px 0 10px;font-size:12px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);display:flex;align-items:center;gap:8px}
+.mf-sub::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--acc)}
+.mf-rail{gap:14px}
+.mf .cur-c{width:152px;height:152px;flex:none}
+.alp-note.warn{color:#f0b3a6;font-weight:650;line-height:1.35}
 </style>
 </head>
 <body>
@@ -3106,7 +3130,7 @@ function nativeScan(force) {
     const old = new Map(tracks.map(t => [t.id, t]));
     tracks = JSON.parse(raw).map(m => {
       const id = 'a' + m.id, o = old.get(id);
-      return { id, mid: m.id, native: true, name: m.title || 'Unknown song', name0: m.title || 'Unknown song', artist0: m.artist || '', artist: m.artist || '', album: m.album || '', duration: (m.duration || 0) / 1000, added: m.added || 0, year: (m.year >= 1900 && m.year <= 2100) ? m.year : 0, albumArtist: m.albumArtist || '', albumId: m.albumId || 0, track: m.track || 0, acc: o ? o.acc : null, accTried: o ? o.accTried : false, size: m.size || 0, file: m.file || '', path: m.path || '' };
+      return { id, mid: m.id, native: true, name: m.title || 'Unknown song', name0: m.title || 'Unknown song', artist0: m.artist || '', artist: m.artist || '', album: m.album || '', duration: (m.duration || 0) / 1000, added: (m.added || 0) < 1e11 ? (m.added || 0) * 1000 : m.added, year: (m.year >= 1900 && m.year <= 2100) ? m.year : 0, albumArtist: m.albumArtist || '', albumId: m.albumId || 0, track: m.track || 0, acc: o ? o.acc : null, accTried: o ? o.accTried : false, size: m.size || 0, file: m.file || '', path: m.path || '' };
     });
     if (hidden.size) tracks = tracks.filter(t => !hidden.has(t.id));
     tracks = dedupeNative(tracks);
@@ -5979,39 +6003,38 @@ function quickAccess() {                                           // up to six 
   });
   return t.length ? `<div class="qa">${t.join('')}</div>` : '';
 }
-function quickPicks() {                                             // six compact items from your recent listening, one of each kind
-  const rec = listIds('recent'), idx = albumIndex(), cols = homeCollections(), used = new Set(), ents = catEntries().all.filter(e => e.n > 0 && !isUnknownArtist(e.name));
-  const item = (key, kind, id, title, tag, art, round) => ({ key, kind, id, title, tag, art, round });
-  const mkPl = p => { const ids = p.ids.filter(i => tmap.has(i)); return ids.length ? item('pl' + p.id, 'playlist', p.id, p.name, 'Playlist', plArt(p)) : null; };
-  const mkAl = e => e ? item('al' + e.id, 'album', e.id, e.title, 'Album', albumArt(e)) : null;
-  const mkAr = e => e ? item('ar' + (e.cid || e.name), 'artist', entNav(e), e.name, 'Artist', entAvatar(e), true) : null;
+let homeSeen = { al: new Set(), ar: new Set() };
+function recentActivity() {                                        // exactly five items: 2 horizontal + 3 vertical, from real listening
+  const rec = listIds('recent'), idx = albumIndex(), cols = homeCollections(), ents = catEntries().all.filter(e => e.n > 0 && !isUnknownArtist(e.name));
+  const item = (key, kind, id, title, tag, art, round, extra) => Object.assign({ key, kind, id, title, tag, art, round }, extra);
+  const mkPl = p => { const ids = p.ids.filter(i => tmap.has(i)); return p && ids.length ? item('pl' + p.id, 'playlist', p.id, p.name, 'Playlist', plArt(p)) : null; };
+  const mkAl = e => e ? item('al' + e.id, 'album', e.id, e.title, 'Album', albumArt(e), false, { al: e.id }) : null;
+  const mkAr = e => e ? item('ar' + (e.cid || e.name), 'artist', entNav(e), e.name, 'Artist', entAvatar(e), true, { ar: nameKey(e.name) }) : null;
   const mkSong = (id, tag) => { const t = T(id); return t ? item('so' + id, 'song', id, t.name, tag || 'Song', art(t)) : null; };
   const mkMix = id => { const D = curDef(id), c = curated(id); return D && c.ids.length ? item('mx' + id, 'mix', id, D.name, 'Smart Mix', curArt(id)) : null; };
   const slots = [null, null, null, null, null, null];
-  // 1 last played playlist
   const lpl = playlists.find(p => p.id === lastPl), byPl = cols.filter(c => c.k === 'playlist' && c.lp > 0).sort((a, b) => b.lp - a.lp)[0];
   slots[0] = (lpl && lpMax(lpl.ids.filter(i => tmap.has(i))) > 0 && mkPl(lpl)) || (byPl && mkPl(playlists.find(p => p.id === byPl.id)));
-  // 2 last played artist
   for (const id of rec) { const e = ents.find(x => x.ids.includes(id)); if (e) { slots[1] = mkAr(e); break; } }
-  // 3 recently played Smart Mix (only a mix you really played; otherwise today’s Smart Mix)
   const lm = TASTE.lm && curDef(TASTE.lm) ? TASTE.lm : null; slots[2] = (lm && mkMix(lm)) || mkMix('smart');
-  // 4 last played album
   for (const id of rec) { const e = idx.byId.get(idx.trackAlb.get(id)); if (e) { slots[3] = mkAl(e); break; } }
-  // 5 recently played song
   if (rec[0]) slots[4] = mkSong(rec[0]);
-  // 6 may you like
   const tg = curated('taste').ids.concat(curated('discover').ids).find(i => !rec.includes(i) && T(i)); if (tg) slots[5] = mkSong(tg, 'May you like');
-  // fill gaps with other recent items of any kind, never twice
-  const pool = [];
+  const hz = [slots[0], slots[4]], vt = [slots[3], slots[1], slots[2]], used = new Set();
+  hz.concat(vt).forEach(x => { if (x) used.add(x.key); });
+  const pool = []; if (slots[5]) pool.push(() => slots[5]);
   cols.filter(c => c.lp > 0).sort((a, b) => b.lp - a.lp).forEach(c => pool.push(c.k === 'album' ? () => mkAl(idx.byId.get(c.id)) : () => mkPl(playlists.find(p => p.id === c.id))));
   rec.slice(0, 12).forEach(id => pool.push(() => mkSong(id)));
   ents.filter(e => e.ids.some(i => rec.includes(i))).slice(0, 6).forEach(e => pool.push(() => mkAr(e)));
-  slots.forEach(x => { if (x) used.add(x.key); });
-  for (let i = 0; i < 6; i++) { if (slots[i]) continue; while (pool.length) { const x = pool.shift()(); if (x && !used.has(x.key)) { used.add(x.key); slots[i] = x; break; } } }
-  const list = []; const seen = new Set(); slots.forEach(x => { if (x && !seen.has(x.key)) { seen.add(x.key); list.push(x); } });
-  if (list.length < 3) return '';
-  const card = x => `<button class="qp${x.round ? ' round' : ''}" data-act="${x.kind === 'song' ? 'play-card" data-list="recent' : 'open-col" data-kind="' + (x.kind === 'mix' ? 'mix' : x.kind)}" data-id="${esc(x.id)}"><span class="qp-art">${x.art}</span><b class="trunc" dir="auto">${esc(x.title)}</b><small>${x.tag}</small></button>`;
-  return section('Quick picks', `<div class="rail qp-rail">${list.slice(0, 6).map(card).join('')}</div>`);
+  const fill = arr => { for (let i = 0; i < arr.length; i++) { if (arr[i]) continue; while (pool.length) { const x = pool.shift()(); if (x && !used.has(x.key)) { used.add(x.key); arr[i] = x; break; } } } };
+  fill(hz); fill(vt);
+  const H = hz.filter(Boolean), V = vt.filter(Boolean);
+  homeSeen = { al: new Set(H.concat(V).filter(x => x.al).map(x => x.al)), ar: new Set(H.concat(V).filter(x => x.ar).map(x => x.ar)) };
+  if (H.length + V.length < 2) return '';
+  const act = x => x.kind === 'song' ? `data-act="play-card" data-list="recent" data-id="${esc(x.id)}"` : `data-act="open-col" data-kind="${x.kind}" data-id="${esc(x.id)}"` + (x.kind === 'playlist' || x.kind === 'album' ? ` data-lp="${x.kind}"` : '');
+  const h = x => `<button class="ra-h" ${act(x)}><span class="ra-ha">${x.art}</span><span class="ra-ht"><b class="trunc2" dir="auto">${esc(x.title)}</b><small>${x.tag}</small></span></button>`;
+  const v = x => `<button class="ra-v${x.round ? ' round' : ''}" ${act(x)}><span class="ra-va">${x.art}</span><b class="trunc" dir="auto">${esc(x.title)}</b><small>${x.tag}</small></button>`;
+  return section('Recent activity', `<div class="ra"><div class="ra-row ra-hz">${H.map(h).join('')}</div><div class="ra-row ra-vt">${V.map(v).join('')}</div></div>`);
 }
 function recentlyAddedSection() {
   const idx = albumIndex(), al = idx.list.slice().sort((a, b) => b.added - a.added).slice(0, 8), seen = new Set(al.map(a => a.id)), items = al.map(a => ({ t: a.added, h: hmCard({ k: 'album', id: a.id, title: a.title, sub: a.artist || 'Album', art: albumArt(a) }) }));
@@ -6084,21 +6107,24 @@ const totLn = () => { let n = 0; for (const k in TASTE.ln) n += TASTE.ln[k]; ret
 const tArtKeys = t => (t.artists && t.artists.length ? t.artists : [t.artist]).map(nameKey).filter(Boolean);
 function libStamp() { let h = tracks.length; for (let i = 0; i < tracks.length; i++) h = (Math.imul(h, 31) + hash(tracks[i].id)) | 0; return h + ':' + tracks.length; }
 let metaMemo = null;
+const spNorm = x => String(x == null ? '' : x).toLowerCase().replace(/[-_]+/g, ' ').replace(/\s+/g, ' ').trim();   // case, hyphens and stray spaces never cause a mismatch
 function tasteMeta() {
   const key = libStamp() + '|' + (DB.ready ? DB.recs.length : 0) + '|' + Object.keys(CAT.edits).length + '|' + Object.keys(CAT.links).length + '|' + Object.keys(CAT.favs).join(',');
   if (metaMemo && metaMemo.key === key) return metaMemo;
-  const byTrack = new Map(), genres = new Map(), regions = new Map();
+  const byTrack = new Map(), genres = new Map(), regions = new Map(), placeList = new Map();
   catEntries().all.forEach(e => {
     if (!e.n) return;
-    const r = e.rec || {}, gs = (r.genres || []).map(g => String(g).trim()).filter(Boolean), rg = r.region || r.country || null, fav = isFav(e);
+    const r = e.rec || {}, places = [r.country, r.subregion, r.region].map(x => String(x || '').trim()).filter(Boolean), gs = (r.genres || []).map(g => String(g).trim()).filter(Boolean), rg = r.region || r.country || null, fav = isFav(e);
     e.ids.forEach(id => {
-      let m = byTrack.get(id); if (!m) byTrack.set(id, m = { gl: new Map(), r: new Set(), fav: false });
+      let m = byTrack.get(id); if (!m) byTrack.set(id, m = { gl: new Map(), r: new Set(), pl: new Set(), fav: false });
+      places.forEach(p => m.pl.add(spNorm(p)));
       gs.forEach(g => m.gl.set(g.toLowerCase(), g)); if (rg) m.r.add(rg); if (fav) m.fav = true;
     });
     gs.forEach(g => { const k = g.toLowerCase(), o = genres.get(k) || { name: g, n: 0 }; o.n += e.n; genres.set(k, o); });
     if (rg) { const k = rg.toLowerCase(), o = regions.get(k) || { name: rg, n: 0 }; o.n += e.n; regions.set(k, o); }
+    places.forEach(p => { const k = spNorm(p), o = placeList.get(k) || { name: p, n: 0 }; o.n += e.n; placeList.set(k, o); });
   });
-  return (metaMemo = { key, byTrack, genres, regions });
+  return (metaMemo = { key, byTrack, genres, regions, placeList });
 }
 
 /* ----- the engine ----- */
@@ -6343,6 +6369,37 @@ function curatedSection() {
   const rest = v.slice(1);
   return section('Curated for you', `<div class="cur-sec">${curFeat(v[0])}${rest.length ? `<div class="rail cur-rail">${rest.map(curTile).join('')}</div>` : ''}</div>`);
 }
+
+/* One connected experience: familiar music, personal mixes and discovery, with a shared look */
+function madeForYou() {
+  if (!tracks.length) return '';
+  const vis = curVisible(), taken = [];
+  const mark = id => { taken.push(new Set(curated(id).ids)); };
+  const fresh = id => { const c = curated(id); if (!c.ids.length) return false; const s = new Set(c.ids); for (const o of taken) { let n = 0; s.forEach(x => { if (o.has(x)) n++; }); if (n / Math.min(s.size, o.size) > 0.5) return false; } return true; };
+  const featId = ['smart', 'daily', 'forgotten', 'taste'].find(i => vis.includes(i)); let feat = '';
+  if (featId) { feat = curFeat(featId); mark(featId); }
+  curDef('g:x');
+  const fam = [], mixes = [], disc = [];
+  // familiar: the taste mix, artists you play, an album that fits
+  if (vis.includes('taste') && featId !== 'taste') { if (fresh('taste')) { mark('taste'); const c = curated('taste'); fam.push(txCard('mix', 'taste', 'Your taste mix', 'Mix · ' + plural(c.ids.length, 'song'), curArt('taste'), CUR.taste.h, 'tx-song')); } }
+  Object.keys(DYN).filter(k => DYN[k].kind === 'artist').slice(0, 3).forEach(id => { const D = DYN[id]; if (homeSeen.ar.has(D.ak) || fam.filter(x => x.includes('tx-artist')).length >= 2 || !fresh(id)) return; mark(id); const c = curated(id);
+    fam.push(txCard('mix', id, D.name, `Artist · ${plural(c.ids.length, 'song')}`, `<span class="tx-halo">${curSVG('artist', D.h, id)}</span><span class="tx-av">${avatarHTML(D.who, c.ids.filter(i => (T(i).artists || [T(i).artist]).map(nameKey).includes(D.ak)))}</span>`, D.h, 'tx-artist')); });
+  const usedArtists = new Set(Object.keys(DYN).filter(k => DYN[k].kind === 'artist').map(k => DYN[k].ak));
+  try { const M = curModel(), idx = albumIndex(), sc = new Map(); M.rows.forEach(r => { if (!r.alb) return; const o = sc.get(r.alb) || { s: 0, n: 0 }; o.s += r.gProf * 10 + r.pref * 0.3 + (r.artW > 0 ? 2 : 0); o.n++; sc.set(r.alb, o); });
+    const best = Array.from(sc.entries()).filter(([id, o]) => o.n >= 4 && idx.byId.get(id) && !homeSeen.al.has(id)).sort((a, b) => b[1].s / b[1].n - a[1].s / a[1].n)[0];
+    if (best && best[1].s > 0) { const e = idx.byId.get(best[0]); fam.push(txCard('album', e.id, e.title, `Album · ${e.artist || plural(e.ids.length, 'song')}`, albumArt(e), hash(e.title) % 360, 'tx-album')); } } catch (e) {}
+  // your mixes
+  ['daily', 'forgotten'].forEach(id => { if (vis.includes(id) && id !== featId) { mixes.push(curTile(id)); } });
+  Object.keys(DYN).filter(k => DYN[k].kind === 'genre').slice(0, 3).forEach(id => { if (mixes.length < 4 && fresh(id)) { mark(id); mixes.push(curTile(id)); } });
+  // discovery
+  if (vis.includes('discover') && fresh('discover')) { mark('discover'); const c = curated('discover'); disc.push(dxCard('mix', 'discover', 'Discover more', `${plural(c.ids.length, 'song')} you haven’t played much`, curArt('discover'), CUR.discover.h)); }
+  Object.keys(DYN).filter(k => DYN[k].kind === 'xgenre' || DYN[k].kind === 'xregion').forEach(id => { if (disc.length < 4 && fresh(id)) { mark(id); const c = curated(id), D = DYN[id]; disc.push(dxCard('mix', id, D.name, `${D.tag} · ${plural(c.ids.length, 'song')}`, curArt(id), D.h)); } });
+  try { const M = curModel(), idx = albumIndex(); const un = idx.list.filter(e => e.ids.length >= 4 && !homeSeen.al.has(e.id) && e.ids.every(i => famOf(i) === 0 && !lastPlayed[i])).sort((a, b) => b.added - a.added)[0];
+    if (un && M.signal && disc.length < 5) disc.push(dxCard('album', un.id, un.title, 'Album you haven’t played yet', albumArt(un), hash(un.title) % 360)); } catch (e) {}
+  const sub = (t, rail) => rail.length ? `<h3 class="mf-sub">${t}</h3><div class="rail mf-rail">${rail.join('')}</div>` : '';
+  if (!feat && !fam.length && !mixes.length && !disc.length) return '';
+  return `<section class="sec mf"><div class="sec-head tx-head"><div><h2>Made for you</h2><p class="sec-sub">Familiar favorites, mixes from your library, and something new</p></div></div>${feat}${sub('Familiar', fam)}${sub('Your mixes', mixes)}${sub('Discover', disc.length ? disc : [])}</section>`;
+}
 /* Based on your taste: tall artwork cards, each a different kind of thing you actually listen to */
 function txCard(kind, id, title, sub, artHtml, hue, extra = '') {
   return `<button class="tx-c ${extra}" style="--ch:${hue}" data-act="open-col" data-kind="${kind}" data-id="${esc(id)}" data-lp="${kind === 'mix' ? 'cur' : kind}"><span class="tx-art">${artHtml}</span><b class="trunc" dir="auto">${esc(title)}</b><small class="trunc" dir="auto">${esc(sub)}</small></button>`;
@@ -6400,6 +6457,7 @@ function specialDetailHTML(kind, id, name, key, ids, total, label, desc) {
   h += `<div class="sh-bar"><button class="btn-wide play" data-act="play-list" data-list="${esc(key)}" ${ids.length ? '' : 'disabled'}>${ico('play', 'fillicon')}Play</button>
     <button class="sh-ib" data-act="shuffle-list" data-list="${esc(key)}" aria-label="Shuffle" title="Shuffle" ${ids.length ? '' : 'disabled'}>${ico('shuffle')}</button>
     ${D ? `<button class="sh-ib" data-act="cur-refresh" data-id="${id}" aria-label="Refresh mix" title="Refresh mix">${ico('repeat')}</button>` : ''}
+    ${sp ? `<button class="sh-ib" data-act="sp-refresh" data-id="${esc(id)}" aria-label="Refresh" title="Refresh">${ico('repeat')}</button>` : ''}
     <button class="sh-ib" data-act="${D ? 'cur-menu' : 'sp-menu'}" data-id="${esc(id)}" aria-haspopup="menu" aria-label="More options" title="More options">${ico('more')}</button></div>`;
   if (sp) h += `<div class="sh-rules"><button class="btn small" data-act="sp-edit" data-id="${esc(id)}">${ico('edit')}Edit rules</button><span class="sh-note">Updates by itself as your music changes.</span></div>`;
   if (id === 'smart' && D) h += `<div class="sh-mode"><span>Mix style</span><div class="chips bal" role="radiogroup" aria-label="Mix balance">${[['familiar', 'Familiar'], ['balanced', 'Balanced'], ['discovery', 'Discovery']].map(([k, l]) => `<button class="chip${TASTE.bal === k ? ' on' : ''}" role="radio" aria-checked="${TASTE.bal === k}" data-act="bal-set" data-v="${k}">${l}</button>`).join('')}</div></div>`;
@@ -6416,7 +6474,8 @@ const SP_FIELDS = {
   genre: { l: 'Genre', t: 'text', ops: [['is', 'is'], ['not', 'is not']] },
   artist: { l: 'Artist', t: 'text', ops: [['is', 'is'], ['not', 'is not']] },
   album: { l: 'Album', t: 'text', ops: [['is', 'is'], ['not', 'is not']] },
-  plays: { l: 'Times played', t: 'num', ops: [['>=', 'at least'], ['<=', 'at most'], ['=', 'exactly']] },
+  region: { l: 'Country / region', t: 'text', ops: [['is', 'is'], ['not', 'is not']] },
+  plays: { l: 'Times played', t: 'num', ops: [['>=', 'at least'], ['>', 'more than'], ['<=', 'at most'], ['<', 'fewer than'], ['=', 'exactly']] },
   lastplayed: { l: 'Last played', t: 'days', ops: [['within', 'in the last'], ['before', 'not in the last'], ['never', 'never']] },
   added: { l: 'Added to Wave', t: 'days', ops: [['within', 'in the last']] },
   fav: { l: 'Favorites', t: 'sel', ops: [['is', 'is']], vals: [['liked', 'a liked song'], ['artist', 'by a favorite artist'], ['either', 'liked or by a favorite artist']] }
@@ -6431,17 +6490,17 @@ const SP_TPL = {
 function spSanitize(s) {
   if (!s || typeof s !== 'object' || typeof s.id !== 'string') return null;
   const rules = (Array.isArray(s.rules) ? s.rules : []).filter(r => r && SP_FIELDS[r.f] && SP_FIELDS[r.f].ops.some(o => o[0] === r.o)).map(r => ({ f: r.f, o: r.o, v: String(r.v == null ? '' : r.v).slice(0, 80) })).slice(0, 8);
-  return { id: s.id.slice(0, 40), name: String(s.name || 'Smart playlist').trim().slice(0, 60) || 'Smart playlist', match: s.match === 'any' ? 'any' : 'all', rules, tpl: SP_TPL[s.tpl] ? s.tpl : undefined, sort: ['plays', 'recent', 'added', 'name'].includes(s.sort) ? s.sort : 'added', limit: Math.min(500, Math.max(5, Math.floor(Number(s.limit)) || 100)) };
+  return { id: s.id.slice(0, 40), name: String(s.name || 'Smart playlist').trim().slice(0, 60) || 'Smart playlist', match: s.match === 'any' ? 'any' : 'all', rules, tpl: SP_TPL[s.tpl] ? s.tpl : undefined, sort: ['plays', 'recent', 'added', 'name', 'mix'].includes(s.sort) ? s.sort : 'added', limit: Math.min(500, Math.max(5, Math.floor(Number(s.limit)) || 100)) };
 }
 function spRuleOk(r, row, ctx) {
   const v = String(r.v || '').trim(), vk = nameKey(v), id = row.id;
   switch (r.f) {
-    case 'genre': { const has = row.m ? row.m.gl.has(v.toLowerCase()) : false; return r.o === 'is' ? has : !has; }
+    case 'genre': case 'region': { if (!vk) return false; const set = r.f === 'genre' ? (row.m ? Array.from(row.m.gl.keys()).map(spNorm) : []) : (row.m ? Array.from(row.m.pl) : []), has = set.includes(spNorm(v)); return r.o === 'is' ? has : set.length > 0 && !has; }   // unknown metadata never matches (not even "is not")
     case 'artist': { const has = row.ak.includes(vk); return r.o === 'is' ? has : !has; }
     case 'album': { const e = ctx.idx.byId.get(ctx.idx.trackAlb.get(id)), has = !!vk && (albKey(row.t.album || '') === albKey(v) || (e && albKey(e.title) === albKey(v))); return r.o === 'is' ? has : !has; }
-    case 'plays': { const n = famOf(id), x = Math.floor(Number(v)); if (!Number.isFinite(x)) return false; return r.o === '>=' ? n >= x : r.o === '<=' ? n <= x : n === x; }
+    case 'plays': { const n = Math.max(plays[id] || 0, famOf(id)), x = Math.floor(Number(v)); if (v === '' || !Number.isFinite(x)) return false; return r.o === '>' ? n > x : r.o === '>=' ? n >= x : r.o === '<' ? n < x : r.o === '<=' ? n <= x : n === x; }
     case 'lastplayed': { const lp = lastPlayed[id]; if (r.o === 'never') return !lp && !(plays[id] > 0); const d = Number(v); if (!(d > 0)) return false; return r.o === 'within' ? !!lp && ctx.now - lp <= d * DAY_MS : !lp ? plays[id] > 0 : ctx.now - lp > d * DAY_MS; }
-    case 'added': { const d = Number(v); return d > 0 && !!row.t.added && ctx.now - row.t.added <= d * DAY_MS; }
+    case 'added': { const d = Number(v), ad = row.t.added < 1e11 ? row.t.added * 1000 : row.t.added; return d > 0 && !!ad && ctx.now - ad <= d * DAY_MS; }
     case 'fav': { const lk = likedSet.has(id), fa = !!(row.m && row.m.fav); return v === 'liked' ? lk : v === 'artist' ? fa : lk || fa; }
   }
   return false;
@@ -6457,7 +6516,7 @@ function spIds(sp) {
     const ok = sp.match === 'any' ? rules.some(r => spRuleOk(r, row, ctx)) : rules.every(r => spRuleOk(r, row, ctx));
     if (ok) out.push(t);
   });
-  const by = { plays: (a, b) => famOf(b.id) - famOf(a.id), recent: (a, b) => (lastPlayed[b.id] || 0) - (lastPlayed[a.id] || 0), added: (a, b) => (b.added || 0) - (a.added || 0), name: (a, b) => String(a.name).localeCompare(String(b.name)) };
+  const rsd = sp.id + '#' + (TASTE.rs['sp:' + sp.id] || 0), by = { mix: (a, b) => jit(b.id, rsd, 100) - jit(a.id, rsd, 100), plays: (a, b) => famOf(b.id) - famOf(a.id), recent: (a, b) => (lastPlayed[b.id] || 0) - (lastPlayed[a.id] || 0), added: (a, b) => (b.added || 0) - (a.added || 0), name: (a, b) => String(a.name).localeCompare(String(b.name)) };
   return out.sort(by[sp.sort] || by.added).slice(0, sp.limit).map(t => t.id);
 }
 function spDescribe(sp) {
@@ -6501,8 +6560,9 @@ function spSection() {
 let spE = null;
 function spNew(btn) {
   const items = [['most', 'Most played'], ['new', 'Recently added'], ['never', 'Never played'], ['forgotten', 'Forgotten favorites'], ['favart', 'Favorite artists']].map(([k, l]) => ({ label: l, icon: 'star', run: () => spFromTpl(k) }));
+  items.push({ label: 'Create a Smart Mix…', icon: 'plus', run: () => spEdit(null, { name: 'My Smart Mix', match: 'all', rules: [{ f: 'genre', o: 'is', v: '' }], sort: 'added', limit: 100 }) });
   items.push({ label: 'By genre…', icon: 'music', run: () => spEdit(null, { name: 'Genre playlist', match: 'all', rules: [{ f: 'genre', o: 'is', v: '' }], sort: 'added', limit: 100 }) });
-  items.push({ label: 'Custom smart playlist…', icon: 'plus', run: () => spEdit(null, { name: 'My smart playlist', match: 'all', rules: [{ f: 'artist', o: 'is', v: '' }], sort: 'added', limit: 100 }) });
+  items.push({ label: 'Custom rules (artist)…', icon: 'edit', run: () => spEdit(null, { name: 'My smart playlist', match: 'all', rules: [{ f: 'artist', o: 'is', v: '' }], sort: 'added', limit: 100 }) });
   openMenu(btn, items, 'New smart playlist');
 }
 function spFromTpl(k) {
@@ -6527,6 +6587,7 @@ function spValueHTML(r, i) {
 function spDatalists() {
   const meta = tasteMeta(), idx = albumIndex();
   return `<datalist id="spDl-genre">${Array.from(meta.genres.values()).sort((a, b) => b.n - a.n).slice(0, 200).map(g => `<option value="${esc(g.name)}">`).join('')}</datalist>
+    <datalist id="spDl-region">${Array.from(meta.placeList.values()).sort((a, b) => b.n - a.n).slice(0, 200).map(g => `<option value="${esc(g.name)}">`).join('')}</datalist>
     <datalist id="spDl-artist">${artistList().slice(0, 400).map(a => `<option value="${esc(a.name)}">`).join('')}</datalist>
     <datalist id="spDl-album">${idx.list.slice(0, 400).map(a => `<option value="${esc(a.title)}">`).join('')}</datalist>`;
 }
@@ -6542,7 +6603,7 @@ function renderSP() {
           <select data-sp="o" data-i="${i}" aria-label="Operator">${SP_FIELDS[r.f].ops.map(o => `<option value="${o[0]}"${r.o === o[0] ? ' selected' : ''}>${o[1]}</option>`).join('')}</select>${spValueHTML(r, i)}
           <button type="button" class="sp-x" data-act="sp-del-rule" data-i="${i}" aria-label="Remove condition">${ico('close')}</button></div>`).join('')}</div>
         ${s.rules.length < 8 ? `<button type="button" class="ab" data-act="sp-add-rule">${ico('plus')}Add condition</button>` : ''}</section>
-      <section class="alp-sec"><h4>Order</h4><div class="chips" role="radiogroup" aria-label="Order">${[['added', 'Newest first'], ['plays', 'Most played'], ['recent', 'Recently played'], ['name', 'A to Z']].map(([k, l]) => `<button type="button" class="chip${s.sort === k ? ' on' : ''}" role="radio" aria-checked="${s.sort === k}" data-act="sp-sort" data-v="${k}">${l}</button>`).join('')}</div></section>
+      <section class="alp-sec"><h4>Order</h4><div class="chips" role="radiogroup" aria-label="Order">${[['added', 'Newest first'], ['plays', 'Most played'], ['recent', 'Recently played'], ['name', 'A to Z'], ['mix', 'Mixed up']].map(([k, l]) => `<button type="button" class="chip${s.sort === k ? ' on' : ''}" role="radio" aria-checked="${s.sort === k}" data-act="sp-sort" data-v="${k}">${l}</button>`).join('')}</div></section>
       <p class="alp-note" id="spCount"></p>
       <p class="alp-note">A smart playlist updates by itself when your library, listening or favorites change. It is separate from your playlists.</p>
       ${s.id ? '<button type="button" class="alp-del" data-act="sp-delete">Delete smart playlist</button>' : ''}${spDatalists()}
@@ -6550,12 +6611,22 @@ function renderSP() {
     <div class="alp-foot"><button type="button" class="btn" data-act="sp-close">Cancel</button><button type="button" class="btn primary" data-act="sp-save">Save</button></div>`;
   const nb = $('#spBody'); if (nb && y0) nb.scrollTop = y0; spCount();
 }
-function spCount() { const e = $('#spCount'); if (e && spE) { const n = spIds(spSanitize(Object.assign({}, spE, { id: 'x' }))).length; e.textContent = `${plural(n, 'song')} match right now.`; } }
+function spDiagnose(sp) {                                       // why nothing matches, in words
+  const rules = sp.rules.filter(r => r.o === 'never' || String(r.v).trim() !== ''); if (!rules.length) return '';
+  const one = r => spIds(Object.assign({}, sp, { rules: [r], match: 'all', limit: 500 })).length;
+  const label = r => { const F = SP_FIELDS[r.f], o = F.ops.find(x => x[0] === r.o); return r.f === 'fav' ? 'Favorites' : r.o === 'never' ? `${F.l} never` : `${F.l} ${o[1]} ${r.v}`; };
+  const zero = rules.filter(r => one(r) === 0);
+  if (zero.length) return 'Nothing in your library fits: ' + zero.map(label).join(', ') + '. Check the spelling, or remove it.' + (sp.match === 'all' && rules.length > 1 ? ' Or switch to “Match any rule”.' : '');
+  if (sp.match === 'all' && rules.length > 1) return 'Each rule matches some songs, but no song fits all of them. Try “Match any rule”, or remove one rule.';
+  return '';
+}
+function spCount() { const e = $('#spCount'); if (e && spE) { const n = spIds(spSanitize(Object.assign({}, spE, { id: 'x' }))).length; e.textContent = n ? `${plural(n, 'song')} match right now.` : `No songs in your library match these rules yet. ${spDiagnose(spSanitize(Object.assign({}, spE, { id: 'x' })))}`; e.classList.toggle('warn', !n); } }
 function spSave() {
   const sp = spSanitize(Object.assign({}, spE, { id: spE.id || 'sp-' + uid() }));
   const real = sp.rules.filter(r => r.o === 'never' || r.v.trim() !== '');
   if (!real.length) { toast('Add at least one condition with a value.'); return; }
   sp.rules = real; if (spE.tpl) sp.tpl = spE.tpl;
+  if (!spIds(sp).length) { spCount(); const c = $('#spCount'); if (c) c.scrollIntoView({ block: 'center', behavior: 'smooth' }); toast('No songs in your library match these rules. Change them to save.'); return; }   // never a silently empty mix
   const i = TASTE.sp.findIndex(s => s.id === sp.id); if (i >= 0) { sp.tpl = TASTE.sp[i].tpl; TASTE.sp[i] = sp; } else TASTE.sp.push(sp);
   if (!saveTaste()) return;
   $('#spDlg').close(); spE = null;
@@ -6667,8 +6738,8 @@ function homeBodyHTML() {
     return continueCard() + recentlyPlayedSection() + recentlyAddedSection() + section('Your songs', rows(all, 'all', 12), all.length > 12 ? `<button class="link-btn" data-act="see-all">See all ${all.length}</button>` : '');
   }
   qaSet = new Set();
-  let h = continueCard(); const qa = quickAccess();
-  h += qa + quickPicks() + curatedSection() + tasteSection() + discoverSection() + recentlyPlayedSection() + recentlyAddedSection() + yourAlbumsSection() + favArtistsSection();
+  let h = continueCard();
+  h += recentActivity() + madeForYou() + recentlyPlayedSection() + recentlyAddedSection() + yourAlbumsSection() + favArtistsSection();
   h += section('Your songs', rows(all, 'all', 8), all.length > 8 ? `<button class="link-btn" data-act="see-all">See all ${all.length}</button>` : '');
   return h;
 }
@@ -6722,7 +6793,7 @@ function playlistsView() {
   const smart = (kind, title, n, icon, cls) => `<article class="pl-smart ${cls}" data-act="open-col" data-kind="${kind}" data-id="" tabindex="0" role="link" aria-label="${title}"><span class="pl-sico">${ico(icon, kind === 'liked' ? 'solid' : '')}</span><div><b>${title}</b><small>${plural(n, 'song')}</small></div></article>`;
   let h = `<div class="pl-smarts">${smart('liked', 'Liked songs', lk.length, 'heart', 'liked')}${smart('recent', 'Recently played', rc.length, 'clock', 'recent')}</div>`;
   h += spSection();
-  h += `<div class="pl-head"><h2>Your playlists</h2><button class="pl-new" data-act="new-playlist">${ico('plus')}New</button></div>`;
+  h += `<div class="pl-head"><h2>Your playlists</h2><button class="pl-new" data-act="pl-new-menu">${ico('plus')}New</button></div>`;
   h += playlists.length ? `<div class="a-grid">${playlists.map(playlistCard).join('')}</div>`
     : `<div class="pl-empty"><div class="bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div><h3>Make your first playlist</h3><p>Gather your favourite songs in one place.</p><button class="btn primary" data-act="new-playlist">${ico('plus')}Create playlist</button></div>`;
   return h;
@@ -7960,6 +8031,7 @@ function act(a, el) {
     }
     case 'bal-set': setBalance(el.dataset.v); break;
     case 'cur-menu': curMenu(el.dataset.id, el, true); break;
+    case 'sp-refresh': { const k = 'sp:' + el.dataset.id; TASTE.rs[k] = (TASTE.rs[k] || 0) + 1; saveTaste(); toast('Updated from your library'); renderView(); break; }
     case 'cur-refresh': { const r = curRefresh(el.dataset.id); toast(r.ids.length ? 'Mix refreshed' : 'Nothing new to suggest right now'); renderView(); break; }
     case 'tp-open': openTP(el.dataset.k); break;
     case 'tp-close': $('#tpDlg').close(); tp = null; break;
@@ -7967,6 +8039,7 @@ function act(a, el) {
     case 'tp-clear': tasteSet(el.dataset.k, el.dataset.key, '', ''); break;
     case 'tp-cycle': { const c = pref(TASTE[el.dataset.k], el.dataset.key); tasteSet(el.dataset.k, el.dataset.key, c === '' ? '+' : '-', el.dataset.n); break; }
     case 'tp-reset': tasteReset(); break;
+    case 'pl-new-menu': openMenu(el, [{ label: 'New playlist', icon: 'plus', run: () => createPlaylist() }, { label: 'Create a Smart Mix', icon: 'star', run: () => spEdit(null, { name: 'My Smart Mix', match: 'all', rules: [{ f: 'genre', o: 'is', v: '' }], sort: 'added', limit: 100 }) }], 'New'); break;
     case 'sp-new': spNew(el); break;
     case 'sp-edit': spEdit(el.dataset.id); break;
     case 'sp-menu': spMenu(el.dataset.id, el); break;
