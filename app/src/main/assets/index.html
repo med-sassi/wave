@@ -2538,6 +2538,33 @@ dialog.alp-dlg::after,dialog.alp-dlg::before{display:none!important;content:none
 .mf-rail{gap:14px}
 .mf .cur-c{width:152px;height:152px;flex:none}
 .alp-note.warn{color:#f0b3a6;font-weight:650;line-height:1.35}
+
+/* ===== 3.17f: capsule navigator, compact recent-activity cards, one unified rail ===== */
+.hnav{position:sticky;top:0;z-index:5;margin:0 calc(var(--pad,18px) * -1) 10px!important;padding:6px var(--pad,18px)!important;display:flex;justify-content:center;overflow:visible!important;background:none!important}
+.hnav.stuck{background:none!important}
+.hn-wrap{display:block}
+.hn-in{position:relative;display:flex!important;gap:4px!important;width:auto!important;max-width:100%;min-width:0!important;padding:5px!important;border-radius:999px!important;background:#181a1f!important;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:0 8px 24px rgba(0,0,0,.38),inset 0 0 0 1px rgba(255,255,255,.05);overflow-x:auto;scrollbar-width:none}
+.hn-in::-webkit-scrollbar{display:none}
+.hn{flex:none!important;min-height:36px!important;padding:0 11px!important;border-radius:999px;font-size:13px;font-weight:650;color:var(--muted)!important;background:none!important;z-index:1;transition:color .25s}
+.hn.on{color:#fff!important}
+.hn-ind{top:5px!important;bottom:5px!important;border-radius:999px;background:color-mix(in srgb,var(--acc) 34%,#14161a)!important;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--acc) 40%,transparent)!important;z-index:0}
+.hn-ind::after{display:none!important}
+.ra-h{height:56px;padding:0 12px 0 0;gap:12px;border-radius:14px;background:rgba(255,255,255,.065)}
+.ra-ha{width:56px;height:56px;border-radius:14px 0 0 14px}
+.ra-ht b{font-size:13.5px;font-weight:700}
+.ra-v b{font-size:13.5px}
+.mf-rail{gap:14px;margin-top:18px}
+.mf-c{flex:none;width:156px;display:flex;flex-direction:column;gap:2px;text-align:left;color:var(--text);-webkit-tap-highlight-color:transparent;transition:transform .18s}
+.mf-c:active{transform:scale(.97)}
+.mf-art{position:relative;display:block;width:156px;height:156px;border-radius:20px;overflow:hidden;margin-bottom:8px;background:#15151a}
+.mf-art>.art{width:100%;height:100%;border-radius:0;aspect-ratio:auto}
+.mf-c.round .mf-art{border-radius:50%;overflow:visible}
+.mf-c.round .tx-halo{position:absolute;inset:0}
+.mf-c.round .tx-av{position:absolute;left:12px;top:12px;right:12px;bottom:12px;width:auto;height:auto;border-radius:50%;overflow:hidden;transform:none}
+.mf-b{position:absolute;left:9px;top:9px;z-index:3;padding:3px 8px;border-radius:999px;background:rgba(10,12,14,.62);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);font-style:normal;font-size:9.5px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:rgba(255,255,255,.9)}
+.mf-c.round .mf-b{left:50%;top:auto;bottom:-4px;transform:translateX(-50%)}
+.mf-c b.trunc{font-size:14.5px;font-weight:740;letter-spacing:-.015em}
+.mf-c small{font-size:12.5px;color:var(--muted);font-weight:600}
 </style>
 </head>
 <body>
@@ -6019,20 +6046,23 @@ function recentActivity() {                                        // exactly fi
   const lm = TASTE.lm && curDef(TASTE.lm) ? TASTE.lm : null; slots[2] = (lm && mkMix(lm)) || mkMix('smart');
   for (const id of rec) { const e = idx.byId.get(idx.trackAlb.get(id)); if (e) { slots[3] = mkAl(e); break; } }
   if (rec[0]) slots[4] = mkSong(rec[0]);
-  const tg = curated('taste').ids.concat(curated('discover').ids).find(i => !rec.includes(i) && T(i)); if (tg) slots[5] = mkSong(tg, 'May you like');
-  const hz = [slots[0], slots[4]], vt = [slots[3], slots[1], slots[2]], used = new Set();
+    const hz = [slots[0], slots[3]], vt = [slots[1], slots[2], slots[4]], used = new Set();
   hz.concat(vt).forEach(x => { if (x) used.add(x.key); });
-  const pool = []; if (slots[5]) pool.push(() => slots[5]);
+  const pool = [];
   cols.filter(c => c.lp > 0).sort((a, b) => b.lp - a.lp).forEach(c => pool.push(c.k === 'album' ? () => mkAl(idx.byId.get(c.id)) : () => mkPl(playlists.find(p => p.id === c.id))));
   rec.slice(0, 12).forEach(id => pool.push(() => mkSong(id)));
   ents.filter(e => e.ids.some(i => rec.includes(i))).slice(0, 6).forEach(e => pool.push(() => mkAr(e)));
+  // not enough history: other real items from the library, never invented
+  playlists.filter(p => p.ids.some(i => tmap.has(i))).slice(0, 4).forEach(p => pool.push(() => mkPl(p)));
+  idx.list.slice().sort((a, b) => (b.added || 0) - (a.added || 0)).slice(0, 6).forEach(e => pool.push(() => mkAl(e)));
+  ents.slice().sort((a, b) => b.n - a.n).slice(0, 6).forEach(e => pool.push(() => mkAr(e)));
   const fill = arr => { for (let i = 0; i < arr.length; i++) { if (arr[i]) continue; while (pool.length) { const x = pool.shift()(); if (x && !used.has(x.key)) { used.add(x.key); arr[i] = x; break; } } } };
   fill(hz); fill(vt);
   const H = hz.filter(Boolean), V = vt.filter(Boolean);
   homeSeen = { al: new Set(H.concat(V).filter(x => x.al).map(x => x.al)), ar: new Set(H.concat(V).filter(x => x.ar).map(x => x.ar)) };
   if (H.length + V.length < 2) return '';
   const act = x => x.kind === 'song' ? `data-act="play-card" data-list="recent" data-id="${esc(x.id)}"` : `data-act="open-col" data-kind="${x.kind}" data-id="${esc(x.id)}"` + (x.kind === 'playlist' || x.kind === 'album' ? ` data-lp="${x.kind}"` : '');
-  const h = x => `<button class="ra-h" ${act(x)}><span class="ra-ha">${x.art}</span><span class="ra-ht"><b class="trunc2" dir="auto">${esc(x.title)}</b><small>${x.tag}</small></span></button>`;
+  const h = x => `<button class="ra-h" ${act(x)}><span class="ra-ha">${x.art}</span><span class="ra-ht"><b class="trunc2" dir="auto">${esc(x.title)}</b></span></button>`;
   const v = x => `<button class="ra-v${x.round ? ' round' : ''}" ${act(x)}><span class="ra-va">${x.art}</span><b class="trunc" dir="auto">${esc(x.title)}</b><small>${x.tag}</small></button>`;
   return section('Recent activity', `<div class="ra"><div class="ra-row ra-hz">${H.map(h).join('')}</div><div class="ra-row ra-vt">${V.map(v).join('')}</div></div>`);
 }
@@ -6371,6 +6401,10 @@ function curatedSection() {
 }
 
 /* One connected experience: familiar music, personal mixes and discovery, with a shared look */
+function mfCard(kind, id, title, sub, artHtml, badge, hue, round) {
+  return `<button class="mf-c${round ? ' round' : ''}" style="--ch:${hue}" data-act="open-col" data-kind="${kind}" data-id="${esc(id)}" data-lp="${kind === 'mix' ? 'cur' : kind}"><span class="mf-art">${artHtml}<i class="mf-b">${badge}</i></span><b class="trunc" dir="auto">${esc(title)}</b><small class="trunc" dir="auto">${esc(sub)}</small></button>`;
+}
+/* one connected experience: a featured Smart Mix, then ONE rail where Familiar, Mix and Discover cards share size, radius and artwork language, told apart by a small badge */
 function madeForYou() {
   if (!tracks.length) return '';
   const vis = curVisible(), taken = [];
@@ -6379,26 +6413,22 @@ function madeForYou() {
   const featId = ['smart', 'daily', 'forgotten', 'taste'].find(i => vis.includes(i)); let feat = '';
   if (featId) { feat = curFeat(featId); mark(featId); }
   curDef('g:x');
-  const fam = [], mixes = [], disc = [];
-  // familiar: the taste mix, artists you play, an album that fits
-  if (vis.includes('taste') && featId !== 'taste') { if (fresh('taste')) { mark('taste'); const c = curated('taste'); fam.push(txCard('mix', 'taste', 'Your taste mix', 'Mix · ' + plural(c.ids.length, 'song'), curArt('taste'), CUR.taste.h, 'tx-song')); } }
-  Object.keys(DYN).filter(k => DYN[k].kind === 'artist').slice(0, 3).forEach(id => { const D = DYN[id]; if (homeSeen.ar.has(D.ak) || fam.filter(x => x.includes('tx-artist')).length >= 2 || !fresh(id)) return; mark(id); const c = curated(id);
-    fam.push(txCard('mix', id, D.name, `Artist · ${plural(c.ids.length, 'song')}`, `<span class="tx-halo">${curSVG('artist', D.h, id)}</span><span class="tx-av">${avatarHTML(D.who, c.ids.filter(i => (T(i).artists || [T(i).artist]).map(nameKey).includes(D.ak)))}</span>`, D.h, 'tx-artist')); });
-  const usedArtists = new Set(Object.keys(DYN).filter(k => DYN[k].kind === 'artist').map(k => DYN[k].ak));
+  const fam = [], mixes = [], disc = [], n = id => plural(curated(id).ids.length, 'song');
+  if (vis.includes('taste') && featId !== 'taste' && fresh('taste')) { mark('taste'); fam.push(mfCard('mix', 'taste', 'Your taste mix', n('taste'), curArt('taste'), 'Familiar', CUR.taste.h)); }
+  Object.keys(DYN).filter(k => DYN[k].kind === 'artist').slice(0, 3).forEach(id => { const D = DYN[id]; if (homeSeen.ar.has(D.ak) || fam.length >= 3 || !fresh(id)) return; mark(id); const c = curated(id);
+    fam.push(mfCard('mix', id, D.name, n(id), `<span class="tx-halo">${curSVG('artist', D.h, id)}</span><span class="tx-av">${avatarHTML(D.who, c.ids.filter(i => (T(i).artists || [T(i).artist]).map(nameKey).includes(D.ak)))}</span>`, 'Familiar', D.h, true)); });
   try { const M = curModel(), idx = albumIndex(), sc = new Map(); M.rows.forEach(r => { if (!r.alb) return; const o = sc.get(r.alb) || { s: 0, n: 0 }; o.s += r.gProf * 10 + r.pref * 0.3 + (r.artW > 0 ? 2 : 0); o.n++; sc.set(r.alb, o); });
     const best = Array.from(sc.entries()).filter(([id, o]) => o.n >= 4 && idx.byId.get(id) && !homeSeen.al.has(id)).sort((a, b) => b[1].s / b[1].n - a[1].s / a[1].n)[0];
-    if (best && best[1].s > 0) { const e = idx.byId.get(best[0]); fam.push(txCard('album', e.id, e.title, `Album · ${e.artist || plural(e.ids.length, 'song')}`, albumArt(e), hash(e.title) % 360, 'tx-album')); } } catch (e) {}
-  // your mixes
-  ['daily', 'forgotten'].forEach(id => { if (vis.includes(id) && id !== featId) { mixes.push(curTile(id)); } });
-  Object.keys(DYN).filter(k => DYN[k].kind === 'genre').slice(0, 3).forEach(id => { if (mixes.length < 4 && fresh(id)) { mark(id); mixes.push(curTile(id)); } });
-  // discovery
-  if (vis.includes('discover') && fresh('discover')) { mark('discover'); const c = curated('discover'); disc.push(dxCard('mix', 'discover', 'Discover more', `${plural(c.ids.length, 'song')} you haven’t played much`, curArt('discover'), CUR.discover.h)); }
-  Object.keys(DYN).filter(k => DYN[k].kind === 'xgenre' || DYN[k].kind === 'xregion').forEach(id => { if (disc.length < 4 && fresh(id)) { mark(id); const c = curated(id), D = DYN[id]; disc.push(dxCard('mix', id, D.name, `${D.tag} · ${plural(c.ids.length, 'song')}`, curArt(id), D.h)); } });
+    if (best && best[1].s > 0) { const e = idx.byId.get(best[0]); fam.push(mfCard('album', e.id, e.title, e.artist || plural(e.ids.length, 'song'), albumArt(e), 'Album', hash(e.title) % 360)); } } catch (e) {}
+  ['daily', 'forgotten'].forEach(id => { if (vis.includes(id) && id !== featId) mixes.push(mfCard('mix', id, CUR[id].name, n(id), curArt(id), 'Mix', CUR[id].h)); });
+  Object.keys(DYN).filter(k => DYN[k].kind === 'genre').slice(0, 3).forEach(id => { if (mixes.length < 4 && fresh(id)) { mark(id); mixes.push(mfCard('mix', id, DYN[id].name, n(id), curArt(id), 'Mix', DYN[id].h)); } });
+  if (vis.includes('discover') && fresh('discover')) { mark('discover'); disc.push(mfCard('mix', 'discover', 'Discover more', n('discover'), curArt('discover'), 'Discover', CUR.discover.h)); }
+  Object.keys(DYN).filter(k => DYN[k].kind === 'xgenre' || DYN[k].kind === 'xregion').forEach(id => { if (disc.length < 4 && fresh(id)) { mark(id); disc.push(mfCard('mix', id, DYN[id].name, n(id), curArt(id), 'Discover', DYN[id].h)); } });
   try { const M = curModel(), idx = albumIndex(); const un = idx.list.filter(e => e.ids.length >= 4 && !homeSeen.al.has(e.id) && e.ids.every(i => famOf(i) === 0 && !lastPlayed[i])).sort((a, b) => b.added - a.added)[0];
-    if (un && M.signal && disc.length < 5) disc.push(dxCard('album', un.id, un.title, 'Album you haven’t played yet', albumArt(un), hash(un.title) % 360)); } catch (e) {}
-  const sub = (t, rail) => rail.length ? `<h3 class="mf-sub">${t}</h3><div class="rail mf-rail">${rail.join('')}</div>` : '';
-  if (!feat && !fam.length && !mixes.length && !disc.length) return '';
-  return `<section class="sec mf"><div class="sec-head tx-head"><div><h2>Made for you</h2><p class="sec-sub">Familiar favorites, mixes from your library, and something new</p></div></div>${feat}${sub('Familiar', fam)}${sub('Your mixes', mixes)}${sub('Discover', disc.length ? disc : [])}</section>`;
+    if (un && M.signal && disc.length < 5) disc.push(mfCard('album', un.id, un.title, 'New to you', albumArt(un), 'Discover', hash(un.title) % 360)); } catch (e) {}
+  const all = fam.concat(mixes, disc);
+  if (!feat && !all.length) return '';
+  return `<section class="sec mf"><div class="sec-head tx-head"><div><h2>Made for you</h2><p class="sec-sub">Familiar favorites, your mixes and something new</p></div></div>${feat}${all.length ? `<div class="rail mf-rail">${all.join('')}</div>` : ''}</section>`;
 }
 /* Based on your taste: tall artwork cards, each a different kind of thing you actually listen to */
 function txCard(kind, id, title, sub, artHtml, hue, extra = '') {
@@ -6554,13 +6584,13 @@ function spCard(sp, i) {
     <div class="a-name trunc" dir="auto">${n}</div><div class="a-sub">Smart · ${plural(ids.length, 'song')}${tot ? ' · ' + longTime(tot) : ''}</div></article>`;
 }
 function spSection() {
-  return `<div class="pl-head"><h2>Smart playlists</h2><button class="pl-new" data-act="sp-new">${ico('plus')}New</button></div>` +
+  if (!TASTE.sp.length) return '';   // existing Smart Mixes stay reachable; there is no manual creation entry
+  return `<div class="pl-head"><h2>Smart mixes</h2></div>` +
     (TASTE.sp.length ? `<div class="a-grid sp-grid">${TASTE.sp.map(spCard).join('')}</div>` : `<p class="sp-hint">Playlists that fill themselves from simple rules, like “never played” or “a genre you love”. Your ordinary playlists are never touched.</p>`);
 }
 let spE = null;
 function spNew(btn) {
   const items = [['most', 'Most played'], ['new', 'Recently added'], ['never', 'Never played'], ['forgotten', 'Forgotten favorites'], ['favart', 'Favorite artists']].map(([k, l]) => ({ label: l, icon: 'star', run: () => spFromTpl(k) }));
-  items.push({ label: 'Create a Smart Mix…', icon: 'plus', run: () => spEdit(null, { name: 'My Smart Mix', match: 'all', rules: [{ f: 'genre', o: 'is', v: '' }], sort: 'added', limit: 100 }) });
   items.push({ label: 'By genre…', icon: 'music', run: () => spEdit(null, { name: 'Genre playlist', match: 'all', rules: [{ f: 'genre', o: 'is', v: '' }], sort: 'added', limit: 100 }) });
   items.push({ label: 'Custom rules (artist)…', icon: 'edit', run: () => spEdit(null, { name: 'My smart playlist', match: 'all', rules: [{ f: 'artist', o: 'is', v: '' }], sort: 'added', limit: 100 }) });
   openMenu(btn, items, 'New smart playlist');
@@ -6749,7 +6779,7 @@ function hnavSync(smooth) {                                           // slide t
   ind.style.transition = smooth ? '' : 'none';
   ind.style.setProperty('--x', on.offsetLeft + 'px'); ind.style.setProperty('--w', on.offsetWidth + 'px');
   if (!smooth) { void ind.offsetWidth; ind.style.transition = ''; }
-  const nav = $('#hnav'); if (nav) { const want = on.offsetLeft - (nav.clientWidth - on.offsetWidth) / 2; try { nav.scrollTo({ left: Math.max(0, want), behavior: smooth ? 'smooth' : 'auto' }); } catch (e) { nav.scrollLeft = Math.max(0, want); } }
+  const nav = $('#hnIn'); if (nav) { const want = on.offsetLeft - (nav.clientWidth - on.offsetWidth) / 2; try { nav.scrollTo({ left: Math.max(0, want), behavior: smooth ? 'smooth' : 'auto' }); } catch (e) { nav.scrollLeft = Math.max(0, want); } }
 }
 let hsBusy = 0;
 window.addEventListener('scroll', () => { const n = $('#hnav'); if (n) n.classList.toggle('stuck', n.getBoundingClientRect().top <= 1 && window.scrollY > 4); }, { passive: true });
@@ -6793,7 +6823,7 @@ function playlistsView() {
   const smart = (kind, title, n, icon, cls) => `<article class="pl-smart ${cls}" data-act="open-col" data-kind="${kind}" data-id="" tabindex="0" role="link" aria-label="${title}"><span class="pl-sico">${ico(icon, kind === 'liked' ? 'solid' : '')}</span><div><b>${title}</b><small>${plural(n, 'song')}</small></div></article>`;
   let h = `<div class="pl-smarts">${smart('liked', 'Liked songs', lk.length, 'heart', 'liked')}${smart('recent', 'Recently played', rc.length, 'clock', 'recent')}</div>`;
   h += spSection();
-  h += `<div class="pl-head"><h2>Your playlists</h2><button class="pl-new" data-act="pl-new-menu">${ico('plus')}New</button></div>`;
+  h += `<div class="pl-head"><h2>Your playlists</h2><button class="pl-new" data-act="new-playlist">${ico('plus')}New</button></div>`;
   h += playlists.length ? `<div class="a-grid">${playlists.map(playlistCard).join('')}</div>`
     : `<div class="pl-empty"><div class="bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div><h3>Make your first playlist</h3><p>Gather your favourite songs in one place.</p><button class="btn primary" data-act="new-playlist">${ico('plus')}Create playlist</button></div>`;
   return h;
@@ -8039,7 +8069,6 @@ function act(a, el) {
     case 'tp-clear': tasteSet(el.dataset.k, el.dataset.key, '', ''); break;
     case 'tp-cycle': { const c = pref(TASTE[el.dataset.k], el.dataset.key); tasteSet(el.dataset.k, el.dataset.key, c === '' ? '+' : '-', el.dataset.n); break; }
     case 'tp-reset': tasteReset(); break;
-    case 'pl-new-menu': openMenu(el, [{ label: 'New playlist', icon: 'plus', run: () => createPlaylist() }, { label: 'Create a Smart Mix', icon: 'star', run: () => spEdit(null, { name: 'My Smart Mix', match: 'all', rules: [{ f: 'genre', o: 'is', v: '' }], sort: 'added', limit: 100 }) }], 'New'); break;
     case 'sp-new': spNew(el); break;
     case 'sp-edit': spEdit(el.dataset.id); break;
     case 'sp-menu': spMenu(el.dataset.id, el); break;

@@ -41,3 +41,10 @@ DESIGN UPGRADE (same 3.17 package)
 - "Curated for you", "Based on your taste" and "Discover" are now ONE section, "Made for you": featured Smart Mix, then Familiar / Your mixes / Discover rails with one art language. Mixes that overlap >50% and albums already in Recent activity are not repeated.
 - Smart Mix bug causes: (1) Android MediaStore DATE_ADDED is in SECONDS but was compared as milliseconds, so every "Recently added" rule matched nothing; (2) no Country/Region rule, and region data only kept "Africa" (country "Tunisia" was never matchable); (3) no "more than" operator; (4) "is not" matched songs with no metadata; (5) genre compare was not whitespace/hyphen tolerant; (6) empty results were saved silently.
 - Fixes: seconds->ms at load and in the rule; new Country/Region rule (country, subregion, region); more than/fewer than; unknown metadata never matches; normalised compare; empty result is not saved and says which rule fits nothing; Smart Mixes have Refresh and a "Mixed up" order; Playlists > New offers "Create a Smart Mix".
+
+3.17 - Final Home design, navigator and Smart Mix corrections
+- Recent activity: 2 compact horizontal cards (cover flush left, title right) + 3 vertical cards (artwork, title, type label). Real playlist/album/artist/Smart Mix/song; gaps filled with real library items; no "May you like".
+- Navigator: one floating dark capsule, separate tabs, rounded green-accent active pill that glides; selected tab stays in view.
+- Playlists > New creates only a normal playlist. The manual Smart Mix creation entries (menu item and the Smart playlists "New" button) are removed; existing Smart Mixes remain listed, playable, refreshable and editable.
+- Made for you: featured Smart Mix + one rail of uniform cards (Familiar / Mix / Discover badges).
+- Rule engine fixes from the previous step (seconds vs milliseconds, country/region, operators, unknown metadata, empty results) stay in place.
