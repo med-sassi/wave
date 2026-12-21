@@ -55,3 +55,8 @@ DESIGN UPGRADE (same 3.17 package)
 - Continue listening made quieter (flat charcoal, smaller cover/play button, thin progress).
 - Rectangular artwork forced (no circular crops) in Recent activity and Made for you.
 - Capsule navigator, bottom nav spacing, Smart Mix feature and automatic generation unchanged; Quick picks and manual Smart Mix creation stay removed.
+
+== Home top section refinement ==
+- "Recent activity" heading removed; the six cards sit directly under the navigator.
+- Order: header, navigator, six cards, Continue listening, Made for you, other sections.
+- Cards compacted: two columns, 50px high, 40px square artwork, 12.5px titles, 6px gaps, 8px corners. Content logic unchanged.

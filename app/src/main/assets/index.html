@@ -2609,6 +2609,15 @@ dialog.alp-dlg::after,dialog.alp-dlg::before{display:none!important;content:none
 .rs-play{width:42px;height:42px;box-shadow:none}
 .rs-play svg{width:19px;height:19px}
 .rs-bar{left:12px;right:12px;bottom:6px;height:2px}
+/* 3.17h compact top cards */
+.ra{margin:2px 0 0}
+.ra-grid{gap:6px}
+.ra-h{height:50px;padding:0 8px 0 5px;border-radius:8px;gap:0;align-items:center}
+.ra-ha{width:40px;height:40px;border-radius:6px}
+.ra-ht{margin-left:9px;gap:0}
+.ra-ht b{font-size:12.5px;line-height:1.15}
+.ra-ht small{font-size:8.5px;letter-spacing:.06em}
+.ra+.resume{margin-top:16px}
 </style>
 </head>
 <body>
@@ -6106,7 +6115,7 @@ function recentActivity() {                                        // Spotify-st
   if (out.length < 2) return '';
   const act = x => x.kind === 'song' ? `data-act="play-card" data-list="recent" data-id="${esc(x.id)}"` : `data-act="open-col" data-kind="${x.kind}" data-id="${esc(x.id)}"` + (x.kind === 'playlist' || x.kind === 'album' ? ` data-lp="${x.kind}"` : '');
   const h = x => `<button class="ra-h" ${act(x)}><span class="ra-ha">${x.art}</span><span class="ra-ht"><b class="trunc2" dir="auto">${esc(x.title)}</b><small>${x.tag}</small></span></button>`;
-  return section('Recent activity', `<div class="ra"><div class="ra-grid">${out.map(h).join('')}</div></div>`);
+  return `<div class="ra"><div class="ra-grid">${out.map(h).join('')}</div></div>`;
 }
 function recentlyAddedSection() {
   const idx = albumIndex(), al = idx.list.slice().sort((a, b) => b.added - a.added).slice(0, 8), seen = new Set(al.map(a => a.id)), items = al.map(a => ({ t: a.added, h: hmCard({ k: 'album', id: a.id, title: a.title, sub: a.artist || 'Album', art: albumArt(a) }) }));
@@ -6809,8 +6818,8 @@ function homeBodyHTML() {
     return continueCard() + recentlyPlayedSection() + recentlyAddedSection() + section('Your songs', rows(all, 'all', 12), all.length > 12 ? `<button class="link-btn" data-act="see-all">See all ${all.length}</button>` : '');
   }
   qaSet = new Set();
-  let h = continueCard();
-  h += recentActivity() + madeForYou() + recentlyPlayedSection() + recentlyAddedSection() + yourAlbumsSection() + favArtistsSection();
+  let h = recentActivity() + continueCard();
+  h += madeForYou() + recentlyPlayedSection() + recentlyAddedSection() + yourAlbumsSection() + favArtistsSection();
   h += section('Your songs', rows(all, 'all', 8), all.length > 8 ? `<button class="link-btn" data-act="see-all">See all ${all.length}</button>` : '');
   return h;
 }
