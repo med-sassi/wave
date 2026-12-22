@@ -2618,6 +2618,40 @@ dialog.alp-dlg::after,dialog.alp-dlg::before{display:none!important;content:none
 .ra-ht b{font-size:12.5px;line-height:1.15}
 .ra-ht small{font-size:8.5px;letter-spacing:.06em}
 .ra+.resume{margin-top:16px}
+/* 3.17.1 smart playlist builder */
+.sp-grp{padding:14px;border-radius:18px;background:rgba(255,255,255,.04);box-shadow:inset 0 0 0 1px rgba(255,255,255,.06);margin:10px 0}
+.sp-grp.excl{box-shadow:inset 0 0 0 1px rgba(255,120,120,.28)}
+.sp-ghead{display:flex;align-items:center;justify-content:space-between}.sp-ghead h4{margin:0}
+.sp-gopts{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 4px}
+.sp-seg{display:flex;gap:6px;flex-wrap:wrap}.sp-seg .chip{height:32px;padding:0 12px;font-size:12.5px}
+.sp-gjoin{display:flex;justify-content:center;margin:2px 0}.sp-gjoin span{padding:3px 14px;border-radius:999px;font-size:11.5px;font-weight:800;letter-spacing:.1em;color:var(--acc);background:color-mix(in srgb,var(--acc) 14%,transparent)}
+.sp-expr{margin:0 0 6px;font-size:13px;color:var(--muted);line-height:1.4}
+.sp-pv{display:flex;flex-direction:column}.sp-pvr{display:flex;align-items:center;gap:10px;padding:6px 0}.sp-pva{flex:none;width:38px;height:38px;border-radius:8px;overflow:hidden;background:#15151a}.sp-pva .art{width:100%;height:100%;border-radius:0}
+.sp-rule optgroup{background:#1a1b20;color:var(--muted)}
+/* 3.17.1 welcome + backup preview */
+.welcome{position:fixed;inset:0;z-index:9000;background:#0b0c0f;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.welcome[hidden]{display:none}
+.wl-in{max-width:520px;margin:0 auto;padding:calc(28px + env(safe-area-inset-top)) 20px calc(28px + env(safe-area-inset-bottom))}
+.wl-brand{display:flex;align-items:center;justify-content:center;gap:10px;margin:18px 0 28px}.wl-brand .logo{width:44px;height:44px}.wl-brand b{font-size:28px;letter-spacing:-.03em}
+.welcome h1{text-align:center;font-size:30px;letter-spacing:-.03em;margin:0 0 8px}.welcome h2{font-size:20px;margin:0}
+.wl-p{text-align:center;color:var(--muted);font-size:15px;line-height:1.45;margin:0 0 22px}
+.wl-opts,.wl-list{display:flex;flex-direction:column;gap:10px}
+.wl-opt,.wl-row{display:flex;align-items:center;gap:12px;width:100%;padding:16px;border-radius:16px;background:#17181c;color:var(--text);text-align:left;box-shadow:inset 0 0 0 1px rgba(255,255,255,.06)}
+.wl-opt:disabled{opacity:.45}
+.wl-opt.fresh{background:color-mix(in srgb,var(--acc) 12%,#14161a)}
+.wl-ot{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}.wl-ot b,.wl-rt b{font-size:16px;font-weight:720}.wl-ot small,.wl-rt small{font-size:12.5px;color:var(--muted);line-height:1.4}
+.wl-opt .chev{width:18px;height:18px;transform:rotate(180deg);color:var(--muted);flex:none}
+.wl-top{display:flex;align-items:center;gap:8px;margin:10px 0 14px}
+.wl-rt{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.wl-st{flex:none;font-size:11.5px;font-weight:750;padding:3px 9px;border-radius:999px}.wl-st.ok{color:var(--acc);background:color-mix(in srgb,var(--acc) 14%,transparent)}.wl-st.bad{color:#ff9d8f;background:rgba(255,120,100,.12)}
+.wl-row.bad{opacity:.7}
+body.wl-on{overflow:hidden}
+.bkp-dlg .dlg{max-width:420px}
+.bkp-sub{color:var(--muted);font-size:13px;margin:2px 0 12px}
+.bkp-r{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid rgba(255,255,255,.06);font-size:14px}.bkp-r span{color:var(--muted)}
+.bkp-h{margin:14px 0 2px;font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.bkp-err{margin:14px 0 4px;color:#ff9d8f;font-size:14px;line-height:1.4}.bkp-note{margin:10px 0 0;color:var(--muted);font-size:13px}
+.bk-latest{margin:0 0 10px}.bk-sub{margin-top:18px}
 </style>
 </head>
 <body>
@@ -2839,6 +2873,8 @@ dialog.alp-dlg::after,dialog.alp-dlg::before{display:none!important;content:none
   </div>
 </dialog>
 
+<dialog id="bkPrevDlg" class="bkp-dlg"><div class="dlg" id="bkPrevRoot"></div></dialog>
+<div id="welcome" class="welcome" hidden></div>
 <dialog id="confirmDlg">
   <form class="dlg" method="dialog" id="confirmForm">
     <div id="confirmBadge" class="prot-badge" hidden></div>
@@ -6537,7 +6573,6 @@ function specialDetailHTML(kind, id, name, key, ids, total, label, desc) {
   h += `<div class="sh-bar"><button class="btn-wide play" data-act="play-list" data-list="${esc(key)}" ${ids.length ? '' : 'disabled'}>${ico('play', 'fillicon')}Play</button>
     <button class="sh-ib" data-act="shuffle-list" data-list="${esc(key)}" aria-label="Shuffle" title="Shuffle" ${ids.length ? '' : 'disabled'}>${ico('shuffle')}</button>
     ${D ? `<button class="sh-ib" data-act="cur-refresh" data-id="${id}" aria-label="Refresh mix" title="Refresh mix">${ico('repeat')}</button>` : ''}
-    ${sp ? `<button class="sh-ib" data-act="sp-refresh" data-id="${esc(id)}" aria-label="Refresh" title="Refresh">${ico('repeat')}</button>` : ''}
     <button class="sh-ib" data-act="${D ? 'cur-menu' : 'sp-menu'}" data-id="${esc(id)}" aria-haspopup="menu" aria-label="More options" title="More options">${ico('more')}</button></div>`;
   if (sp) h += `<div class="sh-rules"><button class="btn small" data-act="sp-edit" data-id="${esc(id)}">${ico('edit')}Edit rules</button><span class="sh-note">Updates by itself as your music changes.</span></div>`;
   if (id === 'smart' && D) h += `<div class="sh-mode"><span>Mix style</span><div class="chips bal" role="radiogroup" aria-label="Mix balance">${[['familiar', 'Familiar'], ['balanced', 'Balanced'], ['discovery', 'Discovery']].map(([k, l]) => `<button class="chip${TASTE.bal === k ? ' on' : ''}" role="radio" aria-checked="${TASTE.bal === k}" data-act="bal-set" data-v="${k}">${l}</button>`).join('')}</div></div>`;
@@ -6549,76 +6584,122 @@ function setBalance(v) {
   TASTE.bal = v; saveTaste(); if (view.name === 'mix' || view.name === 'home') renderView(); if ($('#settingsDlg').open) renderSettings();
 }
 
-/* ----- smart playlists: rules, not songs; they follow the library, your history and your favorites ----- */
+/* ----- smart playlists: rules, not songs; they follow the library, your history and your favorites -----
+   One evaluation engine (spEval) is used by the playlist, the preview, the counters and the tests.
+   A playlist is  GROUP (op) [exclude]  gj  GROUP ...   where each group is its own AND / OR list of conditions.
+   Nothing is stored except the rules: the songs are worked out from the library every time, so nothing can go stale or be duplicated. */
+const TXT_OPS = [['is', 'is'], ['not', 'is not'], ['has', 'contains'], ['hasnot', 'does not contain']];
+const NUM_OPS = [['>=', 'at least'], ['>', 'more than'], ['<=', 'at most'], ['<', 'fewer than'], ['=', 'exactly']];
 const SP_FIELDS = {
-  genre: { l: 'Genre', t: 'text', ops: [['is', 'is'], ['not', 'is not']] },
-  artist: { l: 'Artist', t: 'text', ops: [['is', 'is'], ['not', 'is not']] },
-  album: { l: 'Album', t: 'text', ops: [['is', 'is'], ['not', 'is not']] },
-  region: { l: 'Country / region', t: 'text', ops: [['is', 'is'], ['not', 'is not']] },
-  plays: { l: 'Times played', t: 'num', ops: [['>=', 'at least'], ['>', 'more than'], ['<=', 'at most'], ['<', 'fewer than'], ['=', 'exactly']] },
-  lastplayed: { l: 'Last played', t: 'days', ops: [['within', 'in the last'], ['before', 'not in the last'], ['never', 'never']] },
-  added: { l: 'Added to Wave', t: 'days', ops: [['within', 'in the last']] },
-  fav: { l: 'Favorites', t: 'sel', ops: [['is', 'is']], vals: [['liked', 'a liked song'], ['artist', 'by a favorite artist'], ['either', 'liked or by a favorite artist']] }
+  title: { l: 'Title', t: 'text', ops: TXT_OPS, grp: 'Music' },
+  artist: { l: 'Artist', t: 'text', ops: TXT_OPS, grp: 'Music' },
+  album: { l: 'Album', t: 'text', ops: TXT_OPS, grp: 'Music' },
+  genre: { l: 'Genre', t: 'text', ops: TXT_OPS, grp: 'Music' },
+  year: { l: 'Year', t: 'year', ops: [['=', 'equal to'], ['>', 'greater than'], ['<', 'less than'], ['>=', 'at least'], ['<=', 'at most']], grp: 'Music' },
+  duration: { l: 'Duration', t: 'min', ops: [['>', 'longer than'], ['<', 'shorter than']], grp: 'Music' },
+  region: { l: 'Country / region', t: 'text', ops: [['is', 'is'], ['not', 'is not']], grp: 'Music' },
+  plays: { l: 'Times played', t: 'num', ops: NUM_OPS, grp: 'Listening' },
+  lastplayed: { l: 'Last played', t: 'days', ops: [['within', 'in the last'], ['before', 'not in the last'], ['never', 'never']], grp: 'Listening' },
+  added: { l: 'Added to Wave', t: 'days', ops: [['within', 'in the last'], ['before', 'not in the last']], grp: 'Listening' },
+  fav: { l: 'Favorite', t: 'sel', ops: [['is', 'is']], vals: [['liked', 'Yes, a liked song'], ['notliked', 'No, not liked'], ['artist', 'By a favorite artist'], ['either', 'Liked or by a favorite artist']], grp: 'Preferences' },
+  prefart: { l: 'Artist preference', t: 'sel', ops: [['is', 'is']], vals: [['+', 'an included (prioritized) artist'], ['-', 'an excluded artist']], grp: 'Preferences' },
+  prefgen: { l: 'Genre preference', t: 'sel', ops: [['is', 'is']], vals: [['+', 'an included (prioritized) genre'], ['-', 'an excluded genre']], grp: 'Preferences' }
 };
 const SP_TPL = {
-  most: { name: 'Most played', match: 'all', rules: [{ f: 'plays', o: '>=', v: '2' }], sort: 'plays', limit: 50 },
-  new: { name: 'Recently added', match: 'all', rules: [{ f: 'added', o: 'within', v: '30' }], sort: 'added', limit: 100 },
-  never: { name: 'Never played', match: 'all', rules: [{ f: 'lastplayed', o: 'never', v: '' }, { f: 'plays', o: '=', v: '0' }], sort: 'added', limit: 100 },
-  forgotten: { name: 'Forgotten favorites', match: 'all', rules: [{ f: 'plays', o: '>=', v: '3' }, { f: 'lastplayed', o: 'before', v: '30' }], sort: 'plays', limit: 50 },
-  favart: { name: 'Favorite artists', match: 'all', rules: [{ f: 'fav', o: 'is', v: 'artist' }], sort: 'name', limit: 200 }
+  most: { name: 'Most played', rules: [{ f: 'plays', o: '>=', v: '2' }], sort: 'plays' },
+  new: { name: 'Recently added', rules: [{ f: 'added', o: 'within', v: '30' }], sort: 'added' },
+  never: { name: 'Never played', rules: [{ f: 'lastplayed', o: 'never', v: '' }, { f: 'plays', o: '=', v: '0' }], sort: 'added' },
+  forgotten: { name: 'Forgotten favorites', rules: [{ f: 'plays', o: '>=', v: '3' }, { f: 'lastplayed', o: 'before', v: '30' }], sort: 'plays' },
+  favart: { name: 'Favorite artists', rules: [{ f: 'fav', o: 'is', v: 'artist' }], sort: 'name' }
 };
-function spSanitize(s) {
-  if (!s || typeof s !== 'object' || typeof s.id !== 'string') return null;
-  const rules = (Array.isArray(s.rules) ? s.rules : []).filter(r => r && SP_FIELDS[r.f] && SP_FIELDS[r.f].ops.some(o => o[0] === r.o)).map(r => ({ f: r.f, o: r.o, v: String(r.v == null ? '' : r.v).slice(0, 80) })).slice(0, 8);
-  return { id: s.id.slice(0, 40), name: String(s.name || 'Smart playlist').trim().slice(0, 60) || 'Smart playlist', match: s.match === 'any' ? 'any' : 'all', rules, tpl: SP_TPL[s.tpl] ? s.tpl : undefined, sort: ['plays', 'recent', 'added', 'name', 'mix'].includes(s.sort) ? s.sort : 'added', limit: Math.min(500, Math.max(5, Math.floor(Number(s.limit)) || 100)) };
+const SP_SORTS = ['plays', 'recent', 'added', 'name', 'year'];
+const SP_MAX_GROUPS = 6, SP_MAX_RULES = 10;
+const spReady = r => !!(r && SP_FIELDS[r.f] && (r.o === 'never' || SP_FIELDS[r.f].t === 'sel' || String(r.v == null ? '' : r.v).trim() !== ''));
+function spRuleClean(r) {
+  if (!r || !SP_FIELDS[r.f] || !SP_FIELDS[r.f].ops.some(o => o[0] === r.o)) return null;
+  const F = SP_FIELDS[r.f]; let v = String(r.v == null ? '' : r.v).slice(0, 80);
+  if (F.t === 'sel' && !F.vals.some(x => x[0] === v)) v = F.vals[0][0];
+  return { f: r.f, o: r.o, v };
 }
+function spSanitize(s) {                                          // also upgrades the old flat format {match, rules} into one group
+  if (!s || typeof s !== 'object' || typeof s.id !== 'string') return null;
+  let groups, gj = s.gj === 'or' ? 'or' : 'and';
+  if (Array.isArray(s.groups)) groups = s.groups.map(g => ({ op: g && g.op === 'or' ? 'or' : 'and', not: !!(g && g.not), rules: (Array.isArray(g && g.rules) ? g.rules : []).map(spRuleClean).filter(Boolean).slice(0, SP_MAX_RULES) }));
+  else groups = [{ op: s.match === 'any' ? 'or' : 'and', not: false, rules: (Array.isArray(s.rules) ? s.rules : []).map(spRuleClean).filter(Boolean).slice(0, SP_MAX_RULES) }];
+  groups = groups.slice(0, SP_MAX_GROUPS); if (!groups.length) groups = [{ op: 'and', not: false, rules: [] }];
+  return { id: s.id.slice(0, 40), v: 2, name: String(s.name || 'Smart playlist').trim().slice(0, 60) || 'Smart playlist', gj, groups, tpl: SP_TPL[s.tpl] ? s.tpl : undefined, sort: SP_SORTS.includes(s.sort) ? s.sort : 'added' };   // an old "mixed up" order was random; exact rules never are
+}
+const spRulesOf = sp => sp.groups.reduce((n, g) => n + g.rules.filter(spReady).length, 0);
 function spRuleOk(r, row, ctx) {
-  const v = String(r.v || '').trim(), vk = nameKey(v), id = row.id;
+  const v = String(r.v == null ? '' : r.v).trim(), vn = spNorm(v), vk = nameKey(v), id = row.id, t = row.t;
+  const text = (hay, exactKeyHit) => { const has = r.o === 'is' || r.o === 'not' ? exactKeyHit : hay.some(h => h.includes(vn)); return r.o === 'is' || r.o === 'has' ? has : !has; };
+  const num = (n, x) => r.o === '>' ? n > x : r.o === '>=' ? n >= x : r.o === '<' ? n < x : r.o === '<=' ? n <= x : n === x;
   switch (r.f) {
-    case 'genre': case 'region': { if (!vk) return false; const set = r.f === 'genre' ? (row.m ? Array.from(row.m.gl.keys()).map(spNorm) : []) : (row.m ? Array.from(row.m.pl) : []), has = set.includes(spNorm(v)); return r.o === 'is' ? has : set.length > 0 && !has; }   // unknown metadata never matches (not even "is not")
-    case 'artist': { const has = row.ak.includes(vk); return r.o === 'is' ? has : !has; }
-    case 'album': { const e = ctx.idx.byId.get(ctx.idx.trackAlb.get(id)), has = !!vk && (albKey(row.t.album || '') === albKey(v) || (e && albKey(e.title) === albKey(v))); return r.o === 'is' ? has : !has; }
-    case 'plays': { const n = Math.max(plays[id] || 0, famOf(id)), x = Math.floor(Number(v)); if (v === '' || !Number.isFinite(x)) return false; return r.o === '>' ? n > x : r.o === '>=' ? n >= x : r.o === '<' ? n < x : r.o === '<=' ? n <= x : n === x; }
+    case 'title': { if (!vn) return false; const names = [t.name, t.name0].filter(Boolean).map(spNorm); return text(names, names.includes(vn)); }
+    case 'genre': case 'region': {
+      if (!vn) return false;
+      const set = r.f === 'genre' ? (row.m ? Array.from(row.m.gl.keys()).map(spNorm) : []) : (row.m ? Array.from(row.m.pl) : []);
+      if (!set.length) return false;                                // unknown metadata never matches (not even "is not"): nothing is invented
+      return text(set, set.includes(vn));
+    }
+    case 'artist': { if (!vn) return false; const names = [t.artist].concat(t.artists || []).filter(Boolean).map(spNorm); return text(names, row.ak.includes(vk) || names.includes(vn)); }
+    case 'album': {
+      if (!vn) return false; const e = ctx.idx.byId.get(ctx.idx.trackAlb.get(id)), names = [t.album, e && e.title].filter(Boolean);
+      return text(names.map(spNorm), names.some(n => albKey(n) === albKey(v)));
+    }
+    case 'year': { const y = Math.floor(Number(v)); if (!t.year || !Number.isFinite(y) || v === '') return false; return num(t.year, y); }
+    case 'duration': { const m = Number(v); if (!(t.duration > 0) || !(m > 0)) return false; return num(t.duration / 60, m); }
+    case 'plays': { const n = Math.max(plays[id] || 0, famOf(id)), x = Math.floor(Number(v)); if (v === '' || !Number.isFinite(x)) return false; return num(n, x); }
     case 'lastplayed': { const lp = lastPlayed[id]; if (r.o === 'never') return !lp && !(plays[id] > 0); const d = Number(v); if (!(d > 0)) return false; return r.o === 'within' ? !!lp && ctx.now - lp <= d * DAY_MS : !lp ? plays[id] > 0 : ctx.now - lp > d * DAY_MS; }
-    case 'added': { const d = Number(v), ad = row.t.added < 1e11 ? row.t.added * 1000 : row.t.added; return d > 0 && !!ad && ctx.now - ad <= d * DAY_MS; }
-    case 'fav': { const lk = likedSet.has(id), fa = !!(row.m && row.m.fav); return v === 'liked' ? lk : v === 'artist' ? fa : lk || fa; }
+    case 'added': { const d = Number(v), ad = t.added < 1e11 ? t.added * 1000 : t.added; if (!(d > 0) || !ad) return false; return r.o === 'before' ? ctx.now - ad > d * DAY_MS : ctx.now - ad <= d * DAY_MS; }
+    case 'fav': { const lk = likedSet.has(id), fa = !!(row.m && row.m.fav); return v === 'liked' ? lk : v === 'notliked' ? !lk : v === 'artist' ? fa : lk || fa; }
+    case 'prefart': return row.ak.some(k => pref(TASTE.art, k) === v);
+    case 'prefgen': return !!row.m && Array.from(row.m.gl.keys()).some(k => pref(TASTE.gen, k) === v);
   }
   return false;
 }
+/* the single evaluator: does this song satisfy the whole expression? */
+function spEval(sp, row, ctx) {
+  const gs = sp.groups.map(g => ({ g, rs: g.rules.filter(spReady) })).filter(x => x.rs.length);
+  if (!gs.length) return false;
+  const res = gs.map(({ g, rs }) => { const ok = g.op === 'or' ? rs.some(r => spRuleOk(r, row, ctx)) : rs.every(r => spRuleOk(r, row, ctx)); return g.not ? !ok : ok; });
+  return sp.gj === 'or' ? res.some(Boolean) : res.every(Boolean);
+}
 function spIds(sp) {
-  if (!sp) return [];
-  const ctx = { idx: albumIndex(), now: Date.now() }, meta = tasteMeta(), rules = sp.rules.filter(r => r.o === 'never' || String(r.v).trim() !== '');
-  if (!rules.length) return [];
-  const out = [];
+  if (!sp || !sp.groups || !spRulesOf(sp)) return [];
+  const ctx = { idx: albumIndex(), now: Date.now() }, meta = tasteMeta(), out = [];
   tracks.forEach(t => {
     if (t.missing) return;
-    const row = { t, id: t.id, ak: tArtKeys(t), m: meta.byTrack.get(t.id) };
-    const ok = sp.match === 'any' ? rules.some(r => spRuleOk(r, row, ctx)) : rules.every(r => spRuleOk(r, row, ctx));
-    if (ok) out.push(t);
+    if (spEval(sp, { t, id: t.id, ak: tArtKeys(t), m: meta.byTrack.get(t.id) }, ctx)) out.push(t);
   });
-  const rsd = sp.id + '#' + (TASTE.rs['sp:' + sp.id] || 0), by = { mix: (a, b) => jit(b.id, rsd, 100) - jit(a.id, rsd, 100), plays: (a, b) => famOf(b.id) - famOf(a.id), recent: (a, b) => (lastPlayed[b.id] || 0) - (lastPlayed[a.id] || 0), added: (a, b) => (b.added || 0) - (a.added || 0), name: (a, b) => String(a.name).localeCompare(String(b.name)) };
-  return out.sort(by[sp.sort] || by.added).slice(0, sp.limit).map(t => t.id);
+  const by = { plays: (a, b) => famOf(b.id) - famOf(a.id), recent: (a, b) => (lastPlayed[b.id] || 0) - (lastPlayed[a.id] || 0), added: (a, b) => (b.added || 0) - (a.added || 0), name: (a, b) => String(a.name).localeCompare(String(b.name)), year: (a, b) => (b.year || 0) - (a.year || 0) };
+  const seen = new Set();
+  return out.sort((a, b) => (by[sp.sort] || by.added)(a, b) || String(a.name).localeCompare(String(b.name)) || (a.id < b.id ? -1 : 1)).filter(t => !seen.has(t.id) && seen.add(t.id)).map(t => t.id);
+}
+function spRuleText(r) {
+  const F = SP_FIELDS[r.f], o = F.ops.find(x => x[0] === r.o) || F.ops[0];
+  if (F.t === 'sel') return `${F.l} ${o[1]} ${(F.vals.find(x => x[0] === r.v) || [0, r.v])[1]}`;
+  if (r.o === 'never') return `${F.l} never`;
+  if (F.t === 'days') return `${F.l} ${o[1]} ${r.v} days`;
+  if (F.t === 'num') return `Played ${o[1]} ${r.v} ${r.v === '1' ? 'time' : 'times'}`;
+  if (F.t === 'min') return `${F.l} ${o[1]} ${r.v} min`;
+  return `${F.l} ${o[1]} ${r.v}`;
 }
 function spDescribe(sp) {
-  const rs = sp.rules.filter(r => r.o === 'never' || String(r.v).trim() !== '').map(r => {
-    const F = SP_FIELDS[r.f], o = F.ops.find(x => x[0] === r.o);
-    if (r.f === 'fav') return `Favorites: ${(F.vals.find(x => x[0] === r.v) || [0, r.v])[1]}`;
-    if (r.o === 'never') return `${F.l} never`;
-    if (F.t === 'days') return `${F.l} ${o[1]} ${r.v} days`;
-    if (F.t === 'num') return `Played ${o[1]} ${r.v} ${r.v === '1' ? 'time' : 'times'}`;
-    return `${F.l} ${o[1]} ${r.v}`;
-  });
-  return rs.length ? rs.join(sp.match === 'any' ? ' or ' : ' and ') : 'No conditions yet';
+  const gs = sp.groups.map(g => ({ g, rs: g.rules.filter(spReady) })).filter(x => x.rs.length);
+  if (!gs.length) return 'No conditions yet';
+  const one = gs.map(({ g, rs }) => { const t = rs.map(spRuleText).join(g.op === 'or' ? ' or ' : ' and '); return g.not ? `not (${t})` : gs.length > 1 && rs.length > 1 ? `(${t})` : t; });
+  return one.join(sp.gj === 'or' ? ' or ' : ' and ');
 }
 document.addEventListener('input', e => {
   const t = e.target;
   if (t.id === 'tpQ' && tp) { tp.q = t.value; $('#tpList').innerHTML = tpListHTML(); return; }
-  if (t.dataset && t.dataset.sp && spE) { if (t.dataset.sp === 'name') spE.name = t.value; else if (t.dataset.sp === 'v') spE.rules[+t.dataset.i].v = t.value; spCount(); }
+  if (t.dataset && t.dataset.sp && spE) { if (t.dataset.sp === 'name') spE.name = t.value; else if (t.dataset.sp === 'v') { const r = spE.groups[+t.dataset.g] && spE.groups[+t.dataset.g].rules[+t.dataset.i]; if (r) r.v = t.value; spPreview(); } }
 });
 document.addEventListener('change', e => {
   const t = e.target; if (!t.dataset || !t.dataset.sp || !spE || t.dataset.sp === 'name') return;
-  const r = spE.rules[+t.dataset.i]; if (!r) return;
-  if (t.dataset.sp === 'f') { r.f = t.value; r.o = SP_FIELDS[r.f].ops[0][0]; r.v = SP_FIELDS[r.f].t === 'sel' ? 'liked' : ''; }
+  const r = spE.groups[+t.dataset.g] && spE.groups[+t.dataset.g].rules[+t.dataset.i]; if (!r) return;
+  if (t.dataset.sp === 'f') { r.f = t.value; r.o = SP_FIELDS[r.f].ops[0][0]; r.v = SP_FIELDS[r.f].t === 'sel' ? SP_FIELDS[r.f].vals[0][0] : ''; }
   else if (t.dataset.sp === 'o') { r.o = t.value; if (r.o === 'never') r.v = ''; }
   else r.v = t.value;
   renderSP();
@@ -6634,16 +6715,16 @@ function spCard(sp, i) {
     <div class="a-name trunc" dir="auto">${n}</div><div class="a-sub">Smart · ${plural(ids.length, 'song')}${tot ? ' · ' + longTime(tot) : ''}</div></article>`;
 }
 function spSection() {
-  if (!TASTE.sp.length) return '';   // existing Smart Mixes stay reachable; there is no manual creation entry
-  return `<div class="pl-head"><h2>Smart mixes</h2></div>` +
-    (TASTE.sp.length ? `<div class="a-grid sp-grid">${TASTE.sp.map(spCard).join('')}</div>` : `<p class="sp-hint">Playlists that fill themselves from simple rules, like “never played” or “a genre you love”. Your ordinary playlists are never touched.</p>`);
+  if (!TASTE.sp.length) return '';
+  return `<div class="pl-head"><h2>Smart playlists</h2></div><div class="a-grid sp-grid">${TASTE.sp.map(spCard).join('')}</div>`;
 }
-let spE = null;
-function spNew(btn) {
-  const items = [['most', 'Most played'], ['new', 'Recently added'], ['never', 'Never played'], ['forgotten', 'Forgotten favorites'], ['favart', 'Favorite artists']].map(([k, l]) => ({ label: l, icon: 'star', run: () => spFromTpl(k) }));
-  items.push({ label: 'By genre…', icon: 'music', run: () => spEdit(null, { name: 'Genre playlist', match: 'all', rules: [{ f: 'genre', o: 'is', v: '' }], sort: 'added', limit: 100 }) });
-  items.push({ label: 'Custom rules (artist)…', icon: 'edit', run: () => spEdit(null, { name: 'My smart playlist', match: 'all', rules: [{ f: 'artist', o: 'is', v: '' }], sort: 'added', limit: 100 }) });
-  openMenu(btn, items, 'New smart playlist');
+let spE = null, spPvN = 25;
+const spBlank = () => ({ name: 'My smart playlist', gj: 'and', groups: [{ op: 'and', not: false, rules: [{ f: 'genre', o: 'is', v: '' }] }], sort: 'added' });
+function spNewMenu(btn) {                                       // "+" / "New" in Playlists: exactly three choices
+  openMenu(btn, [
+    { label: 'New Playlist', icon: 'playlist-add', run: () => createPlaylist() },
+    { label: 'New Album', icon: 'music', run: () => openAlbumEditor(null, null) },
+    { label: 'New Smart Playlist', icon: 'star', run: () => spEdit(null, spBlank()) }], 'Create');
 }
 function spFromTpl(k) {
   const t = SP_TPL[k], ex = TASTE.sp.find(s => s.tpl === k);
@@ -6654,15 +6735,16 @@ function spFromTpl(k) {
 }
 function spEdit(id, draft) {
   const sp = id ? spById(id) : null; if (id && !sp) return;
-  spE = Object.assign({ id: id || null }, JSON.parse(JSON.stringify(sp || draft)));
+  spE = Object.assign({ id: id || null }, JSON.parse(JSON.stringify(sp || draft))); spPvN = 25;
+  if (!spE.groups) spE = Object.assign(spE, spSanitize(Object.assign({ id: 'x' }, spE)), { id: id || null });
   renderSP(); $('#spDlg').showModal(); if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
 }
-function spValueHTML(r, i) {
-  const F = SP_FIELDS[r.f];
+function spValueHTML(r, g, i) {
+  const F = SP_FIELDS[r.f], d = `data-sp="v" data-g="${g}" data-i="${i}"`;
   if (r.o === 'never') return '';
-  if (F.t === 'sel') return `<select data-sp="v" data-i="${i}" aria-label="Value">${F.vals.map(([k, l]) => `<option value="${k}"${r.v === k ? ' selected' : ''}>${l}</option>`).join('')}</select>`;
-  if (F.t === 'num' || F.t === 'days') return `<span class="sp-num"><input data-sp="v" data-i="${i}" type="number" min="0" inputmode="numeric" value="${esc(r.v)}" placeholder="0" aria-label="${F.t === 'days' ? 'Days' : 'Times played'}"><em>${F.t === 'days' ? 'days' : 'times'}</em></span>`;
-  return `<input data-sp="v" data-i="${i}" type="text" list="spDl-${r.f}" value="${esc(r.v)}" placeholder="${F.l}" autocomplete="off" aria-label="${F.l}">`;
+  if (F.t === 'sel') return `<select ${d} aria-label="Value">${F.vals.map(([k, l]) => `<option value="${esc(k)}"${r.v === k ? ' selected' : ''}>${l}</option>`).join('')}</select>`;
+  if (F.t === 'num' || F.t === 'days' || F.t === 'year' || F.t === 'min') { const un = { days: 'days', num: 'times', year: '', min: 'minutes' }[F.t]; return `<span class="sp-num"><input ${d} type="number" min="0" ${F.t === 'min' ? 'step="0.5"' : ''} inputmode="${F.t === 'min' ? 'decimal' : 'numeric'}" value="${esc(r.v)}" placeholder="${F.t === 'year' ? 'e.g. 2015' : '0'}" aria-label="${F.l}">${un ? `<em>${un}</em>` : ''}</span>`; }
+  return `<input ${d} type="text" ${['genre', 'region', 'artist', 'album'].includes(r.f) ? `list="spDl-${r.f}"` : ''} value="${esc(r.v)}" placeholder="${F.l}" autocomplete="off" aria-label="${F.l}">`;
 }
 function spDatalists() {
   const meta = tasteMeta(), idx = albumIndex();
@@ -6671,45 +6753,60 @@ function spDatalists() {
     <datalist id="spDl-artist">${artistList().slice(0, 400).map(a => `<option value="${esc(a.name)}">`).join('')}</datalist>
     <datalist id="spDl-album">${idx.list.slice(0, 400).map(a => `<option value="${esc(a.title)}">`).join('')}</datalist>`;
 }
+const spFieldOpts = cur => ['Music', 'Listening', 'Preferences'].map(gr => `<optgroup label="${gr}">${Object.keys(SP_FIELDS).filter(k => SP_FIELDS[k].grp === gr).map(k => `<option value="${k}"${cur === k ? ' selected' : ''}>${SP_FIELDS[k].l}</option>`).join('')}</optgroup>`).join('');
 function renderSP() {
   const root = $('#spRoot'); if (!root || !spE) return;
-  const y0 = ($('#spBody') || {}).scrollTop || 0, s = spE;
+  const y0 = ($('#spBody') || {}).scrollTop || 0, s = spE, many = s.groups.length > 1;
+  const seg = (act, g, cur, opts) => `<div class="sp-seg" role="radiogroup">${opts.map(([k, l]) => `<button type="button" class="chip${cur === k ? ' on' : ''}" role="radio" aria-checked="${cur === k}" data-act="${act}" data-g="${g}" data-v="${k}">${l}</button>`).join('')}</div>`;
   root.innerHTML = `<div class="alp-top"><button type="button" class="pk2-ib" data-act="sp-close" aria-label="Back">${ico('chevron-left')}</button><h3>${s.id ? 'Edit smart playlist' : 'New smart playlist'}</h3><span class="alp-sp"></span></div>
     <div class="alp-body" id="spBody">
       <input class="alp-name sp-name" data-sp="name" value="${esc(s.name)}" placeholder="Playlist name" maxlength="60" autocomplete="off" aria-label="Playlist name">
-      <section class="alp-sec"><h4>Include songs that match</h4>
-        <div class="chips" role="radiogroup" aria-label="Match">${[['all', 'Match all rules'], ['any', 'Match any rule']].map(([k, l]) => `<button type="button" class="chip${s.match === k ? ' on' : ''}" role="radio" aria-checked="${s.match === k}" data-act="sp-match" data-v="${k}">${l}</button>`).join('')}</div>
-        <div class="sp-rules">${s.rules.map((r, i) => `${i ? `<div class="sp-join">${s.match === 'any' ? 'or' : 'and'}</div>` : ''}<div class="sp-rule"><select data-sp="f" data-i="${i}" aria-label="Condition">${Object.keys(SP_FIELDS).map(k => `<option value="${k}"${r.f === k ? ' selected' : ''}>${SP_FIELDS[k].l}</option>`).join('')}</select>
-          <select data-sp="o" data-i="${i}" aria-label="Operator">${SP_FIELDS[r.f].ops.map(o => `<option value="${o[0]}"${r.o === o[0] ? ' selected' : ''}>${o[1]}</option>`).join('')}</select>${spValueHTML(r, i)}
-          <button type="button" class="sp-x" data-act="sp-del-rule" data-i="${i}" aria-label="Remove condition">${ico('close')}</button></div>`).join('')}</div>
-        ${s.rules.length < 8 ? `<button type="button" class="ab" data-act="sp-add-rule">${ico('plus')}Add condition</button>` : ''}</section>
-      <section class="alp-sec"><h4>Order</h4><div class="chips" role="radiogroup" aria-label="Order">${[['added', 'Newest first'], ['plays', 'Most played'], ['recent', 'Recently played'], ['name', 'A to Z'], ['mix', 'Mixed up']].map(([k, l]) => `<button type="button" class="chip${s.sort === k ? ' on' : ''}" role="radio" aria-checked="${s.sort === k}" data-act="sp-sort" data-v="${k}">${l}</button>`).join('')}</div></section>
-      <p class="alp-note" id="spCount"></p>
-      <p class="alp-note">A smart playlist updates by itself when your library, listening or favorites change. It is separate from your playlists.</p>
+      ${s.groups.map((g, gi) => `${gi ? `<div class="sp-gjoin"><span>${s.gj === 'or' ? 'OR' : 'AND'}</span></div>` : ''}<section class="alp-sec sp-grp${g.not ? ' excl' : ''}" data-g="${gi}">
+        <div class="sp-ghead"><h4>${many ? 'Group ' + (gi + 1) : 'Conditions'}</h4>${many ? `<button type="button" class="sp-x" data-act="sp-del-group" data-g="${gi}" aria-label="Remove group ${gi + 1}">${ico('close')}</button>` : ''}</div>
+        <div class="sp-gopts">${seg('sp-gop', gi, g.op, [['and', 'Match all (AND)'], ['or', 'Match any (OR)']])}${seg('sp-gnot', gi, g.not ? '1' : '0', [['0', 'Include'], ['1', 'Exclude']])}</div>
+        <div class="sp-rules">${g.rules.map((r, i) => `${i ? `<div class="sp-join">${g.op === 'or' ? 'or' : 'and'}</div>` : ''}<div class="sp-rule"><select data-sp="f" data-g="${gi}" data-i="${i}" aria-label="Condition">${spFieldOpts(r.f)}</select>
+          <select data-sp="o" data-g="${gi}" data-i="${i}" aria-label="Operator">${SP_FIELDS[r.f].ops.map(o => `<option value="${o[0]}"${r.o === o[0] ? ' selected' : ''}>${o[1]}</option>`).join('')}</select>${spValueHTML(r, gi, i)}
+          <button type="button" class="sp-x" data-act="sp-del-rule" data-g="${gi}" data-i="${i}" aria-label="Remove condition">${ico('close')}</button></div>`).join('')}</div>
+        ${g.rules.length < SP_MAX_RULES ? `<button type="button" class="ab" data-act="sp-add-rule" data-g="${gi}">${ico('plus')}Add condition</button>` : ''}${g.not ? '<p class="alp-note">Songs matching this group are left out.</p>' : ''}</section>`).join('')}
+      ${many ? `<section class="alp-sec"><h4>Combine the groups with</h4>${seg('sp-gj', 0, s.gj, [['and', 'AND (all groups)'], ['or', 'OR (any group)']])}</section>` : ''}
+      ${s.groups.length < SP_MAX_GROUPS ? `<button type="button" class="ab" data-act="sp-add-group">${ico('plus')}Add group</button>` : ''}
+      <section class="alp-sec"><h4>Order</h4><div class="chips" role="radiogroup" aria-label="Order">${[['added', 'Newest first'], ['plays', 'Most played'], ['recent', 'Recently played'], ['name', 'A to Z'], ['year', 'Year']].map(([k, l]) => `<button type="button" class="chip${s.sort === k ? ' on' : ''}" role="radio" aria-checked="${s.sort === k}" data-act="sp-sort" data-v="${k}">${l}</button>`).join('')}</div></section>
+      <section class="alp-sec"><h4>Matching songs</h4><p class="sp-expr" id="spExpr"></p><p class="alp-note" id="spCount"></p><div class="sp-pv" id="spPv"></div></section>
+      <p class="alp-note">A smart playlist contains exactly the songs that fit its conditions. It updates by itself when your library, listening or favorites change, and never adds songs at random.</p>
       ${s.id ? '<button type="button" class="alp-del" data-act="sp-delete">Delete smart playlist</button>' : ''}${spDatalists()}
     </div>
     <div class="alp-foot"><button type="button" class="btn" data-act="sp-close">Cancel</button><button type="button" class="btn primary" data-act="sp-save">Save</button></div>`;
-  const nb = $('#spBody'); if (nb && y0) nb.scrollTop = y0; spCount();
+  const nb = $('#spBody'); if (nb && y0) nb.scrollTop = y0; spPreview();
 }
+const spDraft = () => spSanitize(Object.assign({}, spE, { id: 'x' }));
 function spDiagnose(sp) {                                       // why nothing matches, in words
-  const rules = sp.rules.filter(r => r.o === 'never' || String(r.v).trim() !== ''); if (!rules.length) return '';
-  const one = r => spIds(Object.assign({}, sp, { rules: [r], match: 'all', limit: 500 })).length;
-  const label = r => { const F = SP_FIELDS[r.f], o = F.ops.find(x => x[0] === r.o); return r.f === 'fav' ? 'Favorites' : r.o === 'never' ? `${F.l} never` : `${F.l} ${o[1]} ${r.v}`; };
-  const zero = rules.filter(r => one(r) === 0);
-  if (zero.length) return 'Nothing in your library fits: ' + zero.map(label).join(', ') + '. Check the spelling, or remove it.' + (sp.match === 'all' && rules.length > 1 ? ' Or switch to “Match any rule”.' : '');
-  if (sp.match === 'all' && rules.length > 1) return 'Each rule matches some songs, but no song fits all of them. Try “Match any rule”, or remove one rule.';
-  return '';
+  const gs = sp.groups.map(g => g.rules.filter(spReady)).filter(r => r.length); if (!gs.length) return '';
+  const one = r => spIds({ groups: [{ op: 'and', not: false, rules: [r] }], gj: 'and', sort: 'added' }).length;
+  const zero = [].concat(...gs).filter(r => one(r) === 0);
+  if (zero.length) return 'Nothing in your library fits: ' + zero.map(spRuleText).join('; ') + '. Check the spelling or remove it.';
+  return 'Each condition matches some songs, but no song fits the whole expression. Try OR instead of AND, or remove a condition.';
 }
-function spCount() { const e = $('#spCount'); if (e && spE) { const n = spIds(spSanitize(Object.assign({}, spE, { id: 'x' }))).length; e.textContent = n ? `${plural(n, 'song')} match right now.` : `No songs in your library match these rules yet. ${spDiagnose(spSanitize(Object.assign({}, spE, { id: 'x' })))}`; e.classList.toggle('warn', !n); } }
+function spPreview() {
+  const c = $('#spCount'), pv = $('#spPv'), ex = $('#spExpr'); if (!c || !spE) return;
+  const sp = spDraft(), ids = spRulesOf(sp) ? spIds(sp) : [];
+  if (ex) ex.textContent = spRulesOf(sp) ? spDescribe(sp) : '';
+  if (!spRulesOf(sp)) c.textContent = 'Add a condition with a value to see the matching songs.';
+  else c.textContent = ids.length ? `${plural(ids.length, 'song')} match right now.` : `No local tracks satisfy the current conditions. ${spDiagnose(sp)}`;
+  c.classList.toggle('warn', !!spRulesOf(sp) && !ids.length);
+  if (pv) pv.innerHTML = ids.slice(0, spPvN).map(id => { const t = T(id); return t ? `<div class="sp-pvr"><span class="sp-pva">${art(t)}</span><span class="alp-at"><b class="trunc" dir="auto">${esc(t.name)}</b><small class="trunc" dir="auto">${esc(t.artist || '')}</small></span></div>` : ''; }).join('') + (ids.length > spPvN ? `<button type="button" class="ab" data-act="sp-pv-more">Show more (${ids.length - spPvN} left)</button>` : '');
+}
+const spCount = spPreview;
 function spSave() {
   const sp = spSanitize(Object.assign({}, spE, { id: spE.id || 'sp-' + uid() }));
-  const real = sp.rules.filter(r => r.o === 'never' || r.v.trim() !== '');
-  if (!real.length) { toast('Add at least one condition with a value.'); return; }
-  sp.rules = real; if (spE.tpl) sp.tpl = spE.tpl;
-  if (!spIds(sp).length) { spCount(); const c = $('#spCount'); if (c) c.scrollIntoView({ block: 'center', behavior: 'smooth' }); toast('No songs in your library match these rules. Change them to save.'); return; }   // never a silently empty mix
-  const i = TASTE.sp.findIndex(s => s.id === sp.id); if (i >= 0) { sp.tpl = TASTE.sp[i].tpl; TASTE.sp[i] = sp; } else TASTE.sp.push(sp);
+  sp.groups.forEach(g => { g.rules = g.rules.filter(spReady); });
+  sp.groups = sp.groups.filter(g => g.rules.length);
+  if (!sp.groups.length) { toast('Add at least one condition with a value.'); return; }
+  if (spE.tpl) sp.tpl = spE.tpl;
+  const old = TASTE.sp.findIndex(s => s.id === sp.id); if (old >= 0) { sp.tpl = TASTE.sp[old].tpl; TASTE.sp[old] = sp; } else TASTE.sp.push(sp);
   if (!saveTaste()) return;
+  const n = spIds(sp).length;
   $('#spDlg').close(); spE = null;
+  if (!n) toast('Saved. No songs match yet; it fills itself when some do.', 4200);
   if (view.name === 'smart' && view.id === sp.id) renderView(); else go('smart', sp.id);
 }
 async function spDelete(id) {
@@ -6875,7 +6972,7 @@ function playlistsView() {
   h += spSection();
   h += `<div class="pl-head"><h2>Your playlists</h2><button class="pl-new" data-act="new-playlist">${ico('plus')}New</button></div>`;
   h += playlists.length ? `<div class="a-grid">${playlists.map(playlistCard).join('')}</div>`
-    : `<div class="pl-empty"><div class="bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div><h3>Make your first playlist</h3><p>Gather your favourite songs in one place.</p><button class="btn primary" data-act="new-playlist">${ico('plus')}Create playlist</button></div>`;
+    : `<div class="pl-empty"><div class="bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div><h3>Make your first playlist</h3><p>Gather your favourite songs in one place.</p><button class="btn primary" data-act="create-playlist">${ico('plus')}Create playlist</button></div>`;
   return h;
 }
 function libraryView() {
@@ -8119,16 +8216,21 @@ function act(a, el) {
     case 'tp-clear': tasteSet(el.dataset.k, el.dataset.key, '', ''); break;
     case 'tp-cycle': { const c = pref(TASTE[el.dataset.k], el.dataset.key); tasteSet(el.dataset.k, el.dataset.key, c === '' ? '+' : '-', el.dataset.n); break; }
     case 'tp-reset': tasteReset(); break;
-    case 'sp-new': spNew(el); break;
+    case 'sp-new': spNewMenu(el); break;
     case 'sp-edit': spEdit(el.dataset.id); break;
     case 'sp-menu': spMenu(el.dataset.id, el); break;
     case 'sp-close': $('#spDlg').close(); spE = null; break;
     case 'sp-save': spSave(); break;
     case 'sp-delete': spDelete(spE && spE.id); break;
-    case 'sp-add-rule': spE.rules.push({ f: 'artist', o: 'is', v: '' }); renderSP(); break;
-    case 'sp-del-rule': spE.rules.splice(+el.dataset.i, 1); renderSP(); break;
-    case 'sp-match': spE.match = el.dataset.v; renderSP(); break;
+    case 'sp-add-rule': { const g = spE.groups[+el.dataset.g]; if (g && g.rules.length < SP_MAX_RULES) g.rules.push({ f: 'artist', o: 'is', v: '' }); renderSP(); break; }
+    case 'sp-del-rule': { const g = spE.groups[+el.dataset.g]; if (g) g.rules.splice(+el.dataset.i, 1); renderSP(); break; }
+    case 'sp-add-group': if (spE.groups.length < SP_MAX_GROUPS) spE.groups.push({ op: 'and', not: false, rules: [{ f: 'artist', o: 'is', v: '' }] }); renderSP(); break;
+    case 'sp-del-group': if (spE.groups.length > 1) spE.groups.splice(+el.dataset.g, 1); renderSP(); break;
+    case 'sp-gop': spE.groups[+el.dataset.g].op = el.dataset.v === 'or' ? 'or' : 'and'; renderSP(); break;
+    case 'sp-gnot': spE.groups[+el.dataset.g].not = el.dataset.v === '1'; renderSP(); break;
+    case 'sp-gj': spE.gj = el.dataset.v === 'or' ? 'or' : 'and'; renderSP(); break;
     case 'sp-sort': spE.sort = el.dataset.v; renderSP(); break;
+    case 'sp-pv-more': spPvN += 25; spPreview(); break;
     case 'settings': setPage = 'home'; setAnim = false; renderSettings(); $('#settingsDlg').showModal(); break;
     case 'set-page': setNav(el.dataset.v); break;
     case 'bk-create': {
@@ -8148,6 +8250,15 @@ function act(a, el) {
       if (!wasOpen) { pop.hidden = false; pop.scrollIntoView({ block: 'nearest' }); }
       break;
     }
+    case 'bk-preview': { $$('.bk-pop').forEach(p => { p.hidden = true; }); const e = bkAll().find(x => x.name === el.dataset.name && x.src === el.dataset.src); if (e) bkPreview(bkInspect(e)); break; }
+    case 'bk-latest': bkRestoreLatest(); break;
+    case 'bkp-close': $('#bkPrevDlg').close(); break;
+    case 'bkp-restore': bkPrevRestore(); break;
+    case 'wl-latest': { const g = wlPick(wl.list); if (g) bkPreview(g); break; }
+    case 'wl-list': wl.screen = 'list'; renderWelcome(); break;
+    case 'wl-back': wl.screen = 'main'; renderWelcome(); break;
+    case 'wl-open': bkPreview(wl.list[+el.dataset.i]); break;
+    case 'wl-fresh': wlFresh(); break;
     case 'bk-restore': $$('.bk-pop').forEach(p => { p.hidden = true; }); restoreBackup(el.dataset.name); break;
     case 'bk-delete': $$('.bk-pop').forEach(p => { p.hidden = true; }); deleteBackup(el.dataset.name, el.dataset.title); break;
     case 'cache-clear':
@@ -8287,7 +8398,8 @@ function act(a, el) {
     case 'np-speed': speedMenu(el); break;
     case 'np-share': shareTrack(curId); break;
     case 'import': importTarget = null; $('#filePicker').click(); break;
-    case 'new-playlist': createPlaylist(); break;
+    case 'new-playlist': spNewMenu(el); break;
+    case 'create-playlist': createPlaylist(); break;
     case 'resume': { const id = (curId && tmap.has(curId)) ? curId : (recent[0] || tracks[0]?.id); if (!id) break; if (id === curId) togglePlay(); else playFromList('all', id); break; }
     case 'shuffle-all': playList('all', true); break;
     case 'play-list': playList(el.dataset.list, false); break;
@@ -8725,7 +8837,7 @@ $('#artistsDlg').addEventListener('close', () => { previewStop(true); save(true)
 
 /* ---------- settings ---------- */
 /* ===================== Wave 3.13: settings pages, backups, unavailable songs ===================== */
-const WAVE_VERSION = '3.17', BK_FORMAT = 1, BK_KEEP = 10, MISSING_KEY = 'wave.missing';
+const WAVE_VERSION = '3.17.1', BK_FORMAT = 1, BK_KEEP = 10, MISSING_KEY = 'wave.missing';
 const LOCAL_ID = /^a\d+$/;
 let setPage = 'home', setAnim = false, bkBusy = '';
 const bridge = fn => { try { return NATIVE && WaveNative[fn] ? WaveNative : null; } catch (e) { return null; } };
@@ -8850,11 +8962,11 @@ function waveExportData() { return buildBackup().bk; }
 window.__waveExport = () => buildBackup().json;
 
 function validateBackup(raw) {
-  const bad = error => ({ ok: false, error });
+  const bad = (error, kind) => ({ ok: false, error, kind: kind || 'damaged' });
   let bk; try { bk = JSON.parse(raw); } catch (e) { return bad('This backup is damaged and cannot be read.'); }
   if (!bk || typeof bk !== 'object' || bk.app !== 'Wave') return bad('This is not a Wave backup.');
   if (!Number.isInteger(bk.formatVersion) || bk.formatVersion < 1) return bad('This backup has no valid format version.');
-  if (bk.formatVersion > BK_FORMAT) return bad(`This backup was made by a newer version of Wave (format ${bk.formatVersion}). Update Wave to restore it.`);
+  if (bk.formatVersion > BK_FORMAT) return bad(`This backup was made by a newer version of Wave (format ${bk.formatVersion}). Update Wave to restore it.`, 'newer');
   if (!bk.storage || typeof bk.storage !== 'object' || Array.isArray(bk.storage) || !Array.isArray(bk.songs)) return bad('This backup is incomplete.');
   if (bk.checksum !== bkHash(JSON.stringify({ songs: bk.songs, native: bk.native, storage: bk.storage }))) return bad('This backup is damaged: its contents do not match.');
   const v8 = bk.storage[LS_KEY];
@@ -8904,7 +9016,8 @@ function applyStorage(S) {
   try {
     keys.forEach(k => {
       if (!(k in S)) { localStorage.removeItem(k); return; }
-      const v = S[k]; localStorage.setItem(k, typeof v === 'string' ? v : JSON.stringify(v));
+      const v = S[k], want = typeof v === 'string' ? v : JSON.stringify(v); localStorage.setItem(k, want);
+      if (localStorage.getItem(k) !== want) throw new Error('verify');        // what was written must read back exactly, or everything is rolled back
     });
     return true;
   } catch (e) {
@@ -8950,6 +9063,7 @@ async function deleteBackup(name, title) {
 }
 async function restoreBackup(name) {
   const b = bridge('backupRead'); if (!b || bkBusy) return;
+  { const e = bkAll().find(x => x.name === name && x.src === 'manual'); if (e) { bkPreview(bkInspect(e)); return; } }
   const raw = b.backupRead(name);
   if (!raw) { toast('This backup could not be read. It may have been removed.', 5000); return; }
   await runRestore(raw, { label: name, confirm: true, safety: true });
@@ -8969,6 +9083,7 @@ async function runRestore(raw, opts) {
       const lines = [`Backup from ${when} (Wave ${c.appVersion || '?'}).`, '', `${plural(st.playlists, 'playlist')}, ${plural(st.liked, 'liked song')}, ${plural(st.recent, 'recent song')}${st.pictures ? `, ${plural(st.pictures, 'artist picture')}` : ''}.`, '',
         'Restoring replaces your current playlists, liked songs, history, artist pictures and settings with this backup. Wave saves a safety copy of your current data first.'];
       if (st.missing) lines.push('', `${plural(st.missing, 'song')} ${st.missing === 1 ? 'is' : 'are'} not on this phone right now. ${st.missing === 1 ? 'It stays' : 'They stay'} in the playlists, greyed out, and ${st.missing === 1 ? 'is' : 'are'} matched again when the files come back.`);
+      if (opts.onAsk) opts.onAsk();
       if (!await confirmDialog({ title: 'Restore this backup?', text: lines.join('\n'), ok: 'Restore' })) return false;
     }
     if (opts.safety) {
@@ -8981,7 +9096,7 @@ async function runRestore(raw, opts) {
     if (nb && Number.isFinite(ms)) { try { nb.setMinSongSeconds(ms); } catch (e) {} }
     // the automatic recovery package must now follow the restored state: it is rewritten right after the reload
     autoRec = Object.assign(autoRec || { v: 1 }, { state: 'on', dirty: 1, sum: '', err: '', waiting: false, skipped: false, fail: '' }); saveAutoRec();
-    try { sessionStorage.setItem('wave.restored', JSON.stringify({ missing: st.missing, auto: !!opts.auto })); } catch (e) {}
+    try { sessionStorage.setItem('wave.restored', JSON.stringify({ missing: st.missing, auto: !!(opts.auto || opts.welcome) })); } catch (e) {}
     try { audio.pause(); } catch (e) {}
     reloading = true;
     if (!opts.auto) toast('Backup restored');
@@ -8990,6 +9105,109 @@ async function runRestore(raw, opts) {
   } catch (e) {
     saveLocked = false; toast('The restore failed. Your data was not changed.', 5500); return false;
   } finally { bkBusy = ''; if (!reloading) renderSettings(); }
+}
+
+
+/* ===================== Wave 3.17.1: backup versions, preview and the Welcome screen ===================== */
+function bkAll() {                                          // every saved version Wave can see: manual backups and automatic copies, newest first
+  const out = bkList().map(x => Object.assign({ src: 'manual' }, x));
+  const b = bridge('autoList'); if (b) { try { JSON.parse(b.autoList() || '[]').forEach(x => out.push(Object.assign({ src: 'auto' }, x))); } catch (e) {} }
+  const when = x => (x.created ? Date.parse(x.created) : 0) || x.modified || 0;
+  return out.sort((a, b2) => when(b2) - when(a));
+}
+function bkReadRaw(e) { try { const b = bridge(e.src === 'auto' ? 'autoRead' : 'backupRead'); return b ? String(e.src === 'auto' ? b.autoRead(e.name) : b.backupRead(e.name)) || '' : ''; } catch (x) { return ''; } }
+const bkFilled = bk => { const st = (bk.storage || {})[LS_KEY] || {}; return ((st.playlists || []).length + (st.liked || []).length + (st.recent || []).length + Object.keys(st.plays || {}).length) > 0; };
+function bkInspect(e) {                                     // reads and checks one version without changing anything
+  const raw = bkReadRaw(e);
+  if (!raw) return { e, raw, status: 'unreadable', error: 'This backup could not be read. It may have been removed.' };
+  const v = validateBackup(raw);
+  if (!v.ok) return { e, raw, status: v.kind === 'newer' ? 'newer' : 'damaged', error: v.error };
+  let stats = null; try { stats = planRestore(v.bk).stats; } catch (x) {}
+  return { e, raw, bk: v.bk, status: 'valid', filled: bkFilled(v.bk), stats };
+}
+const BK_STATUS = { valid: 'Valid', damaged: 'Damaged', newer: 'Needs a newer Wave', unreadable: 'Unreadable' };
+const bkWhenLong = x => { const d = x.created ? new Date(x.created) : new Date(x.modified); return isNaN(d) ? 'Unknown date' : `${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()} at ${pad2(d.getHours())}:${pad2(d.getMinutes())}`; };
+const bkVer = (x, bk) => (bk && bk.appVersion) || x.av || '';
+function bkPreviewHTML(i) {
+  const e = i.e, c = i.bk && i.bk.counts || {}, st = i.stats;
+  const row = (k, v) => `<div class="bkp-r"><span>${k}</span><b>${v}</b></div>`;
+  let h = `<h3 class="trunc2" dir="auto">${esc(bkTitle(e))}</h3><p class="bkp-sub">${esc(e.src === 'auto' ? 'Saved automatically by Wave' : e.name.includes('before-restore') ? 'Made by Wave before a restore' : e.name.includes('before-fresh') ? 'Kept by Wave when you started fresh' : 'Backup you made in Wave')}</p>`;
+  h += row('Created', esc(bkWhenLong(e))) + row('Wave version', esc(bkVer(e, i.bk) || 'Unknown')) + row('Format', e.fv || (i.bk && i.bk.formatVersion) || '?') + row('Size', fmtSize(e.size || (i.raw || '').length)) + row('Status', `<span class="${i.status === 'valid' ? 'bk-ok' : 'bk-warn'}">${BK_STATUS[i.status]}</span>`);
+  if (i.status !== 'valid') return h + `<p class="bkp-err" role="alert">${esc(i.error)}</p>`;
+  h += `<p class="bkp-h">Contains</p>` + row('Playlists', st ? st.playlists : c.playlists || 0) + row('Liked songs', st ? st.liked : c.liked || 0) + row('Recently played', st ? st.recent : c.recent || 0) + row('Artist pictures', st ? st.pictures : (c.artistPictures || 0) + (c.artistCovers || 0)) + row('Songs it refers to', st ? st.songs : c.songs || 0);
+  if (st) h += row('Found on this phone', st.matched) + (st.missing ? row('Not on this phone now', st.missing) : '');
+  if (!i.filled) h += `<p class="bkp-note">This copy holds no playlists, likes or history.</p>`;
+  return h;
+}
+let bkPrevI = null, bkPrevCb = null;
+function bkPreview(i, cb) {                                 // inspect first; Restore asks once more before anything changes
+  bkPrevI = i; bkPrevCb = cb || null;
+  $('#bkPrevRoot').innerHTML = `${bkPreviewHTML(i)}<div class="dlg-actions"><button class="btn" type="button" data-act="bkp-close">${i.status === 'valid' ? 'Back' : 'Close'}</button>${i.status === 'valid' ? '<button class="btn primary" type="button" data-act="bkp-restore">Restore this version</button>' : ''}</div>`;
+  if (!$('#bkPrevDlg').open) $('#bkPrevDlg').showModal();
+}
+async function bkPrevRestore() {
+  const i = bkPrevI; if (!i || i.status !== 'valid') return;
+  const had = hasUserData(), cb = bkPrevCb;
+  const ok = await runRestore(i.raw, { label: i.e.name, confirm: true, safety: had, welcome: !!wl, onAsk: () => { $('#bkPrevDlg').open && $('#bkPrevDlg').close(); } });
+  if (!ok && !$('#bkPrevDlg').open) $('#bkPrevDlg').showModal();
+  if (ok && cb) cb(true);
+}
+async function bkRestoreLatest() {
+  const all = bkAll(); let first = null;
+  for (const e of all) { const i = bkInspect(e); if (i.status !== 'valid') continue; if (i.filled) { first = i; break; } if (!first) first = i; }
+  if (!first) { toast(all.length ? 'None of the saved versions can be used. Nothing was changed.' : 'No backups found yet.', 4800); return; }
+  bkPreview(first);
+}
+
+/* ----- Welcome: first start, or data that was reset ----- */
+let wl = null;
+function wlPick(list) { let first = null; for (const i of list) { if (i.status !== 'valid') continue; if (i.filled) return i; if (!first) first = i; } return first; }
+function renderWelcome() {
+  const root = $('#welcome'); if (!root || !wl) return;
+  const good = wlPick(wl.list), n = wl.list.length;
+  const sumLine = i => { const st = i.stats || {}, c = i.bk.counts || {}; return [`${plural(st.playlists != null ? st.playlists : c.playlists || 0, 'playlist')}`, `${plural(st.liked != null ? st.liked : c.liked || 0, 'liked song')}`].join(' · '); };
+  if (wl.screen === 'list') {
+    root.innerHTML = `<div class="wl-in"><div class="wl-top"><button type="button" class="pk2-ib" data-act="wl-back" aria-label="Back">${ico('chevron-left')}</button><h2>Choose a version</h2></div>
+      <p class="wl-p">Pick the saved version you want. You can look inside it before anything is restored.</p>
+      <div class="wl-list">${wl.list.map((i, k) => `<button type="button" class="wl-row${i.status === 'valid' ? '' : ' bad'}" data-act="wl-open" data-i="${k}"><span class="wl-rt"><b class="trunc" dir="auto">${esc(bkTitle(i.e))}</b><small>${esc([bkVer(i.e, i.bk) ? 'Wave ' + bkVer(i.e, i.bk) : '', fmtSize(i.e.size || 0)].filter(Boolean).join(' · '))}</small></span><span class="wl-st ${i.status === 'valid' ? 'ok' : 'bad'}">${BK_STATUS[i.status]}</span></button>`).join('')}</div></div>`;
+    return;
+  }
+  root.innerHTML = `<div class="wl-in"><div class="wl-brand"><svg class="logo" aria-hidden="true"><use href="#i-logo"/></svg><b>wave.</b></div>
+    <h1>Welcome to Wave</h1><p class="wl-p">${n ? 'Wave found saved data on this phone. Choose how to start.' : 'Your music stays on this phone. Choose how to start.'}</p>
+    <div class="wl-opts">
+      <button type="button" class="wl-opt" data-act="wl-latest" ${good ? '' : 'disabled'}><span class="wl-ot"><b>Restore latest version</b><small>${good ? `${esc(bkTitle(good.e))}<br>${esc(['Wave ' + (bkVer(good.e, good.bk) || '?'), sumLine(good)].join(' · '))}` : n ? 'None of the saved versions can be used.' : 'No backups were found.'}</small></span>${ico('chevron-left', 'chev')}</button>
+      <button type="button" class="wl-opt" data-act="wl-list" ${n ? '' : 'disabled'}><span class="wl-ot"><b>Choose another version</b><small>${n ? plural(n, 'saved version') + ' available' : 'No backups were found.'}</small></span>${ico('chevron-left', 'chev')}</button>
+      <button type="button" class="wl-opt fresh" data-act="wl-fresh"><span class="wl-ot"><b>Start fresh</b><small>Empty playlists, default preferences and no history. Your existing backups are kept.</small></span>${ico('chevron-left', 'chev')}</button>
+    </div></div>`;
+}
+function showWelcome() {
+  return new Promise(res => {
+    const list = bkAll().map(bkInspect);
+    wl = { list, screen: 'main', done: res }; $('#welcome').hidden = false; document.body.classList.add('wl-on'); renderWelcome();
+  });
+}
+function hideWelcome() { const r = $('#welcome'); if (r) { r.hidden = true; r.innerHTML = ''; } document.body.classList.remove('wl-on'); const d = wl && wl.done; wl = null; if (d) d(); }
+/* A fresh start never destroys recoverable data: the newest usable automatic copy is first kept as a manual backup. */
+async function keepBeforeFresh() {
+  const cand = wlPick(wl.list.filter(i => i.e.src === 'auto' && i.status === 'valid')); if (!cand || !cand.filled) return true;
+  const have = bkList().filter(x => x.name.includes('before-fresh')).some(x => { const t = bkReadRaw({ src: 'manual', name: x.name }); return t && validateBackup(t).ok && JSON.parse(t).checksum === cand.bk.checksum; });
+  if (have) return true;
+  const d = new Date(), stem = `Wave_${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}_${pad2(d.getHours())}-${pad2(d.getMinutes())}-${pad2(d.getSeconds())}_before-fresh`;
+  const names = new Set(bkList().map(x => x.name)); let name = stem + '.json', k = 2; while (names.has(name)) name = `${stem}_${k++}.json`;
+  const b = bridge('backupWrite'); if (!b) return true;
+  if (String(b.backupWrite(name, cand.raw)) === 'ok') return true;
+  return await confirmDialog({ title: 'Could not keep a copy', text: 'Wave could not save a copy of your older data first (not enough storage). Your older saved copies are still there for now. Start fresh anyway?', ok: 'Start fresh', cancel: 'Go back', calm: true });
+}
+async function wlFresh() {
+  if (!await confirmDialog({ title: 'Start fresh?', text: 'Wave will start with empty playlists, default preferences and no listening history, and scan your music again. Your existing backups are not deleted.', ok: 'Start fresh', cancel: 'Go back', calm: true })) return;
+  if (!await keepBeforeFresh()) return;
+  const hid = (() => { const st = storageStatus(); return st.folderExists !== false && st.needs === 'folder'; })();   // old files Android hides from Wave: "Find previous data" stays offered
+  const unusable = wl.list.length && !wlPick(wl.list);       // saved versions exist but none can be used: "Find previous data" stays offered
+  autoRec = Object.assign(autoRec || { v: 1 }, { skipped: hid || !!unusable, hidden: hid, fail: unusable ? 'damaged' : '', waiting: false, dirty: 1 }); saveAutoRec();      // stays 'pending': nothing is saved automatically until the person answers the protection card
+  hideWelcome();
+  try { if (window.__waveSync) window.__waveSync(true); } catch (e) {}
+  toast('Starting fresh. Your backups were not touched.', 4200);
+  await protectCard();
 }
 
 /* ===================== Wave 3.14: automatic data preservation ===================== */
@@ -9085,6 +9303,7 @@ async function autoRecover(user) {
   if (autoRecBusy || !NATIVE) return; autoRecBusy = true;
   try {
     if (!user) { await waitPermission(45000); await waitLibrary(6000); }
+    if (!user && autoRec.state === 'pending' && !hasUserData()) { await showWelcome(); return; }          // first start or reset data: the person chooses
     const pk = findPackage();
     if (pk.raw) {
       if (user && hasUserData()) await runRestore(pk.raw, { label: 'auto-recover', confirm: true, safety: true });
@@ -9194,9 +9413,15 @@ function whenText(ms) {
   if (d.toDateString() === n.toDateString()) return `Today, ${t}`;
   return `${d.getDate()} ${MONTHS[d.getMonth()]}${d.getFullYear() !== n.getFullYear() ? ' ' + d.getFullYear() : ''}, ${t}`;
 }
+
+function bkRowHTML(x) {
+  const t = bkTitle(x), ver = x.av ? ` · Wave ${esc(x.av)}` : '', man = x.src !== 'auto';
+  return `<div class="set-row bk-row"><span class="sr-text"><b class="trunc" dir="auto">${esc(t)}</b><small>${esc(fmtSize(x.size || 0))}${ver}${x.name.includes('before-restore') ? ' · safety copy' : ''}</small></span><button class="icon-btn" data-act="bk-menu" aria-haspopup="menu" aria-label="Options for ${esc(t)}">${ico('more')}</button><div class="bk-pop" role="menu" hidden><button role="menuitem" data-act="${man ? 'bk-restore' : 'bk-preview'}" data-src="${x.src}" data-name="${esc(x.name)}">${ico('list')}Preview &amp; restore</button>${man ? `<button role="menuitem" class="danger" data-act="bk-delete" data-name="${esc(x.name)}" data-title="${esc(t)}">${ico('trash')}Delete</button>` : ''}</div></div>`;
+}
 const bkTitle = x => {
-  const d = x.created ? new Date(x.created) : new Date(x.modified);
-  return isNaN(d) ? 'Wave Backup' : `Wave Backup — ${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`;
+  const d = x.created ? new Date(x.created) : new Date(x.modified), n = x.name || '';
+  const kind = x.src === 'auto' ? 'Automatic copy' : n.includes('before-restore') ? 'Safety copy' : n.includes('before-fresh') ? 'Kept before starting fresh' : 'Wave Backup';
+  return isNaN(d) ? kind : `${kind} — ${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}, ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
 };
 
 /* ----- settings pages ----- */
@@ -9284,7 +9509,9 @@ function renderSettings() {
   </div><p class="note bk-foot">Wave keeps your latest data in the Downloads/Wave folder on your phone and saves it again whenever something changes. It stays there if you uninstall Wave, and Wave brings it back by itself after you install it again. Please don’t delete that folder.${sd.folder ? ` It is ${esc(sd.folder)}.` : ''}</p></section>
   <section class="set-group"><p class="set-title">Your backups</p>
   <button class="btn primary bk-create" data-act="bk-create" type="button">${ico('plus')}Create backup</button>
-  ${list.length ? `<div class="set-card">${list.map(x => `<div class="set-row bk-row"><span class="sr-text"><b class="trunc" dir="auto">${esc(bkTitle(x))}</b><small>${esc(backupWhen(x).split(' · ').pop())}${x.name.includes('before-restore') ? ' · safety copy' : ''} · ${fmtSize(x.size)}${x.fv ? ` · v${x.fv}` : ''}</small></span><button class="icon-btn" data-act="bk-menu" aria-haspopup="menu" aria-label="Options for ${esc(bkTitle(x))}">${ico('more')}</button><div class="bk-pop" role="menu" hidden><button role="menuitem" data-act="bk-restore" data-name="${esc(x.name)}">${ico('upload')}Restore</button><button role="menuitem" class="danger" data-act="bk-delete" data-name="${esc(x.name)}" data-title="${esc(bkTitle(x))}">${ico('trash')}Delete</button></div></div>`).join('')}</div>` : `<div class="set-card pad"><p class="note" style="margin:0">No backups yet.</p></div>`}
+  ${bkAll().length ? `<button class="set-row bk-latest" data-act="bk-latest">${ico('upload')}<span class="sr-text"><b>Restore latest backup</b><small>Look inside the newest usable version, then restore it</small></span></button>` : ''}
+  ${list.length ? `<div class="set-card">${list.map(x => bkRowHTML(Object.assign({ src: 'manual' }, x))).join('')}</div>` : `<div class="set-card pad"><p class="note" style="margin:0">No backups yet.</p></div>`}
+  ${(() => { const au = bkAll().filter(x => x.src === 'auto'); return au.length ? `<p class="set-title bk-sub">Automatic copies</p><div class="set-card">${au.map(bkRowHTML).join('')}</div>` : ''; })()}
   ${canFind ? `<p class="note bk-foot">Backups made before a reinstall show up here after “Find previous data” above.</p>` : ''}
   <p class="note bk-foot">Separate saved versions you can restore whenever you like. Your music files are not included. Wave keeps the latest ${BK_KEEP}; they are not affected by the automatic copy above.</p></section>`;
     }

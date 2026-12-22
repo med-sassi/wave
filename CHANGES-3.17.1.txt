@@ -1,0 +1,23 @@
+WAVE 3.17.1 — STABILITY, SMART PLAYLIST REBUILD & BACKUP RECOVERY
+
+SMART PLAYLIST (rebuilt)
+- One evaluation engine (spEval / spRuleOk) used by playlists, counters, preview and tests.
+- Expression model: groups of conditions. Inside a group: AND or OR. Between groups: AND or OR. Each group can be Include or Exclude (NOT). Up to 6 groups, 10 conditions each. Nested groups are NOT implemented (groups + exclude cover the spec examples without a harder UI).
+- Conditions: Title, Artist, Album, Genre (is / is not / contains / does not contain), Year (equal / greater / less / at least / at most), Duration (longer / shorter, minutes), Country/region, Times played, Last played (in the last / not in the last / never), Added to Wave, Favorite (yes / no / by a favorite artist), Artist preference and Genre preference (included / excluded in Music preferences). Unknown metadata (genre, year, region) never matches, not even "is not": nothing is invented.
+- Builder: name, add/remove/edit conditions and groups, live count, expression text and a list of the actual matching songs ("Show more"). No match: "No local tracks satisfy the current conditions" with the condition that matches nothing. No filler songs.
+- Playlists "+" / "New" (also sidebar and bottom bar) now show exactly: New Playlist, New Album, New Smart Playlist.
+- Saved: name, groups, operators, include/exclude, order. Only rules are stored; songs are computed from the live library, so scans, removals, metadata, favorites and history are always reflected and nothing is duplicated.
+- Old smart playlists (flat rules) upgrade automatically to one group; their old random "mixed up" order and 100-song cap are gone (exact matching never drops or randomizes songs).
+- Smart Mix (curated: Made for you, Refresh mix) is untouched.
+
+WELCOME / RECOVERY
+- Shown only on a first start or when Wave's data was reset (pending state with no user data). Normal launches go straight to Home.
+- Options: Restore latest version (name, date, Wave version, contents), Choose another version (name, date, Wave version, size, Valid / Damaged / Needs a newer Wave), Start fresh.
+- Every restore: validate, show contents (preview), confirm, restore, verify what was written (read back, automatic rollback if anything differs), reload and rescan.
+- Start fresh deletes nothing. The newest usable automatic copy is first kept as a manual backup (…_before-fresh). Automatic saving stays off until the Protect card is answered.
+- Damaged/newer backups are listed but cannot be restored; nothing is changed by looking at them.
+
+BACKUP & RESTORE PAGE
+- Clear names ("Wave Backup — 21 Dec 2026, 06:18", "Automatic copy", "Safety copy"), Wave version, size, "Restore latest backup", "Preview & restore" for any version incl. automatic copies, one confirmation before anything changes. Backup format unchanged (format 1).
+
+NOT CHANGED: playlists, albums, playback, notifications, audio focus, scanning (no Kotlin changes this version).
