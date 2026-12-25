@@ -230,7 +230,9 @@ class MainActivity : AppCompatActivity() {
             }
         })
 
-        askPermission()
+        // First launch after install: let the intro finish before the system permission box covers it.
+        if (prefs.getBoolean("asked", false)) askPermission()
+        else web.postDelayed({ if (!isFinishing && !isDestroyed) askPermission() }, 3600)
     }
 
     /** Asks Android for the highest refresh rate the screen supports (same resolution). */

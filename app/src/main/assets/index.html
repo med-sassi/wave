@@ -2710,7 +2710,10 @@ body.wl-on{overflow:hidden}
 #intro .in-sea svg{position:absolute;left:0;bottom:0;width:200%;height:100%;fill:none;stroke:#2ee087;stroke-width:2.5;animation:introFlow 2.4s linear .55s both}
 #intro .in-sea svg+svg{stroke:#12b8a0;opacity:.45;animation-name:introFlowBack}
 #intro.skip{animation:introFade .14s ease forwards}
-@keyframes introTile{from{opacity:0;transform:scale(0) rotate(-135deg);border-radius:64px}60%{opacity:1}}
+#intro:not(.go),#intro:not(.go) *{animation-play-state:paused!important}
+#intro .in-tile,#intro .in-tile i,#intro .in-ring,#intro .in-beat,#intro .in-word span,#intro .in-sea svg,#intro .in-stage{will-change:transform,opacity}
+html.intro-on body>*:not(#intro){visibility:hidden!important}   /* nothing else is painted while it plays */
+@keyframes introTile{from{opacity:0;transform:scale(0) rotate(-135deg)}60%{opacity:1}}
 @keyframes introPop{from{opacity:0;transform:translateY(-46px) scaleY(.2)}}
 @keyframes introDance{25%{transform:scaleY(1.45)}55%{transform:scaleY(.55)}80%{transform:scaleY(1.15)}}
 @keyframes introBeat{30%{transform:scale(1.09)}}
@@ -2739,12 +2742,21 @@ try {
 <body>
 <div id="intro" aria-hidden="true"><div class="in-sea"><svg viewBox="0 0 800 150" preserveAspectRatio="none"><path d="M0 82 q50 -70 100 0 q50 70 100 0 q50 -70 100 0 q50 70 100 0 q50 -70 100 0 q50 70 100 0 q50 -70 100 0 q50 70 100 0" vector-effect="non-scaling-stroke"/></svg><svg viewBox="0 0 800 150" preserveAspectRatio="none"><path d="M0 100 q50 -54 100 0 q50 54 100 0 q50 -54 100 0 q50 54 100 0 q50 -54 100 0 q50 54 100 0 q50 -54 100 0 q50 54 100 0" vector-effect="non-scaling-stroke"/></svg></div><div class="in-stage"><div class="in-mark"><span class="in-ring"></span><span class="in-ring"></span><span class="in-ring"></span><div class="in-beat"><div class="in-tile"><i></i><i></i><i></i><i></i></div></div></div><div class="in-word"><span>w</span><span>a</span><span>v</span><span>e</span><span>.</span></div></div></div>
 <script>
-/* Plays once per app launch (not again when Wave reloads after a restore). Tap to skip. */
+/* Plays once: the first time Wave is opened after installing. It starts only when startup work is done. Tap to skip. */
 (function () {
-  var el = document.getElementById('intro');
-  try { if (sessionStorage.getItem('wave.intro')) { el.remove(); return; } sessionStorage.setItem('wave.intro', '1'); } catch (e) {}
-  el.addEventListener('click', function () { el.classList.add('skip'); });
-  el.addEventListener('animationend', function (e) { if (e.target === el) el.remove(); });
+  var el = document.getElementById('intro'), root = document.documentElement, started = false;
+  try { if (localStorage.getItem('wave.intro')) { el.remove(); return; } localStorage.setItem('wave.intro', '1'); } catch (e) {}
+  root.classList.add('intro-on');
+  var reveal = function () { root.classList.remove('intro-on'); };
+  var end = function () { reveal(); el.remove(); };
+  var go = function () {
+    if (started) return; started = true;
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) { end(); return; }
+    el.classList.add('go'); setTimeout(reveal, 2400); setTimeout(end, 3100);
+  };
+  addEventListener('load', function () { requestAnimationFrame(function () { requestAnimationFrame(function () { setTimeout(go, 250); }); }); });
+  setTimeout(go, 4000);
+  el.addEventListener('click', function () { reveal(); el.classList.add('go', 'skip'); setTimeout(end, 160); });
 })();
 </script>
 <div id="welcome" class="welcome" hidden><div class="wl-in"><div class="wl-mid"><div class="wl-mark"><svg class="logo" aria-hidden="true"><use href="#i-logo"/></svg></div></div></div></div>
@@ -8951,7 +8963,7 @@ $('#artistsDlg').addEventListener('close', () => { previewStop(true); save(true)
 
 /* ---------- settings ---------- */
 /* ===================== Wave 3.13: settings pages, backups, unavailable songs ===================== */
-const WAVE_VERSION = '3.17.3', BK_FORMAT = 1, MISSING_KEY = 'wave.missing';
+const WAVE_VERSION = '3.17.4', BK_FORMAT = 1, MISSING_KEY = 'wave.missing';
 const LOCAL_ID = /^a\d+$/;
 let setPage = 'home', setAnim = false, bkBusy = '';
 const bridge = fn => { try { return NATIVE && WaveNative[fn] ? WaveNative : null; } catch (e) { return null; } };

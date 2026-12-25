@@ -1,0 +1,6 @@
+WAVE 3.17.4 — INTRO: FIRST LAUNCH ONLY, SMOOTHER
+- The intro plays only the first time Wave is opened after installing (also once after updating from an older version).
+- It waits for startup work to finish before moving; the app behind it is not painted while it plays.
+- Removed the one animated property that repainted every frame (corner radius).
+- First launch: the Android permission box appears after the intro, not on top of it.
+- Lag was not reproduced or measured on a device. Kotlin was not compiled here.
