@@ -44,6 +44,7 @@ button,input,select{font:inherit;color:inherit}
 button{cursor:pointer;background:none;border:0;padding:0;-webkit-tap-highlight-color:transparent}
 h1,h2,h3,p{margin:0}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+#settingsBody:focus-visible{outline:none}
 [hidden]{display:none!important}
 svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
 svg.i.fillicon{fill:currentColor;stroke:none}
@@ -2629,22 +2630,53 @@ dialog.alp-dlg::after,dialog.alp-dlg::before{display:none!important;content:none
 .sp-pv{display:flex;flex-direction:column}.sp-pvr{display:flex;align-items:center;gap:10px;padding:6px 0}.sp-pva{flex:none;width:38px;height:38px;border-radius:8px;overflow:hidden;background:#15151a}.sp-pva .art{width:100%;height:100%;border-radius:0}
 .sp-rule optgroup{background:#1a1b20;color:var(--muted)}
 /* 3.17.1 welcome + backup preview */
-.welcome{position:fixed;inset:0;z-index:9000;background:#0b0c0f;overflow-y:auto;-webkit-overflow-scrolling:touch}
-.welcome[hidden]{display:none}
-.wl-in{max-width:520px;margin:0 auto;padding:calc(28px + env(safe-area-inset-top)) 20px calc(28px + env(safe-area-inset-bottom))}
-.wl-brand{display:flex;align-items:center;justify-content:center;gap:10px;margin:18px 0 28px}.wl-brand .logo{width:44px;height:44px}.wl-brand b{font-size:28px;letter-spacing:-.03em}
-.welcome h1{text-align:center;font-size:30px;letter-spacing:-.03em;margin:0 0 8px}.welcome h2{font-size:20px;margin:0}
-.wl-p{text-align:center;color:var(--muted);font-size:15px;line-height:1.45;margin:0 0 22px}
-.wl-opts,.wl-list{display:flex;flex-direction:column;gap:10px}
-.wl-opt,.wl-row{display:flex;align-items:center;gap:12px;width:100%;padding:16px;border-radius:16px;background:#17181c;color:var(--text);text-align:left;box-shadow:inset 0 0 0 1px rgba(255,255,255,.06)}
-.wl-opt:disabled{opacity:.45}
-.wl-opt.fresh{background:color-mix(in srgb,var(--acc) 12%,#14161a)}
-.wl-ot{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}.wl-ot b,.wl-rt b{font-size:16px;font-weight:720}.wl-ot small,.wl-rt small{font-size:12.5px;color:var(--muted);line-height:1.4}
-.wl-opt .chev{width:18px;height:18px;transform:rotate(180deg);color:var(--muted);flex:none}
-.wl-top{display:flex;align-items:center;gap:8px;margin:10px 0 14px}
-.wl-rt{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
-.wl-st{flex:none;font-size:11.5px;font-weight:750;padding:3px 9px;border-radius:999px}.wl-st.ok{color:var(--acc);background:color-mix(in srgb,var(--acc) 14%,transparent)}.wl-st.bad{color:#ff9d8f;background:rgba(255,120,100,.12)}
-.wl-row.bad{opacity:.7}
+.bkp-load .spin,.bkg .spin{width:20px;height:20px;flex:none;border-radius:50%;border:2.5px solid rgba(255,255,255,.18);border-top-color:var(--acc);animation:wspin .8s linear infinite}
+#welcome.welcome{position:fixed;inset:0;z-index:9000;display:block;box-shadow:none;backdrop-filter:none;padding:0;border:0;border-radius:0;text-align:left;background:radial-gradient(120% 55% at 50% -8%,color-mix(in srgb,var(--acc) 13%,transparent),transparent 62%),#0b0c0f;overflow:hidden}
+#welcome.welcome[hidden]{display:none}
+html.wl-boot #welcome.welcome[hidden]{display:block}
+html.wl-boot body>*:not(.welcome):not(dialog):not(.toast):not(svg){visibility:hidden}
+.wl-in{display:flex;flex-direction:column;height:100%;max-width:440px;margin:0 auto;padding:calc(16px + env(safe-area-inset-top)) 22px calc(16px + env(safe-area-inset-bottom));overflow-y:auto}
+.wl-in.fwd{animation:wlIn .24s cubic-bezier(.2,.8,.2,1)}.wl-in.back{animation:wlBack .24s cubic-bezier(.2,.8,.2,1)}
+@keyframes wlIn{from{opacity:0;transform:translateX(18px)}}@keyframes wlBack{from{opacity:0;transform:translateX(-18px)}}
+.wl-mid{margin:auto 0;display:flex;flex-direction:column;align-items:center;text-align:center;width:100%}
+.wl-mark{width:64px;height:64px;margin-bottom:18px;flex:none}.wl-mark .logo{width:64px;height:64px;border-radius:19.2px}
+.bkp-r b .bk-ok{color:var(--acc)}.bkp-r b .bk-warn{color:#ffb454}
+.welcome h1{font-size:28px;font-weight:800;letter-spacing:-.035em;margin:0 0 6px}.welcome h2{font-size:19px;font-weight:750;margin:0}
+.welcome .wl-p{color:var(--muted);font-size:14.5px;line-height:1.45;margin:0 0 22px;max-width:320px}.welcome .wl-p.small{font-size:13px;margin:16px 0 12px}
+.wl-card{width:100%;padding:18px;border-radius:22px;background:#15171b;text-align:left;animation:wlIn .26s}
+.welcome .wl-k{max-width:none;margin:0;font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--acc)}
+.welcome .wl-name{margin:6px 0 2px;font-size:19px;font-weight:750;color:var(--text);max-width:none}
+.welcome .wl-when{margin:0;font-size:13px;color:var(--muted);max-width:none}
+.wl-stats{display:flex;margin:14px 0 16px;padding:12px 0 0;border-top:1px solid rgba(255,255,255,.07)}
+.wl-stats span{flex:1;display:flex;flex-direction:column;gap:1px}.wl-stats b{font-size:21px;font-weight:800;font-variant-numeric:tabular-nums}.wl-stats small{font-size:12px;color:var(--muted)}
+.wl-card.skel{display:flex;flex-direction:column;gap:12px;height:226px}.wl-card.skel i,.bk-skel i{display:block;border-radius:8px;background:rgba(255,255,255,.06);animation:wlPulse 1.1s ease-in-out infinite alternate}
+.wl-card.skel i:nth-child(1){height:14px;width:35%}.wl-card.skel i:nth-child(2){height:24px;width:70%}.wl-card.skel i:nth-child(3){height:48px;margin-top:auto;border-radius:999px}
+@keyframes wlPulse{to{opacity:.45}}
+.wl-primary{display:block;width:100%;height:52px;border-radius:999px;background:var(--acc);color:#06130b;font-size:16px;font-weight:800;text-align:center;flex:none}
+.wl-primary:active{transform:scale(.98)}
+.wl-more{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:50px;margin-top:10px;border-radius:999px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.1);font-size:14.5px;font-weight:700;color:var(--text)}
+.wl-more span{font-size:12px;color:var(--muted);background:rgba(255,255,255,.07);border-radius:999px;padding:1px 8px}
+.wl-foot{flex:none;text-align:center;padding-top:12px}.welcome .wl-foot p{margin:0;font-size:12.5px;color:var(--muted);max-width:none}
+.wl-link{display:block;margin:0 auto;padding:11px 18px;font-size:14px;font-weight:650;color:var(--muted)}.wl-link.strong{color:var(--text);font-weight:750}
+.wl-bar{width:120px;height:3px;border-radius:3px;background:rgba(255,255,255,.08);overflow:hidden}.wl-bar i{display:block;width:40%;height:100%;background:var(--acc);animation:wlBar 1s ease-in-out infinite alternate}@keyframes wlBar{to{transform:translateX(150%)}}
+.wl-top{display:flex;align-items:center;gap:8px;margin:2px 0 12px -8px;flex:none}
+.wl-scroll{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.wl-list{display:flex;flex-direction:column}
+.wl-row{display:flex;align-items:center;gap:12px;width:100%;min-height:62px;padding:10px 2px;text-align:left;color:var(--text);border-bottom:1px solid rgba(255,255,255,.06);content-visibility:auto;contain-intrinsic-size:auto 62px}
+.wl-rt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.wl-rt b{font-size:15px;font-weight:700}.wl-rt small{font-size:12.5px;color:var(--muted)}
+.wl-detail h3{margin:0 0 2px;font-size:18px}
+.bk-st{display:inline-block;flex:none;font-size:11px;font-weight:750;padding:2px 8px;border-radius:999px;color:var(--muted);background:rgba(255,255,255,.06)}
+.bk-st[data-s=valid]{color:var(--acc);background:color-mix(in srgb,var(--acc) 13%,transparent)}
+.bk-st[data-s=damaged],.bk-st[data-s=unreadable],.bk-st[data-s=newer]{color:#ff9d8f;background:rgba(255,120,100,.13)}
+.bk-open{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px;text-align:left;color:var(--text)}.bk-open b{font-size:14px;max-width:100%}.bk-open small{font-size:12px;color:var(--muted)}
+.bk-row{content-visibility:auto;contain-intrinsic-size:auto 64px}.bk-row:has(.bk-pop:not([hidden])){content-visibility:visible}
+.bk-n{font-weight:700;opacity:.6;margin-left:4px}.bk-showmore{justify-content:center;font-weight:700;color:var(--muted)}.bk-clean{margin-top:14px}
+.bk-skel{display:flex;flex-direction:column;gap:10px;margin-top:12px}.bk-skel i{height:56px;border-radius:14px}
+.bkp-load{display:flex;align-items:center;justify-content:center;gap:10px;padding:26px 0;color:var(--muted);font-size:13.5px}
+.bkp-files{margin:8px 0;font-size:12.5px;color:var(--muted);max-height:150px;overflow:auto}.bkp-files p{margin:5px 0}
+dialog.bkg{width:min(320px,calc(100vw - 48px));z-index:9600}.bkg .dlg{display:flex;flex-direction:column;align-items:center;gap:14px;padding:24px;text-align:center}.bkg p{margin:0;font-weight:650}
+body.wl-on .toast{z-index:9500}
+@media (prefers-reduced-motion:reduce){.wl-in,.wl-card,.wl-card.skel i,.bk-skel i,.wl-bar i{animation:none!important}}
 body.wl-on{overflow:hidden}
 .bkp-dlg .dlg{max-width:420px}
 .bkp-sub{color:var(--muted);font-size:13px;margin:2px 0 12px}
@@ -2653,8 +2685,19 @@ body.wl-on{overflow:hidden}
 .bkp-err{margin:14px 0 4px;color:#ff9d8f;font-size:14px;line-height:1.4}.bkp-note{margin:10px 0 0;color:var(--muted);font-size:13px}
 .bk-latest{margin:0 0 10px}.bk-sub{margin-top:18px}
 </style>
+<script>
+/* Decided before anything is drawn: a first start shows the Welcome screen, never a glimpse of Home. */
+try {
+  if (window.WaveNative && window.WaveNative.autoWrite) {
+    var r = JSON.parse(localStorage.getItem('wave.auto') || 'null'), v = JSON.parse(localStorage.getItem('wave.v8') || 'null') || {};
+    var had = (v.playlists || []).length + (v.liked || []).length + (v.recent || []).length + Object.keys(v.plays || {}).length;
+    if ((!r || (r.state === 'pending' && !r.seen)) && !had) document.documentElement.className += ' wl-boot';
+  }
+} catch (e) {}
+</script>
 </head>
 <body>
+<div id="welcome" class="welcome" hidden><div class="wl-in"><div class="wl-mid"><div class="wl-mark"><svg class="logo" aria-hidden="true"><use href="#i-logo"/></svg></div></div></div></div>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
   <defs>
     <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.6v14.8a.6.6 0 0 0 .92.5l11.5-7.4a.6.6 0 0 0 0-1L7.92 4.1A.6.6 0 0 0 7 4.6z"/></symbol>
@@ -2874,7 +2917,7 @@ body.wl-on{overflow:hidden}
 </dialog>
 
 <dialog id="bkPrevDlg" class="bkp-dlg"><div class="dlg" id="bkPrevRoot"></div></dialog>
-<div id="welcome" class="welcome" hidden></div>
+<dialog id="bkProgress" class="bkg"><div class="dlg"><span class="spin" aria-hidden="true"></span><p id="bkProgText" role="status"></p><button type="button" class="btn" id="bkProgCancel" data-act="bkg-cancel">Cancel</button></div></dialog>
 <dialog id="confirmDlg">
   <form class="dlg" method="dialog" id="confirmForm">
     <div id="confirmBadge" class="prot-badge" hidden></div>
@@ -3444,21 +3487,34 @@ const specialArt = (kind, extra = '') => kind === 'liked'
   : `<span class="art gen ${extra}" style="--a1:hsl(198 68% 52%);--a2:hsl(238 48% 30%)">${ico('clock')}</span>`;
 
 /* ---------- artists: clean names, merge look-alikes, split collaborations ---------- */
+/* Both functions below are pure and run many thousands of times while a large library is read at start-up. */
+const nameKeys = new Map();
 const nameKey = s => {
-  let k = String(s || '').toLocaleLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/['’`´.]/g, '').replace(/[^\p{L}\p{N}\s]/gu, ' ').replace(/\s+/g, ' ').trim();
+  const raw = String(s || ''), hit = nameKeys.get(raw); if (hit !== undefined) return hit;
+  let k = raw.toLocaleLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/['’`´.]/g, '').replace(/[^\p{L}\p{N}\s]/gu, ' ').replace(/\s+/g, ' ').trim();
   for (let i = 0; i < 3; i++) { const n = k.replace(/\s+(?:topic|vevo|official|channel)$/, '').trim(); if (!n || n === k) break; k = n; }   // "ala - Topic" = "ala"
-  return k;
+  if (nameKeys.size > 30000) nameKeys.clear();
+  nameKeys.set(raw, k); return k;
 };
 const isUnknownArtist = s => { const k = nameKey(s); return !k || k === 'unknown artist' || k === 'unknown' || k === 'unknown'; };
+let osaA = new Uint16Array(128), osaB = new Uint16Array(128), osaC = new Uint16Array(128);    // three rows are enough; no new arrays per call
 function osa(a, b) {
   const al = a.length, bl = b.length; if (!al) return bl; if (!bl) return al;
-  const d = Array.from({ length: al + 1 }, (_, i) => { const r = new Array(bl + 1).fill(0); r[0] = i; return r; });
-  for (let j = 0; j <= bl; j++) d[0][j] = j;
-  for (let i = 1; i <= al; i++) for (let j = 1; j <= bl; j++) {
-    d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
-    if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
+  if (bl + 1 > osaA.length) { osaA = new Uint16Array(bl + 1); osaB = new Uint16Array(bl + 1); osaC = new Uint16Array(bl + 1); }
+  let two = osaA, one = osaB, row = osaC;
+  for (let j = 0; j <= bl; j++) one[j] = j;
+  for (let i = 1; i <= al; i++) {
+    row[0] = i; const ca = a.charCodeAt(i - 1);
+    for (let j = 1; j <= bl; j++) {
+      const cb = b.charCodeAt(j - 1);
+      let v = one[j - 1] + (ca === cb ? 0 : 1); const del = one[j] + 1, ins = row[j - 1] + 1;
+      if (del < v) v = del; if (ins < v) v = ins;
+      if (i > 1 && j > 1 && ca === b.charCodeAt(j - 2) && a.charCodeAt(i - 2) === cb && two[j - 2] + 1 < v) v = two[j - 2] + 1;
+      row[j] = v;
+    }
+    const t = two; two = one; one = row; row = t;
   }
-  return d[al][bl];
+  return one[bl];
 }
 /* same artist written a little differently (case, accents, a swapped or missing letter) */
 function sameArtist(a, b) {
@@ -7828,7 +7884,7 @@ function placeTabPill() {
   pill.style.transform = `translateX(${tab.offsetLeft + (tab.offsetWidth - pill.offsetWidth) / 2}px)`;
 }
 window.addEventListener('resize', () => { colCache = null; placeTabPill(); });
-function render() { renderSidebar(); renderView(); setNavState(); }
+function render() { if (document.documentElement.classList.contains('wl-boot')) return; renderSidebar(); renderView(); setNavState(); }     // Home is not drawn behind the Welcome screen
 function updateSearchUI() { $('#searchbar').classList.toggle('has-text', !!$('#search').value); }
 const navStack = [];
 let plEdit = false, editFresh = false, plInfo = false, plRm = false;   // plEdit = reorder mode, plInfo = name and picture, plRm = remove songs
@@ -8234,9 +8290,10 @@ function act(a, el) {
     case 'settings': setPage = 'home'; setAnim = false; renderSettings(); $('#settingsDlg').showModal(); break;
     case 'set-page': setNav(el.dataset.v); break;
     case 'bk-create': {
-      if (bkBusy) break; bkBusy = '*';
-      const r = createBackup(''); bkBusy = '';
-      toast(r.ok ? `Backup created · ${fmtSize(r.size || 0)}`.replace(' · 0 B', '') : bkError(r.error), r.ok ? 3400 : 6000); renderSettings(); break;
+      if (bkMaking || bkBusy) break;
+      const made = createBackupAsync(); renderSettings();
+      made.then(r => { toast(r.ok ? 'Backup created' : bkError(r.error), r.ok ? 2800 : 6000); rerenderBackup(); });
+      break;
     }
     case 'bk-auto-now': runSaveNow(); break;
     case 'bk-perm': { const rb = bridge('requestStorageAccess'); if (rb) rb.requestStorageAccess(); break;
@@ -8250,17 +8307,24 @@ function act(a, el) {
       if (!wasOpen) { pop.hidden = false; pop.scrollIntoView({ block: 'nearest' }); }
       break;
     }
-    case 'bk-preview': { $$('.bk-pop').forEach(p => { p.hidden = true; }); const e = bkAll().find(x => x.name === el.dataset.name && x.src === el.dataset.src); if (e) bkPreview(bkInspect(e)); break; }
+    case 'bk-preview': case 'bk-restore': $$('.bk-pop').forEach(p => { p.hidden = true; }); bkPreview(bkFind(el.dataset.key)); break;
     case 'bk-latest': bkRestoreLatest(); break;
-    case 'bkp-close': $('#bkPrevDlg').close(); break;
+    case 'bk-showmore': bkShown[el.dataset.v] += 20; renderSettings(); break;
+    case 'bk-clean': bkClean(); break;
+    case 'bk-clean-go': bkCleanGo(); break;
+    case 'bkp-close': case 'bkp-cancel': bkOpen = null; $('#bkPrevDlg').close(); break;
     case 'bkp-restore': bkPrevRestore(); break;
-    case 'wl-latest': { const g = wlPick(wl.list); if (g) bkPreview(g); break; }
-    case 'wl-list': wl.screen = 'list'; renderWelcome(); break;
-    case 'wl-back': wl.screen = 'main'; renderWelcome(); break;
-    case 'wl-open': bkPreview(wl.list[+el.dataset.i]); break;
+    case 'bkg-cancel': progressCancel(); break;
+    case 'wl-latest': { const b = wl && wl.latest; if (b) wlRestore(b.e); break; }
+    case 'wl-list': wl.shown = Math.max(wl.shown, WL_PAGE); wlSet('list'); break;
+    case 'wl-page': wl.listY = $('#welcome .wl-scroll').scrollTop; wl.shown += WL_PAGE; wl.screen = ''; wlSet('list'); break;
+    case 'wl-back': wlSet(wl.screen === 'detail' ? 'list' : 'main', true); break;
+    case 'wl-open': wlOpen(+el.dataset.i); break;
+    case 'wl-restore': if (wl && wl.sel && wl.sel.raw) wlRestore(wl.sel.e, wl.sel.raw); break;
     case 'wl-fresh': wlFresh(); break;
-    case 'bk-restore': $$('.bk-pop').forEach(p => { p.hidden = true; }); restoreBackup(el.dataset.name); break;
-    case 'bk-delete': $$('.bk-pop').forEach(p => { p.hidden = true; }); deleteBackup(el.dataset.name, el.dataset.title); break;
+    case 'wl-allow': { const n = bridge('requestPermission'); if (n) n.requestPermission(); break; }
+    case 'wl-noperm': if (wl) wl.noPerm = true; break;
+    case 'bk-delete': { $$('.bk-pop').forEach(p => { p.hidden = true; }); const e = bkFind(el.dataset.key); if (e) deleteBackup(e); break; }
     case 'cache-clear':
       confirmDialog({ title: 'Clear the cover cache?', text: 'Covers are read from your songs again when needed. Your music, playlists and settings are not touched.', ok: 'Clear' }).then(yes => {
         if (!yes) return;
@@ -8837,7 +8901,7 @@ $('#artistsDlg').addEventListener('close', () => { previewStop(true); save(true)
 
 /* ---------- settings ---------- */
 /* ===================== Wave 3.13: settings pages, backups, unavailable songs ===================== */
-const WAVE_VERSION = '3.17.1', BK_FORMAT = 1, BK_KEEP = 10, MISSING_KEY = 'wave.missing';
+const WAVE_VERSION = '3.17.2', BK_FORMAT = 1, MISSING_KEY = 'wave.missing';
 const LOCAL_ID = /^a\d+$/;
 let setPage = 'home', setAnim = false, bkBusy = '';
 const bridge = fn => { try { return NATIVE && WaveNative[fn] ? WaveNative : null; } catch (e) { return null; } };
@@ -8952,30 +9016,15 @@ function buildBackup(kind) {
   const bk = {
     app: 'Wave', formatVersion: BK_FORMAT, appVersion: WAVE_VERSION, kind: kind || 'manual',
     created: isoLocal(now), createdDate: `${now.getFullYear()}-${pad2(now.getMonth() + 1)}-${pad2(now.getDate())}`, createdTime: `${pad2(now.getHours())}:${pad2(now.getMinutes())}`,
-    checksum: bkHash(JSON.stringify(payload)),
+    checksum: bkHash(JSON.stringify(payload)), sig: bkSig(storage),
     counts: { playlists: (v8.playlists || []).length, liked: (v8.liked || []).length, recent: (v8.recent || []).length, songs: songs.length, artistPictures: pics, artistCovers: defs },
     songs, native, storage
   };
-  return { json: JSON.stringify(bk, null, 1), bk };
+  return { json: JSON.stringify(bk), bk, sig: bk.sig };
 }
 function waveExportData() { return buildBackup().bk; }
 window.__waveExport = () => buildBackup().json;
 
-function validateBackup(raw) {
-  const bad = (error, kind) => ({ ok: false, error, kind: kind || 'damaged' });
-  let bk; try { bk = JSON.parse(raw); } catch (e) { return bad('This backup is damaged and cannot be read.'); }
-  if (!bk || typeof bk !== 'object' || bk.app !== 'Wave') return bad('This is not a Wave backup.');
-  if (!Number.isInteger(bk.formatVersion) || bk.formatVersion < 1) return bad('This backup has no valid format version.');
-  if (bk.formatVersion > BK_FORMAT) return bad(`This backup was made by a newer version of Wave (format ${bk.formatVersion}). Update Wave to restore it.`, 'newer');
-  if (!bk.storage || typeof bk.storage !== 'object' || Array.isArray(bk.storage) || !Array.isArray(bk.songs)) return bad('This backup is incomplete.');
-  if (bk.checksum !== bkHash(JSON.stringify({ songs: bk.songs, native: bk.native, storage: bk.storage }))) return bad('This backup is damaged: its contents do not match.');
-  const v8 = bk.storage[LS_KEY];
-  const strs = a => Array.isArray(a) && a.every(i => typeof i === 'string');
-  if (!v8 || typeof v8 !== 'object' || !Array.isArray(v8.playlists) || !strs(v8.liked) || !strs(v8.recent)) return bad('The playlists in this backup are missing or damaged.');
-  if (v8.playlists.some(p => !p || typeof p.id !== 'string' || typeof p.name !== 'string' || !strs(p.ids))) return bad('A playlist in this backup is damaged.');
-  if (bk.songs.some(m => !m || typeof m.id !== 'string')) return bad('The song list in this backup is damaged.');
-  return { ok: true, bk };
-}
 /* Works out what the restored data will look like, without changing anything. */
 function planRestore(bk) {
   const ix = libIndex(), map = new Map(), newGhosts = {}, st = { matched: 0, sameId: 0, byDetails: 0, missing: 0 };
@@ -9026,205 +9075,503 @@ function applyStorage(S) {
     return false;
   }
 }
-function bkList() { try { const b = bridge('backupList'); return b ? JSON.parse(b.backupList()) : []; } catch (e) { return []; } }
 const bkError = e => e === 'nospace' ? 'Not enough storage on this phone to save a backup. Delete an old backup or free some space. Nothing was deleted.' : 'The backup could not be saved. Nothing was deleted.';
-function pruneBackups(keepName) {
-  const b = bridge('backupDelete'); if (!b) return;
-  let list = bkList();
-  while (list.length > BK_KEEP) {
-    const protectedNames = new Set([list[0].name, keepName, bkBusy]);
-    const victim = list.slice().reverse().find(x => !protectedNames.has(x.name));
-    if (!victim || !b.backupDelete(victim.name)) break;
-    list = bkList();
-  }
+
+/* ===================== Wave 3.17.2: backup work stays off the screen's thread ===================== */
+/* Native file work runs on a background thread (bkAsync) and answers later. The older blocking calls are only a fallback. */
+let bkSeq = 0; const bkWaiting = new Map();
+window.__waveAsync = (id, res) => { const w = bkWaiting.get(id); if (w) { bkWaiting.delete(id); w(res); } };
+function nativeSync(op, a, b) {
+  const call = (fn, ...args) => { const n = bridge(fn); return n ? n[fn](...args) : null; };
+  try {
+    if (op === 'index') return JSON.stringify({ backups: JSON.parse(call('backupList') || '[]'), auto: JSON.parse(call('autoList') || '[]'), status: JSON.parse(call('storageStatus') || '{}') });
+    if (op === 'read') return String(call(a === 'auto' ? 'autoRead' : 'backupRead', b) || '');
+    if (op === 'write') return String(call('backupWrite', a, b));
+    if (op === 'autoWrite') return String(call('autoWrite', b));
+    if (op === 'delete') return String(a !== 'auto' && !!call('backupDelete', b));
+    if (op === 'deleteMany') { const out = { removed: [], failed: [] }; JSON.parse(a).forEach(x => (x.src !== 'auto' && call('backupDelete', x.name) ? out.removed : out.failed).push(x.name)); return JSON.stringify(out); }
+  } catch (e) {}
+  return null;
 }
-function createBackup(tag) {
-  const b = bridge('backupWrite'); if (!b) return { ok: false, error: 'error' };
-  let json; try { json = buildBackup().json; } catch (e) { return { ok: false, error: 'error' }; }
-  const d = new Date(), stem = `Wave_${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}_${pad2(d.getHours())}-${pad2(d.getMinutes())}-${pad2(d.getSeconds())}${tag ? '_' + tag : ''}`;
-  const have = new Set(bkList().map(x => x.name));
-  let name = stem + '.json', n = 2; while (have.has(name)) name = `${stem}_${n++}.json`;
-  const r = b.backupWrite(name, json);
-  if (r !== 'ok') return { ok: false, error: r };
-  pruneBackups(name);
-  return { ok: true, name, size: json.length };
+function nativeAsync(op, a = '', b = '') {
+  return new Promise(res => {
+    const n = bridge('bkAsync');
+    if (!n) { setTimeout(() => res(nativeSync(op, a, b)), 0); return; }
+    const id = 'r' + (++bkSeq), t = setTimeout(() => { bkWaiting.delete(id); res(null); }, 90000);
+    bkWaiting.set(id, v => { clearTimeout(t); res(v); });
+    try { n.bkAsync(op, a, b, id); } catch (e) { clearTimeout(t); bkWaiting.delete(id); res(null); }
+  });
+}
+const paint = () => new Promise(r => { let done = false; const go = () => { if (!done) { done = true; r(); } }; requestAnimationFrame(() => setTimeout(go, 0)); setTimeout(go, 120); });
+
+/* ----- the list: names, dates, versions and sizes only. No backup file is read for it. ----- */
+let bkIdx = null, bkIdxP = null, bkIdxStale = true, bkIdxGen = 0, bkIdxPGen = 0;
+function bkDirty() { bkIdxStale = true; bkIdxGen++; }
+const bkKey = x => `${x.src}|${x.name}|${x.size || 0}|${x.modified || 0}`;
+function bkItem(x, src) {
+  const n = String(x.name || ''), type = src === 'auto' ? 'auto' : /before-(restore|fresh)/.test(n) ? 'safety' : 'manual';
+  return Object.assign({}, x, { src, type, t: (x.created ? Date.parse(x.created) : 0) || x.modified || 0 });
+}
+function bkLoadIndex(force) {
+  if (bkIdxP) return bkIdxPGen === bkIdxGen ? bkIdxP : bkIdxP.then(() => bkLoadIndex(force));       // one request at a time
+  if (bkIdx && !force && !bkIdxStale) return Promise.resolve(bkIdx);
+  const gen = bkIdxPGen = bkIdxGen;
+  bkIdxP = nativeAsync('index').then(r => {
+    bkIdxP = null;
+    let o = null; try { o = JSON.parse(r); } catch (e) {}
+    if (!o) return bkIdx || { items: [], status: {}, failed: true };
+    const items = (o.backups || []).map(x => bkItem(x, 'manual')).concat((o.auto || []).map(x => bkItem(x, 'auto'))).sort((a, b) => b.t - a.t || (b.modified || 0) - (a.modified || 0) || String(b.name).localeCompare(a.name));
+    bkIdx = { items, status: o.status || {}, at: Date.now() }; bkIdxStale = gen !== bkIdxGen;
+    return bkIdx;
+  });
+  return bkIdxP;
+}
+
+/* ----- checking a backup: parsing and the checksum run in a worker, results are remembered until the file changes ----- */
+/* bkCore and bkSummary must stay self-contained: their source is what the worker runs. */
+function bkCore(raw, FORMAT, KEY, hash) {
+  const bad = (error, kind) => ({ ok: false, error, kind: kind || 'damaged' });
+  let bk; try { bk = JSON.parse(raw); } catch (e) { return bad('This backup is damaged and cannot be read.'); }
+  if (!bk || typeof bk !== 'object' || bk.app !== 'Wave') return bad('This is not a Wave backup.');
+  if (!Number.isInteger(bk.formatVersion) || bk.formatVersion < 1) return bad('This backup has no valid format version.');
+  if (bk.formatVersion > FORMAT) return bad(`This backup was made by a newer version of Wave (format ${bk.formatVersion}). Update Wave to restore it.`, 'newer');
+  if (!bk.storage || typeof bk.storage !== 'object' || Array.isArray(bk.storage) || !Array.isArray(bk.songs)) return bad('This backup is incomplete.');
+  if (bk.checksum !== hash(JSON.stringify({ songs: bk.songs, native: bk.native, storage: bk.storage }))) return bad('This backup is damaged: its contents do not match.');
+  const v8 = bk.storage[KEY];
+  const strs = a => Array.isArray(a) && a.every(i => typeof i === 'string');
+  if (!v8 || typeof v8 !== 'object' || !Array.isArray(v8.playlists) || !strs(v8.liked) || !strs(v8.recent)) return bad('The playlists in this backup are missing or damaged.');
+  if (v8.playlists.some(p => !p || typeof p.id !== 'string' || typeof p.name !== 'string' || !strs(p.ids))) return bad('A playlist in this backup is damaged.');
+  if (bk.songs.some(m => !m || typeof m.id !== 'string')) return bad('The song list in this backup is damaged.');
+  return { ok: true, bk };
+}
+function bkSummary(raw, FORMAT, KEY, AP, AD, hash, core, wantSongs) {
+  const v = core(raw, FORMAT, KEY, hash);
+  if (!v.ok) return { status: v.kind === 'newer' ? 'newer' : 'damaged', error: v.error };
+  const bk = v.bk, s = bk.storage[KEY], n = o => Object.keys(o || {}).length;
+  return {
+    status: 'valid', appVersion: bk.appVersion || '', created: bk.created || '', createdDate: bk.createdDate || '', createdTime: bk.createdTime || '', formatVersion: bk.formatVersion, checksum: bk.checksum, sig: bk.sig || '',
+    playlists: s.playlists.length, liked: s.liked.length, recent: s.recent.length, songs: bk.songs.length, pictures: n(bk.storage[AP]) + n(bk.storage[AD]),
+    filled: s.playlists.length + s.liked.length + s.recent.length + n(s.plays) > 0, songList: wantSongs ? bk.songs : undefined
+  };
+}
+let bkW = null, bkWDead = false, bkWSeq = 0; const bkWJobs = new Map();
+function bkWorker() {
+  if (bkW || bkWDead) return bkW;
+  try {
+    const code = `const hash=${bkHash.toString()};\n${bkCore.toString()}\n${bkSummary.toString()}\nonmessage=e=>{const d=e.data;let r;try{r=bkSummary(d.raw,d.F,d.K,d.AP,d.AD,hash,bkCore,d.songs)}catch(x){r={status:'damaged',error:'This backup is damaged and cannot be read.'}}postMessage({id:d.id,r})};`;
+    bkW = new Worker(URL.createObjectURL(new Blob([code], { type: 'text/javascript' })));
+    bkW.onmessage = e => { const j = bkWJobs.get(e.data.id); if (j) { bkWJobs.delete(e.data.id); j.res(e.data.r); } };
+    bkW.onerror = () => { bkWDead = true; bkW = null; const jobs = Array.from(bkWJobs.values()); bkWJobs.clear(); jobs.forEach(j => j.local()); };
+  } catch (e) { bkWDead = true; bkW = null; }
+  return bkW;
+}
+function bkAnalyse(raw, songs) {
+  return new Promise(res => {
+    const local = () => setTimeout(() => { let r; try { r = bkSummary(raw, BK_FORMAT, LS_KEY, AP_KEY, AD_KEY, bkHash, bkCore, songs); } catch (e) { r = { status: 'damaged', error: 'This backup is damaged and cannot be read.' }; } res(r); }, 0);
+    const w = bkWorker(); if (!w) { local(); return; }
+    const id = ++bkWSeq; bkWJobs.set(id, { res, local });
+    try { w.postMessage({ id, raw, F: BK_FORMAT, K: LS_KEY, AP: AP_KEY, AD: AD_KEY, songs: !!songs }); } catch (e) { bkWJobs.delete(id); local(); }
+  });
+}
+function validateBackup(raw) { return bkCore(raw, BK_FORMAT, LS_KEY, bkHash); }
+
+const BKC_KEY = 'wvc.bk';                                    // not "wave.": a cache, never part of a backup
+let bkCache = null, bkLast = null; const bkChecking = new Map();
+function bkCacheMap() { if (!bkCache) { try { bkCache = new Map(JSON.parse(localStorage.getItem(BKC_KEY) || '[]')); } catch (e) { bkCache = new Map(); } } return bkCache; }
+function bkCachePut(key, r) {
+  const m = bkCacheMap(), c = Object.assign({}, r); delete c.songList; m.delete(key); m.set(key, c);
+  while (m.size > 250) m.delete(m.keys().next().value);
+  try { localStorage.setItem(BKC_KEY, JSON.stringify(Array.from(m))); } catch (e) {}
+}
+async function bkRead(e) {                                   // the last file opened is kept, so Details followed by Restore reads it once
+  const k = bkKey(e); if (bkLast && bkLast.key === k) return bkLast.raw;
+  const raw = (await nativeAsync('read', e.src === 'auto' ? 'auto' : 'manual', e.name)) || '';
+  if (raw) bkLast = { key: k, raw };
+  return raw;
+}
+function bkCheckEntry(e) {
+  const k = bkKey(e), c = bkCacheMap().get(k); if (c) return Promise.resolve(c);
+  if (bkChecking.has(k)) return bkChecking.get(k);
+  const p = bkRead(e).then(async raw => {
+    if (!raw) return { status: 'unreadable', error: 'This backup could not be read. It may have been removed.' };
+    const r = await bkAnalyse(raw); bkCachePut(k, r); return r;
+  }).finally(() => bkChecking.delete(k));
+  bkChecking.set(k, p); return p;
+}
+const BK_STATUS = { valid: 'Valid', damaged: 'Damaged', newer: 'Needs a newer Wave', unreadable: 'Unreadable' };
+const BK_TYPE = { manual: 'Manual', safety: 'Safety', auto: 'Automatic' };
+const bkBadge = st => `<span class="bk-st" data-s="${st || 'wait'}">${BK_STATUS[st] || 'Checking…'}</span>`;
+function bkKnown(e) { const c = bkCacheMap().get(bkKey(e)); return c ? c.status : ''; }
+/* Rows are checked only once they are on screen, one at a time, and only the badge is touched. */
+let bkQueue = [], bkPumping = false, bkObs = null;
+async function bkPump() {
+  if (bkPumping) return; bkPumping = true;
+  while (bkQueue.length) {
+    const { el, e } = bkQueue.shift(); if (!el.isConnected) continue;
+    const r = await bkCheckEntry(e);
+    if (el.isConnected) { const s = el.querySelector('.bk-st'); if (s) { s.dataset.s = r.status; s.textContent = BK_STATUS[r.status]; } }
+    await paint();
+  }
+  bkPumping = false;
+}
+function bkWatch(root) {
+  if (bkObs) bkObs.disconnect(); bkQueue = [];
+  if (!('IntersectionObserver' in window)) return;
+  bkObs = new IntersectionObserver(list => {
+    list.forEach(x => {
+      if (!x.isIntersecting) return; bkObs.unobserve(x.target);
+      const e = bkFind(x.target.dataset.key); if (e) bkQueue.push({ el: x.target, e });
+    });
+    bkPump();
+  }, { root, rootMargin: '80px' });
+  root.querySelectorAll('[data-key]').forEach(el => { const e = bkFind(el.dataset.key); if (e && !bkKnown(e)) bkObs.observe(el); });
+}
+const bkFind = key => bkIdx && bkIdx.items.find(x => bkKey(x) === key);
+
+/* ----- creating: one at a time, never a second copy of identical data unless the person asks for it ----- */
+/* sig is "structure.activity": playlists, likes, pictures and settings on one side; play counts and history on the other. */
+function bkSig(storage) {
+  const s = Object.assign({}, storage), v = Object.assign({}, s[LS_KEY] || {}), act = { plays: v.plays, lastPlayed: v.lastPlayed, recent: v.recent };
+  ['curId', 'queue', 'base', 'qi', 'lastTime', 'plays', 'lastPlayed', 'recent', 'shuffle', 'repeat', 'volume', 'sortMode'].forEach(k => delete v[k]);
+  s[LS_KEY] = v; delete s['wave.resume']; delete s['wave.alias']; delete s['wave.lastpl'];
+  if (s[TASTE_KEY] && typeof s[TASTE_KEY] === 'object') { const t = Object.assign({}, s[TASTE_KEY]); ['ln', 'st', 'sk', 'rs', 'lm'].forEach(k => { act[k] = t[k]; delete t[k]; }); s[TASTE_KEY] = t; }
+  return bkHash(JSON.stringify(s)) + '.' + bkHash(JSON.stringify(act));
+}
+let bkMaking = null, bkMakingTag = '';
+function createBackupAsync(tag, opts = {}) {
+  if (bkMaking) return bkMakingTag === (tag || '') ? bkMaking : bkMaking.then(() => createBackupAsync(tag, opts));
+  bkMakingTag = tag || '';
+  bkMaking = (async () => {
+    if (!bridge('backupWrite')) return { ok: false, error: 'error' };
+    const idx = await bkLoadIndex(true); await paint();
+    let b; try { b = buildBackup(); } catch (e) { return { ok: false, error: 'error' }; }
+    if (opts.dedupe) {                                       // a safety copy is not needed when exactly this data is already saved and readable
+      for (const e of idx.items.filter(x => x.sg === b.sig).slice(0, 3)) if ((await bkCheckEntry(e)).status === 'valid') return { ok: true, skipped: true, name: e.name };
+    }
+    const d = new Date(), stem = `Wave_${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}_${pad2(d.getHours())}-${pad2(d.getMinutes())}-${pad2(d.getSeconds())}${tag ? '_' + tag : ''}`;
+    const have = new Set(idx.items.filter(x => x.src === 'manual').map(x => x.name));
+    let name = stem + '.json', n = 2; while (have.has(name)) name = `${stem}_${n++}.json`;
+    let r = await nativeAsync('write', name, b.json);
+    while (r === 'exists' && n < 20) { name = `${stem}_${n++}.json`; r = await nativeAsync('write', name, b.json); }
+    bkDirty();
+    if (r !== 'ok') return { ok: false, error: r || 'error' };
+    return { ok: true, name, size: b.json.length };
+  })().finally(() => { bkMaking = null; });
+  return bkMaking;
 }
 function backupWhen(x) {
   const d = x.created ? new Date(x.created) : new Date(x.modified);
   if (isNaN(d)) return '';
   return `${pad2(d.getDate())} ${MONTHS[d.getMonth()]} ${d.getFullYear()} · ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
 }
-async function deleteBackup(name, title) {
-  if (bkBusy === name) { toast('This backup is being restored.'); return; }
-  if (!await confirmDialog({ title: 'Delete this backup?', text: `“${title || name}” will be deleted. This cannot be undone.`, ok: 'Delete' })) return;
-  const b = bridge('backupDelete');
-  toast(b && b.backupDelete(name) ? 'Backup deleted' : 'The backup could not be deleted.');
-  renderSettings();
+async function deleteBackup(e) {
+  if (bkBusy) { toast('A restore is running. Try again in a moment.'); return; }
+  if (!await confirmDialog({ title: 'Delete this backup?', text: `“${bkTitle(e)}” will be deleted. This cannot be undone.`, ok: 'Delete' })) return;
+  const ok = (await nativeAsync('delete', e.src, e.name)) === 'true';
+  bkDirty(); bkLast = null;
+  toast(ok ? 'Backup deleted' : 'The backup could not be deleted.');
+  rerenderBackup();
 }
-async function restoreBackup(name) {
-  const b = bridge('backupRead'); if (!b || bkBusy) return;
-  { const e = bkAll().find(x => x.name === name && x.src === 'manual'); if (e) { bkPreview(bkInspect(e)); return; } }
-  const raw = b.backupRead(name);
-  if (!raw) { toast('This backup could not be read. It may have been removed.', 5000); return; }
-  await runRestore(raw, { label: name, confirm: true, safety: true });
+const rerenderBackup = () => { if (setPage === 'backup' && $('#settingsDlg').open) renderSettings(); };
+
+/* ----- progress while restoring (shown only if a step takes long enough to notice) ----- */
+let bkProg = null;
+function progress(text, canCancel = true) {
+  const d = $('#bkProgress'); if (!bkProg) bkProg = { cancelled: false, timer: 0 };
+  $('#bkProgText').textContent = text; $('#bkProgCancel').hidden = !canCancel; bkProg.can = canCancel;
+  if (!d.open && !bkProg.timer) bkProg.timer = setTimeout(() => { if (bkProg && !d.open) d.showModal(); if (bkProg) bkProg.timer = 0; }, 160);
 }
+function progressHide() { if (bkProg) clearTimeout(bkProg.timer); bkProg && (bkProg.timer = 0); const d = $('#bkProgress'); if (d.open) d.close(); }
+function progressCancel() { if (bkProg && bkProg.can) { bkProg.cancelled = true; progressHide(); toast('Restore cancelled. Nothing was changed.'); } }
+function progressEnd() { progressHide(); bkProg = null; }
+
 /* One restore path for manual backups, automatic recovery and a file the user picked.
-   opts: label, confirm (ask first), safety (save the current data first), auto (silent recovery after a reinstall) */
+   opts: label, confirm (ask first), safety (save the current data first), auto (silent recovery after a reinstall)
+   Nothing is written until the file has passed every check, and applyStorage is all-or-nothing. */
 async function runRestore(raw, opts) {
   if (bkBusy) return false;
-  bkBusy = opts.label || '*'; let reloading = false;
+  bkBusy = opts.label || '*'; let reloading = false; bkProg = null;
+  const stop = () => bkProg && bkProg.cancelled;
   try {
-    const v = validateBackup(raw);
-    if (!v.ok) { toast(v.error, 6000); return false; }
-    if (!opts.auto && !tracks.length && v.bk.songs.some(m => LOCAL_ID.test(m.id))) { toast('Allow access to your music first, so Wave can match your songs.', 5500); return false; }
-    const plan = planRestore(v.bk), st = plan.stats, c = v.bk;
+    progress('Checking the backup…'); await paint();
+    const chk = await bkAnalyse(raw);
+    if (stop()) return false;
+    if (chk.status !== 'valid') { toast(chk.error, 6000); return false; }
+    progress('Matching your songs…'); await paint();
+    const bk = JSON.parse(raw);                               // already verified by the check above
+    if (!opts.auto && !tracks.length && bk.songs.some(m => LOCAL_ID.test(m.id))) { toast('Allow access to your music first, so Wave can match your songs.', 5500); return false; }
+    const plan = planRestore(bk), st = plan.stats, c = bk;
+    if (stop()) return false;
     if (opts.confirm) {
+      progressHide();
       const when = c.createdDate ? `${c.createdDate} at ${c.createdTime || ''}` : 'an unknown date';
       const lines = [`Backup from ${when} (Wave ${c.appVersion || '?'}).`, '', `${plural(st.playlists, 'playlist')}, ${plural(st.liked, 'liked song')}, ${plural(st.recent, 'recent song')}${st.pictures ? `, ${plural(st.pictures, 'artist picture')}` : ''}.`, '',
-        'Restoring replaces your current playlists, liked songs, history, artist pictures and settings with this backup. Wave saves a safety copy of your current data first.'];
+        'Restoring replaces your current playlists, liked songs, history, artist pictures and settings with this backup.' + (opts.safety ? ' Your current data is saved as a safety copy first.' : '')];
       if (st.missing) lines.push('', `${plural(st.missing, 'song')} ${st.missing === 1 ? 'is' : 'are'} not on this phone right now. ${st.missing === 1 ? 'It stays' : 'They stay'} in the playlists, greyed out, and ${st.missing === 1 ? 'is' : 'are'} matched again when the files come back.`);
       if (opts.onAsk) opts.onAsk();
       if (!await confirmDialog({ title: 'Restore this backup?', text: lines.join('\n'), ok: 'Restore' })) return false;
     }
     if (opts.safety) {
-      const safety = createBackup('before-restore');
+      progress('Saving a safety copy of your current data…'); await paint();
+      const safety = await createBackupAsync('before-restore', { dedupe: true });
       if (!safety.ok) { toast(`${bkError(safety.error)} Restore cancelled.`, 6000); return false; }
+      if (stop()) return false;
     }
+    progress('Restoring…', false); await paint();
     saveLocked = true; clearTimeout(saveTimer);
     if (!applyStorage(plan.S)) { saveLocked = false; toast('Not enough storage to restore. Nothing was changed.', 6000); return false; }
     const nb = bridge('setMinSongSeconds'); const ms = c.native && c.native.minSongSeconds;
     if (nb && Number.isFinite(ms)) { try { nb.setMinSongSeconds(ms); } catch (e) {} }
-    // the automatic recovery package must now follow the restored state: it is rewritten right after the reload
-    autoRec = Object.assign(autoRec || { v: 1 }, { state: 'on', dirty: 1, sum: '', err: '', waiting: false, skipped: false, fail: '' }); saveAutoRec();
+    // the automatic recovery package follows the restored state after the reload (only if no identical copy exists already)
+    autoRec = Object.assign(autoRec || { v: 1 }, { state: 'on', dirty: 1, sig: '', err: '', fails: 0, waiting: false, skipped: false, fail: '' }); saveAutoRec();
     try { sessionStorage.setItem('wave.restored', JSON.stringify({ missing: st.missing, auto: !!(opts.auto || opts.welcome) })); } catch (e) {}
     try { audio.pause(); } catch (e) {}
-    reloading = true;
-    if (!opts.auto) toast('Backup restored');
-    setTimeout(() => { const rb = bridge('reloadApp'); if (rb) rb.reloadApp(); else location.reload(); }, opts.auto ? 150 : 450);
+    reloading = true; progress('Opening Wave…', false);
+    setTimeout(() => { const rb = bridge('reloadApp'); if (rb) rb.reloadApp(); else location.reload(); }, 120);
     return true;
   } catch (e) {
     saveLocked = false; toast('The restore failed. Your data was not changed.', 5500); return false;
-  } finally { bkBusy = ''; if (!reloading) renderSettings(); }
+  } finally { if (!reloading) { bkBusy = ''; progressEnd(); rerenderBackup(); } }
 }
 
 
-/* ===================== Wave 3.17.1: backup versions, preview and the Welcome screen ===================== */
-function bkAll() {                                          // every saved version Wave can see: manual backups and automatic copies, newest first
-  const out = bkList().map(x => Object.assign({ src: 'manual' }, x));
-  const b = bridge('autoList'); if (b) { try { JSON.parse(b.autoList() || '[]').forEach(x => out.push(Object.assign({ src: 'auto' }, x))); } catch (e) {} }
-  const when = x => (x.created ? Date.parse(x.created) : 0) || x.modified || 0;
-  return out.sort((a, b2) => when(b2) - when(a));
-}
-function bkReadRaw(e) { try { const b = bridge(e.src === 'auto' ? 'autoRead' : 'backupRead'); return b ? String(e.src === 'auto' ? b.autoRead(e.name) : b.backupRead(e.name)) || '' : ''; } catch (x) { return ''; } }
-const bkFilled = bk => { const st = (bk.storage || {})[LS_KEY] || {}; return ((st.playlists || []).length + (st.liked || []).length + (st.recent || []).length + Object.keys(st.plays || {}).length) > 0; };
-function bkInspect(e) {                                     // reads and checks one version without changing anything
-  const raw = bkReadRaw(e);
-  if (!raw) return { e, raw, status: 'unreadable', error: 'This backup could not be read. It may have been removed.' };
-  const v = validateBackup(raw);
-  if (!v.ok) return { e, raw, status: v.kind === 'newer' ? 'newer' : 'damaged', error: v.error };
-  let stats = null; try { stats = planRestore(v.bk).stats; } catch (x) {}
-  return { e, raw, bk: v.bk, status: 'valid', filled: bkFilled(v.bk), stats };
-}
-const BK_STATUS = { valid: 'Valid', damaged: 'Damaged', newer: 'Needs a newer Wave', unreadable: 'Unreadable' };
+/* ===================== Wave 3.17.2: backup details, cleanup and the Welcome screen ===================== */
 const bkWhenLong = x => { const d = x.created ? new Date(x.created) : new Date(x.modified); return isNaN(d) ? 'Unknown date' : `${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()} at ${pad2(d.getHours())}:${pad2(d.getMinutes())}`; };
-const bkVer = (x, bk) => (bk && bk.appVersion) || x.av || '';
-function bkPreviewHTML(i) {
-  const e = i.e, c = i.bk && i.bk.counts || {}, st = i.stats;
+const bkOrigin = e => e.type === 'auto' ? 'Saved automatically by Wave' : e.name.includes('before-restore') ? 'Made by Wave before a restore' : e.name.includes('before-fresh') ? 'Kept by Wave when you started fresh' : 'Backup you made in Wave';
+/* Everything here comes from the worker's summary; the screen never parses the file for it. */
+function bkDetailHTML(e, r) {
   const row = (k, v) => `<div class="bkp-r"><span>${k}</span><b>${v}</b></div>`;
-  let h = `<h3 class="trunc2" dir="auto">${esc(bkTitle(e))}</h3><p class="bkp-sub">${esc(e.src === 'auto' ? 'Saved automatically by Wave' : e.name.includes('before-restore') ? 'Made by Wave before a restore' : e.name.includes('before-fresh') ? 'Kept by Wave when you started fresh' : 'Backup you made in Wave')}</p>`;
-  h += row('Created', esc(bkWhenLong(e))) + row('Wave version', esc(bkVer(e, i.bk) || 'Unknown')) + row('Format', e.fv || (i.bk && i.bk.formatVersion) || '?') + row('Size', fmtSize(e.size || (i.raw || '').length)) + row('Status', `<span class="${i.status === 'valid' ? 'bk-ok' : 'bk-warn'}">${BK_STATUS[i.status]}</span>`);
-  if (i.status !== 'valid') return h + `<p class="bkp-err" role="alert">${esc(i.error)}</p>`;
-  h += `<p class="bkp-h">Contains</p>` + row('Playlists', st ? st.playlists : c.playlists || 0) + row('Liked songs', st ? st.liked : c.liked || 0) + row('Recently played', st ? st.recent : c.recent || 0) + row('Artist pictures', st ? st.pictures : (c.artistPictures || 0) + (c.artistCovers || 0)) + row('Songs it refers to', st ? st.songs : c.songs || 0);
-  if (st) h += row('Found on this phone', st.matched) + (st.missing ? row('Not on this phone now', st.missing) : '');
-  if (!i.filled) h += `<p class="bkp-note">This copy holds no playlists, likes or history.</p>`;
+  let h = `<h3 class="trunc2" dir="auto">${esc(bkTitle(e))}</h3><p class="bkp-sub">${esc(bkOrigin(e))}</p>`;
+  h += row('Created', esc(bkWhenLong(e))) + row('Wave version', esc((r && r.appVersion) || e.av || 'Unknown')) + row('Type', BK_TYPE[e.type]) + row('Size', fmtSize(e.size || 0));
+  if (!r) return h + `<div class="bkp-load" role="status"><span class="spin" aria-hidden="true"></span>Checking this backup…</div>`;
+  h += row('Format', r.formatVersion || e.fv || '?') + row('Status', `<span class="${r.status === 'valid' ? 'bk-ok' : 'bk-warn'}">${BK_STATUS[r.status]}</span>`);
+  if (r.status !== 'valid') return h + `<p class="bkp-err" role="alert">${esc(r.error)}</p>`;
+  h += `<p class="bkp-h">Contains</p>` + row('Playlists', r.playlists) + row('Liked songs', r.liked) + row('Recently played', r.recent) + row('Artist pictures', r.pictures) + row('Songs it refers to', r.songs);
+  if (r.found != null) h += row('Found on this phone', r.found) + (r.songs > r.found ? row('Not on this phone now', r.songs - r.found) : '');
+  if (!r.filled) h += `<p class="bkp-note">This copy holds no playlists, likes or history.</p>`;
   return h;
 }
-let bkPrevI = null, bkPrevCb = null;
-function bkPreview(i, cb) {                                 // inspect first; Restore asks once more before anything changes
-  bkPrevI = i; bkPrevCb = cb || null;
-  $('#bkPrevRoot').innerHTML = `${bkPreviewHTML(i)}<div class="dlg-actions"><button class="btn" type="button" data-act="bkp-close">${i.status === 'valid' ? 'Back' : 'Close'}</button>${i.status === 'valid' ? '<button class="btn primary" type="button" data-act="bkp-restore">Restore this version</button>' : ''}</div>`;
-  if (!$('#bkPrevDlg').open) $('#bkPrevDlg').showModal();
+async function bkDetails(e) {                                // read + check in the background
+  const raw = await bkRead(e);
+  if (!raw) return { raw, r: { status: 'unreadable', error: 'This backup could not be read. It may have been removed.' } };
+  const r = await bkAnalyse(raw, true); bkCachePut(bkKey(e), r);
+  if (r.songList && tracks.length) { await paint(); try { const ix = libIndex(); r.found = r.songList.reduce((n, m) => n + (findSong(m, ix) ? 1 : 0), 0); } catch (x) {} }
+  delete r.songList;
+  return { raw, r };
+}
+let bkOpen = null;                                           // { e, raw, r } shown in the details dialog
+function bkDlg(html) { $('#bkPrevRoot').innerHTML = html; if (!$('#bkPrevDlg').open) $('#bkPrevDlg').showModal(); }
+async function bkPreview(e) {
+  if (!e) return;
+  const me = bkOpen = { e };
+  bkDlg(`${bkDetailHTML(e)}<div class="dlg-actions"><button class="btn" type="button" data-act="bkp-cancel">Back</button></div>`);
+  const d = await bkDetails(e);
+  if (bkOpen !== me || !$('#bkPrevDlg').open) return;         // the person went back meanwhile
+  Object.assign(me, d);
+  bkDlg(`${bkDetailHTML(e, d.r)}<div class="dlg-actions"><button class="btn" type="button" data-act="bkp-close">${d.r.status === 'valid' ? 'Back' : 'Close'}</button>${d.r.status === 'valid' ? '<button class="btn primary" type="button" data-act="bkp-restore">Restore this version</button>' : ''}</div>`);
 }
 async function bkPrevRestore() {
-  const i = bkPrevI; if (!i || i.status !== 'valid') return;
-  const had = hasUserData(), cb = bkPrevCb;
-  const ok = await runRestore(i.raw, { label: i.e.name, confirm: true, safety: had, welcome: !!wl, onAsk: () => { $('#bkPrevDlg').open && $('#bkPrevDlg').close(); } });
-  if (!ok && !$('#bkPrevDlg').open) $('#bkPrevDlg').showModal();
-  if (ok && cb) cb(true);
+  const i = bkOpen; if (!i || !i.r || i.r.status !== 'valid' || bkBusy) return;
+  const d = $('#bkPrevDlg'); d.close();
+  const ok = await runRestore(i.raw, { label: i.e.name, confirm: true, safety: hasUserData() });
+  if (!ok && bkOpen === i) d.showModal();
 }
+/* Newest usable version. A "before restore" copy holds what was replaced, so it is used only if there is nothing else. */
+async function bkPickLatest(items, alive) {
+  const order = items.filter(x => !x.name.includes('before-restore')).concat(items.filter(x => x.name.includes('before-restore')));
+  let first = null;
+  for (const e of order) {
+    if (alive && !alive()) return null;
+    const r = await bkCheckEntry(e); if (r.status !== 'valid') continue;
+    if (r.filled) return { e, r }; if (!first) first = { e, r };
+  }
+  return first;
+}
+let bkLatestBusy = false;
 async function bkRestoreLatest() {
-  const all = bkAll(); let first = null;
-  for (const e of all) { const i = bkInspect(e); if (i.status !== 'valid') continue; if (i.filled) { first = i; break; } if (!first) first = i; }
-  if (!first) { toast(all.length ? 'None of the saved versions can be used. Nothing was changed.' : 'No backups found yet.', 4800); return; }
-  bkPreview(first);
+  if (bkLatestBusy) return; bkLatestBusy = true;
+  try {
+    const idx = await bkLoadIndex(), best = await bkPickLatest(idx.items);
+    if (!best) { toast(idx.items.length ? 'None of the saved versions can be used. Nothing was changed.' : 'No backups found yet.', 4800); return; }
+    await bkPreview(best.e);
+  } finally { bkLatestBusy = false; }
+}
+
+/* ----- cleanup: only when asked, shown first, confirmed. Manual backups are never offered. ----- */
+const KEEP_AUTO = 3, KEEP_SAFETY = 5;
+function bkCleanCandidates(items) {                          // quick guess from the list, for the button label
+  return items.filter(x => x.type === 'auto').slice(KEEP_AUTO).concat(items.filter(x => x.name.includes('before-restore')).slice(KEEP_SAFETY));
+}
+let bkCleanList = null;
+async function bkClean() {
+  const me = bkOpen = { clean: 1 }; bkCleanList = null;
+  bkDlg(`<h3>Clean up copies</h3><div class="bkp-load" role="status"><span class="spin" aria-hidden="true"></span>Checking which copies to keep…</div><div class="dlg-actions"><button class="btn" type="button" data-act="bkp-cancel">Cancel</button></div>`);
+  const idx = await bkLoadIndex(true);
+  const rest = async (list, keep) => { let good = 0, k = 0; for (; k < list.length && good < keep; k++) { if (bkOpen !== me) return []; if ((await bkCheckEntry(list[k])).status === 'valid') good++; } return list.slice(k); };   // the newest VALID copies are always kept
+  const autos = await rest(idx.items.filter(x => x.type === 'auto'), KEEP_AUTO), safe = await rest(idx.items.filter(x => x.name.includes('before-restore')), KEEP_SAFETY);
+  if (bkOpen !== me || !$('#bkPrevDlg').open) return;
+  const all = autos.concat(safe); bkCleanList = all;
+  if (!all.length) { bkDlg(`<h3>Clean up copies</h3><p class="bkp-note">There is nothing to remove.</p><div class="dlg-actions"><button class="btn" type="button" data-act="bkp-close">Close</button></div>`); return; }
+  const ts = all.map(x => x.t).sort((a, b) => a - b), day = t => { const d = new Date(t); return `${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`; };
+  const row = (k, v) => `<div class="bkp-r"><span>${k}</span><b>${v}</b></div>`;
+  bkDlg(`<h3>Clean up copies</h3><p class="bkp-sub">These older copies made by Wave itself would be deleted for good.</p>
+    ${row('Automatic copies', autos.length)}${row('Safety copies', safe.length)}${row('From', day(ts[0]))}${row('To', day(ts[ts.length - 1]))}${row('Space freed', 'up to ' + fmtSize(all.reduce((n, x) => n + (x.size || 0), 0)))}
+    <p class="bkp-note">Kept: every backup you made, copies kept before starting fresh, the newest ${KEEP_AUTO} usable automatic and ${KEEP_SAFETY} usable safety copies, plus any damaged file newer than those.</p>
+    <details class="bkp-files"><summary>See the ${all.length} copies</summary>${all.map(x => `<p>${esc(bkTitle(x))}</p>`).join('')}</details>
+    <div class="dlg-actions"><button class="btn" type="button" data-act="bkp-close">Cancel</button><button class="btn primary" type="button" data-act="bk-clean-go">Delete ${all.length} ${all.length === 1 ? 'copy' : 'copies'}</button></div>`);
+}
+let bkCleaning = false;
+async function bkCleanGo() {
+  const list = bkCleanList; if (!list || !list.length || bkCleaning || bkBusy) return;
+  if (!await confirmDialog({ title: `Delete ${list.length} ${list.length === 1 ? 'copy' : 'copies'}?`, text: 'This cannot be undone. Your own backups are not touched.', ok: 'Delete' })) return;
+  bkCleaning = true; bkCleanList = null;
+  bkDlg(`<h3>Clean up copies</h3><div class="bkp-load" role="status"><span class="spin" aria-hidden="true"></span>Deleting…</div>`);
+  const res = await nativeAsync('deleteMany', JSON.stringify(list.map(x => ({ src: x.src, name: x.name }))));
+  bkCleaning = false; bkDirty(); bkLast = null;
+  let o = { removed: [], failed: list }; try { o = JSON.parse(res) || o; } catch (e) {}
+  if ($('#bkPrevDlg').open) $('#bkPrevDlg').close();
+  toast(o.failed.length ? `Deleted ${o.removed.length}. Android did not allow ${o.failed.length} to be deleted (they were made by an earlier installation).` : `Deleted ${plural(o.removed.length, 'older copy').replace('copys', 'copies')}.`, 6000);
+  rerenderBackup();
 }
 
 /* ----- Welcome: first start, or data that was reset ----- */
 let wl = null;
-function wlPick(list) { let first = null; for (const i of list) { if (i.status !== 'valid') continue; if (i.filled) return i; if (!first) first = i; } return first; }
+const WL_PAGE = 20;
+const wlBooting = () => document.documentElement.classList.contains('wl-boot');
+const wlBrand = `<div class="wl-mark"><svg class="logo" aria-hidden="true"><use href="#i-logo"/></svg></div>`;
+function wlSet(screen, back) { if (!wl) return; const l = $('#welcome .wl-scroll'); if (wl.screen === 'list' && l) wl.listY = l.scrollTop; wl.screen = screen; wl.back = !!back; renderWelcome(); }
+const wlRowHTML = (e, k) => `<button type="button" class="wl-row" data-act="wl-open" data-i="${k}" data-key="${esc(bkKey(e))}"><span class="wl-rt"><b dir="auto">${esc(bkWhenLong(e))}</b><small>${esc([BK_TYPE[e.type], e.av ? 'Wave ' + e.av : ''].filter(Boolean).join(' · '))}</small></span>${bkBadge(bkKnown(e))}</button>`;
 function renderWelcome() {
   const root = $('#welcome'); if (!root || !wl) return;
-  const good = wlPick(wl.list), n = wl.list.length;
-  const sumLine = i => { const st = i.stats || {}, c = i.bk.counts || {}; return [`${plural(st.playlists != null ? st.playlists : c.playlists || 0, 'playlist')}`, `${plural(st.liked != null ? st.liked : c.liked || 0, 'liked song')}`].join(' · '); };
-  if (wl.screen === 'list') {
-    root.innerHTML = `<div class="wl-in"><div class="wl-top"><button type="button" class="pk2-ib" data-act="wl-back" aria-label="Back">${ico('chevron-left')}</button><h2>Choose a version</h2></div>
-      <p class="wl-p">Pick the saved version you want. You can look inside it before anything is restored.</p>
-      <div class="wl-list">${wl.list.map((i, k) => `<button type="button" class="wl-row${i.status === 'valid' ? '' : ' bad'}" data-act="wl-open" data-i="${k}"><span class="wl-rt"><b class="trunc" dir="auto">${esc(bkTitle(i.e))}</b><small>${esc([bkVer(i.e, i.bk) ? 'Wave ' + bkVer(i.e, i.bk) : '', fmtSize(i.e.size || 0)].filter(Boolean).join(' · '))}</small></span><span class="wl-st ${i.status === 'valid' ? 'ok' : 'bad'}">${BK_STATUS[i.status]}</span></button>`).join('')}</div></div>`;
-    return;
+  const anim = wl.drawn === wl.screen ? '' : wl.back ? ' back' : ' fwd'; wl.drawn = wl.screen;
+  let h = '';
+  if (wl.screen === 'loading') {
+    h = `<div class="wl-mid">${wlBrand}<p class="wl-p" role="status">Looking for your Wave backups…</p><div class="wl-bar" aria-hidden="true"><i></i></div>
+      ${wl.needPerm ? `<p class="wl-p small">Wave needs access to your music to find saved backups.</p><button type="button" class="wl-primary" data-act="wl-allow">Allow access</button><button type="button" class="wl-link" data-act="wl-noperm">Continue without it</button>` : ''}</div>`;
+  } else if (wl.screen === 'first') {
+    h = `<div class="wl-mid">${wlBrand}<h1>Welcome to Wave</h1><p class="wl-p">Your music, on your phone. No account, no streaming.</p></div>
+      <div class="wl-foot"><button type="button" class="wl-primary" data-act="wl-fresh">Get started</button></div>`;
+  } else if (wl.screen === 'main') {
+    const b = wl.latest, r = b && b.r, n = wl.items.length;
+    const stat = (v, l) => `<span><b>${v}</b><small>${l}</small></span>`;
+    h = `<div class="wl-mid">${wlBrand}<h1>Welcome back</h1><p class="wl-p">${b === undefined ? 'Checking your latest backup…' : b ? 'Pick up where you left off.' : 'None of the saved versions can be used.'}</p>
+      ${b === undefined ? `<div class="wl-card skel" aria-hidden="true"><i></i><i></i><i></i></div>` : b ? `<div class="wl-card">
+        <p class="wl-k">Latest backup</p><p class="wl-name" dir="auto">${esc(bkTitle(b.e).split(' — ')[0])}</p><p class="wl-when">${esc(bkWhenLong(b.e))} · Wave ${esc(r.appVersion || b.e.av || '?')}</p>
+        <div class="wl-stats">${stat(r.playlists, r.playlists === 1 ? 'playlist' : 'playlists')}${stat(r.liked, 'liked')}${stat(r.songs, r.songs === 1 ? 'song' : 'songs')}</div>
+        <button type="button" class="wl-primary" data-act="wl-latest">Restore latest</button></div>` : ''}
+      <button type="button" class="wl-more" data-act="wl-list">Choose another version<span>${n}</span></button></div>
+      <div class="wl-foot"><button type="button" class="wl-link strong" data-act="wl-fresh">Start fresh</button><p>Starts empty. Your backups stay safe.</p></div>`;
+  } else if (wl.screen === 'list') {
+    const show = wl.items.slice(0, wl.shown);
+    h = `<div class="wl-top"><button type="button" class="pk2-ib" data-act="wl-back" aria-label="Back">${ico('chevron-left')}</button><h2>Saved versions</h2></div>
+      <div class="wl-scroll"><div class="wl-list">${show.map(wlRowHTML).join('')}</div>${wl.items.length > wl.shown ? `<button type="button" class="wl-link strong" data-act="wl-page">Show more (${wl.items.length - wl.shown})</button>` : ''}</div>`;
+  } else if (wl.screen === 'detail') {
+    const s = wl.sel, ok = s.r && s.r.status === 'valid';
+    h = `<div class="wl-top"><button type="button" class="pk2-ib" data-act="wl-back" aria-label="Back">${ico('chevron-left')}</button><h2>Backup details</h2></div>
+      <div class="wl-scroll"><div class="wl-detail">${bkDetailHTML(s.e, s.r)}</div></div>
+      ${ok ? `<div class="wl-foot"><button type="button" class="wl-primary" data-act="wl-restore">Restore this version</button></div>` : ''}`;
   }
-  root.innerHTML = `<div class="wl-in"><div class="wl-brand"><svg class="logo" aria-hidden="true"><use href="#i-logo"/></svg><b>wave.</b></div>
-    <h1>Welcome to Wave</h1><p class="wl-p">${n ? 'Wave found saved data on this phone. Choose how to start.' : 'Your music stays on this phone. Choose how to start.'}</p>
-    <div class="wl-opts">
-      <button type="button" class="wl-opt" data-act="wl-latest" ${good ? '' : 'disabled'}><span class="wl-ot"><b>Restore latest version</b><small>${good ? `${esc(bkTitle(good.e))}<br>${esc(['Wave ' + (bkVer(good.e, good.bk) || '?'), sumLine(good)].join(' · '))}` : n ? 'None of the saved versions can be used.' : 'No backups were found.'}</small></span>${ico('chevron-left', 'chev')}</button>
-      <button type="button" class="wl-opt" data-act="wl-list" ${n ? '' : 'disabled'}><span class="wl-ot"><b>Choose another version</b><small>${n ? plural(n, 'saved version') + ' available' : 'No backups were found.'}</small></span>${ico('chevron-left', 'chev')}</button>
-      <button type="button" class="wl-opt fresh" data-act="wl-fresh"><span class="wl-ot"><b>Start fresh</b><small>Empty playlists, default preferences and no history. Your existing backups are kept.</small></span>${ico('chevron-left', 'chev')}</button>
-    </div></div>`;
+  root.innerHTML = `<div class="wl-in${anim}">${h}</div>`;
+  if (wl.screen === 'list') { const l = root.querySelector('.wl-scroll'); l.scrollTop = wl.listY || 0; bkWatch(l); }
+}
+async function wlOpen(k) {
+  const e = wl && wl.items[k]; if (!e) return;
+  const me = wl.sel = { e }; wlSet('detail');
+  const d = await bkDetails(e);
+  if (!wl || wl.sel !== me) return;
+  Object.assign(me, d); if (wl.screen === 'detail') renderWelcome();
+}
+async function wlRestore(e, raw) {
+  if (bkBusy || !wl || wl.restoring) return; wl.restoring = true;
+  const ok = await runRestore(raw || await bkRead(e), { label: e.name, confirm: true, safety: hasUserData(), welcome: true });
+  if (wl && !ok) wl.restoring = false;                        // on success the Welcome screen stays until Wave reopens on Home
 }
 function showWelcome() {
-  return new Promise(res => {
-    const list = bkAll().map(bkInspect);
-    wl = { list, screen: 'main', done: res }; $('#welcome').hidden = false; document.body.classList.add('wl-on'); renderWelcome();
-  });
+  if (wl) return wl.promise;
+  const root = $('#welcome');
+  wl = { items: [], screen: 'loading', shown: WL_PAGE, latest: undefined };
+  const me = wl; me.promise = new Promise(res => { me.done = res; });
+  root.hidden = false; document.body.classList.add('wl-on'); renderWelcome();
+  (async () => {
+    const nb = bridge('hasPermission'), allowed = () => { try { return !nb || nb.hasPermission(); } catch (e) { return true; } };
+    const t0 = Date.now();
+    while (wl === me && !allowed() && !me.noPerm) {           // backups made before a reinstall are only visible with the music permission
+      await new Promise(r => setTimeout(r, 300));
+      if (!me.needPerm && Date.now() - t0 > 2000 && wl === me) { me.needPerm = true; renderWelcome(); }
+    }
+    if (wl !== me) return;
+    me.needPerm = false; renderWelcome();
+    const idx = await bkLoadIndex(true); if (wl !== me) return;
+    me.items = idx.items;
+    if (!me.items.length) { wlSet('first'); return; }
+    wlSet('main');
+    const best = await bkPickLatest(me.items, () => wl === me); if (wl !== me) return;
+    me.latest = best; if (me.screen === 'main') { me.drawn = 'main'; renderWelcome(); }
+  })();
+  return me.promise;
 }
-function hideWelcome() { const r = $('#welcome'); if (r) { r.hidden = true; r.innerHTML = ''; } document.body.classList.remove('wl-on'); const d = wl && wl.done; wl = null; if (d) d(); }
+function hideWelcome() {
+  const r = $('#welcome'); if (r) { r.hidden = true; r.innerHTML = ''; }
+  document.body.classList.remove('wl-on');
+  const was = wlBooting(); document.documentElement.classList.remove('wl-boot');
+  const d = wl && wl.done; wl = null; if (was) render(); if (d) d();
+}
 /* A fresh start never destroys recoverable data: the newest usable automatic copy is first kept as a manual backup. */
-async function keepBeforeFresh() {
-  const cand = wlPick(wl.list.filter(i => i.e.src === 'auto' && i.status === 'valid')); if (!cand || !cand.filled) return true;
-  const have = bkList().filter(x => x.name.includes('before-fresh')).some(x => { const t = bkReadRaw({ src: 'manual', name: x.name }); return t && validateBackup(t).ok && JSON.parse(t).checksum === cand.bk.checksum; });
-  if (have) return true;
+async function keepBeforeFresh(items) {
+  let cand = null;
+  for (const e of items.filter(x => x.src === 'auto')) { const r = await bkCheckEntry(e); if (r.status === 'valid' && r.filled) { cand = { e, r }; break; } }
+  if (!cand || !bridge('backupWrite')) return true;
+  for (const e of items.filter(x => x.name.includes('before-fresh'))) { const r = await bkCheckEntry(e); if (r.status === 'valid' && r.checksum === cand.r.checksum) return true; }
   const d = new Date(), stem = `Wave_${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}_${pad2(d.getHours())}-${pad2(d.getMinutes())}-${pad2(d.getSeconds())}_before-fresh`;
-  const names = new Set(bkList().map(x => x.name)); let name = stem + '.json', k = 2; while (names.has(name)) name = `${stem}_${k++}.json`;
-  const b = bridge('backupWrite'); if (!b) return true;
-  if (String(b.backupWrite(name, cand.raw)) === 'ok') return true;
+  const names = new Set(items.map(x => x.name)); let name = stem + '.json', k = 2; while (names.has(name)) name = `${stem}_${k++}.json`;
+  const raw = await bkRead(cand.e), res = raw ? await nativeAsync('write', name, raw) : null;
+  bkDirty();
+  if (res === 'ok') return true;
   return await confirmDialog({ title: 'Could not keep a copy', text: 'Wave could not save a copy of your older data first (not enough storage). Your older saved copies are still there for now. Start fresh anyway?', ok: 'Start fresh', cancel: 'Go back', calm: true });
 }
 async function wlFresh() {
-  if (!await confirmDialog({ title: 'Start fresh?', text: 'Wave will start with empty playlists, default preferences and no listening history, and scan your music again. Your existing backups are not deleted.', ok: 'Start fresh', cancel: 'Go back', calm: true })) return;
-  if (!await keepBeforeFresh()) return;
-  const hid = (() => { const st = storageStatus(); return st.folderExists !== false && st.needs === 'folder'; })();   // old files Android hides from Wave: "Find previous data" stays offered
-  const unusable = wl.list.length && !wlPick(wl.list);       // saved versions exist but none can be used: "Find previous data" stays offered
-  autoRec = Object.assign(autoRec || { v: 1 }, { skipped: hid || !!unusable, hidden: hid, fail: unusable ? 'damaged' : '', waiting: false, dirty: 1 }); saveAutoRec();      // stays 'pending': nothing is saved automatically until the person answers the protection card
-  hideWelcome();
-  try { if (window.__waveSync) window.__waveSync(true); } catch (e) {}
-  toast('Starting fresh. Your backups were not touched.', 4200);
-  await protectCard();
+  const me = wl; if (!me || me.freshing || bkBusy) return; me.freshing = true;
+  try {
+    if (me.items.length && !await confirmDialog({ title: 'Start fresh?', text: 'Wave will start with empty playlists, default preferences and no listening history, and scan your music again. Your existing backups are not deleted.', ok: 'Start fresh', cancel: 'Go back', calm: true })) return;
+    if (!await keepBeforeFresh(me.items)) return;
+    const st = (await bkLoadIndex()).status;
+    const hid = st.folderExists !== false && st.needs === 'folder';   // old files Android hides from Wave: "Find previous data" stays offered
+    const unusable = me.items.length && me.latest === null;           // saved versions exist but none can be used
+    autoRec = Object.assign(autoRec || { v: 1 }, { seen: 1, skipped: hid || !!unusable, hidden: hid, fail: unusable ? 'damaged' : '', waiting: false, dirty: 1 }); saveAutoRec();      // stays 'pending': nothing is saved automatically until the person answers the protection card
+    const had = me.items.length;
+    hideWelcome();
+    try { if (window.__waveSync) window.__waveSync(true); } catch (e) {}
+    if (had) toast('Starting fresh. Your backups were not touched.', 4200);
+    await protectCard();
+  } finally { me.freshing = false; }
 }
 
 /* ===================== Wave 3.14: automatic data preservation ===================== */
 /* A complete copy of the user's data (same format as a manual backup) is kept in Downloads/Wave/Auto on the phone,
-   so it is still there after Wave is uninstalled or its data is cleared. It is rewritten shortly after anything changes.
+   so it is still there after Wave is uninstalled or its data is cleared. It is rewritten when playlists, likes, pictures or
+   settings change; play counts and history alone are saved at most every few hours. An identical copy is never written twice.
    A new copy is written completely before an old one is removed, and a copy that fails its own check is never written. */
-const AUTO_KEY = 'wave.auto', AUTO_SKIP = new Set([AUTO_KEY, 'wave.resume']);
-let autoRec = null, autoTimer = 0, autoRetry = 0, autoBusy = false, autoRecBusy = false;
+const AUTO_KEY = 'wave.auto', AUTO_SKIP = new Set([AUTO_KEY, 'wave.resume', 'wave.alias', 'wave.lastpl']);
+const AUTO_GAP = 10000, AUTO_ACTIVITY = 6 * 3600e3, AUTO_RETRY = [120000, 600000, 1800000];
+let autoRec = null, autoTimer = 0, autoRetry = 0, autoP = null, autoRecBusy = false;
 function readAutoRec() { try { const o = JSON.parse(localStorage.getItem(AUTO_KEY) || 'null'); return o && typeof o === 'object' ? o : null; } catch (e) { return null; } }
 function saveAutoRec() { try { localStorage.setItem(AUTO_KEY, JSON.stringify(autoRec)); } catch (e) {} }
 const autoOn = () => !!(NATIVE && autoRec && autoRec.state === 'on' && bridge('autoWrite'));
+/* The part of a stored value that is worth a new copy. Playing a song changes wave.v8 every few seconds; that alone is not. */
+function structPart(k, v) {
+  try {
+    if (k === LS_KEY) { const o = JSON.parse(v); return JSON.stringify([o.playlists, o.liked]); }
+    if (k === TASTE_KEY) { const o = JSON.parse(v); ['ln', 'st', 'sk', 'rs', 'lm'].forEach(x => delete o[x]); return JSON.stringify(o); }
+  } catch (e) {}
+  return String(v);
+}
 (function hookStorage() {
   const set = Storage.prototype.setItem, del = Storage.prototype.removeItem;
   Storage.prototype.setItem = function (k, v) {
-    let same = false; try { same = this === localStorage && this.getItem(k) === String(v); } catch (e) {}
+    const watch = typeof k === 'string' && k.startsWith('wave.') && !AUTO_SKIP.has(k);
+    let old = null; if (watch) { try { if (this === localStorage) old = this.getItem(k); } catch (e) {} }
     const r = set.apply(this, arguments);
-    if (!same && this === localStorage && typeof k === 'string' && k.startsWith('wave.') && !AUTO_SKIP.has(k)) autoChanged();
+    if (watch && this === localStorage && old !== String(v) && autoOn() && (old == null || structPart(k, old) !== structPart(k, v))) autoChanged();
     return r;
   };
   Storage.prototype.removeItem = function (k) {
@@ -9233,64 +9580,85 @@ const autoOn = () => !!(NATIVE && autoRec && autoRec.state === 'on' && bridge('a
     return r;
   };
 })();
+function autoSchedule(ms) { clearTimeout(autoTimer); autoTimer = setTimeout(() => { autoTimer = 0; autoSync(false); }, ms); }
 function autoChanged() {
   if (!autoOn()) return;
-  clearTimeout(autoTimer); autoTimer = setTimeout(() => autoSync(false), 6000);
+  if (!autoRec.dirty) { autoRec.dirty = 1; saveAutoRec(); }
+  autoSchedule(6000);
 }
-function autoSync(force) {
-  const b = bridge('autoWrite'); if (!b || !autoOn() || saveLocked || bkBusy || autoBusy) return 'skip';
-  clearTimeout(autoTimer); clearTimeout(autoRetry);
-  let r; try { r = buildBackup('auto'); } catch (e) { return 'error'; }
-  if (!force && !autoRec.dirty && autoRec.last && r.bk.checksum === autoRec.sum) return 'same';
-  if (!validateBackup(r.json).ok) { autoRec.err = 'error'; saveAutoRec(); return 'error'; }      // never write a package that does not check out
-  autoBusy = true; let res = 'error';
-  try { res = String(b.autoWrite(r.json)); } catch (e) {}
-  autoBusy = false;
-  if (res === 'ok') { autoRec.last = Date.now(); autoRec.sum = r.bk.checksum; autoRec.err = ''; autoRec.dirty = 0; }
-  else { autoRec.err = res; autoRetry = setTimeout(() => autoSync(false), 120000); }
-  saveAutoRec();
-  if (setPage === 'backup' && $('#settingsDlg').open) renderSettings();
+/* how: false = only if something changed; true = now, unless an identical copy is already there; 'flush' = leaving the app. */
+function autoSync(how) {
+  if (!bridge('autoWrite') || !autoOn() || saveLocked || bkBusy) return Promise.resolve('skip');
+  if (autoP) {                                                  // one save at a time: a request made meanwhile runs right after it
+    if (how) return autoP.then(() => autoSync(how));
+    autoSchedule(6000); return autoP;
+  }
+  autoP = autoRun(how).catch(() => 'error').finally(() => { autoP = null; });
+  return autoP;
+}
+async function autoRun(how) {
+  clearTimeout(autoTimer); clearTimeout(autoRetry); autoTimer = 0;
+  const b = buildBackup('auto'), [st, ac] = b.sig.split('.'), [lst, lac] = String(autoRec.sig || '.').split('.');
+  const age = Date.now() - (autoRec.last || 0);
+  const same = () => { autoRec.dirty = 0; saveAutoRec(); return 'same'; };
+  if (how !== true) {
+    if (autoRec.last && !autoRec.err && st === lst && (ac === lac || age < AUTO_ACTIVITY)) return same();
+    if (how === false && autoRec.last && !autoRec.err && age < AUTO_GAP) { autoSchedule(AUTO_GAP - age); return 'later'; }
+  }
+  const idx = await bkLoadIndex(), newest = idx.items.find(x => x.src === 'auto');      // the phone may already hold exactly this
+  if (!autoRec.err && newest && (newest.sg ? newest.sg === b.sig : autoRec.sig === b.sig) && newest.ok !== false && (await bkCheckEntry(newest)).status === 'valid') {
+    autoRec.sig = b.sig; autoRec.last = newest.t || Date.now(); return same();
+  }
+  if ((await bkAnalyse(b.json)).status !== 'valid') { autoRec.err = 'error'; saveAutoRec(); return 'error'; }      // never write a package that does not check out
+  if (saveLocked || bkBusy) return 'skip';
+  autoRec.dirty = 0; saveAutoRec();                             // a change made while writing sets it again
+  const res = (await nativeAsync('autoWrite', '', b.json)) || 'error';
+  bkDirty();
+  if (res === 'ok') { autoRec.last = Date.now(); autoRec.sig = b.sig; autoRec.err = ''; autoRec.fails = 0; }
+  else {
+    autoRec.err = res; autoRec.dirty = 1; const n = autoRec.fails || 0; autoRec.fails = n + 1;
+    if (n < AUTO_RETRY.length) autoRetry = setTimeout(() => autoSync(false), AUTO_RETRY[n]);       // then waits for the next change
+  }
+  saveAutoRec(); rerenderBackup();
   return res;
 }
-function flushAuto() { if (autoOn() && autoTimer) autoSync(false); }
+function flushAuto() { if (autoOn() && (autoTimer || Date.now() - (autoRec.last || 0) > AUTO_ACTIVITY)) autoSync('flush'); }
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'hidden') flushAuto();
   else if (NATIVE && autoRec && autoRec.waiting) { autoRec.waiting = false; saveAutoRec(); autoRecover(false); }
 });
 window.addEventListener('pagehide', flushAuto);
-setInterval(() => { if (autoOn() && (autoRec.dirty || !autoRec.last || Date.now() - autoRec.last > 6 * 3600e3)) autoSync(false); }, 300000);
-window.__waveResumed = () => { if (autoRec && autoRec.waiting) { autoRec.waiting = false; saveAutoRec(); autoRecover(false); } else if (autoOn()) { const st = storageStatus(); if (st.needs === 'none' && autoRec.limited) { autoRec.limited = false; saveAutoRec(); autoSync(true); } } };
+setInterval(() => { if (autoOn() && !(autoRec.fails >= AUTO_RETRY.length) && (autoRec.dirty || !autoRec.last || Date.now() - autoRec.last > AUTO_ACTIVITY)) autoSync(false); }, 300000);
+window.__waveResumed = async () => {
+  bkDirty();                                                    // files may have changed while Wave was away
+  if (autoRec && autoRec.waiting) { autoRec.waiting = false; saveAutoRec(); autoRecover(false); }
+  else if (autoOn() && autoRec.limited) { const st = (await bkLoadIndex(true)).status; if (st.needs === 'none') { autoRec.limited = false; saveAutoRec(); autoSync(true); } }
+};
 window.__waveFolderResult = r => {
   if (autoRec) autoRec.waiting = false;
   if (r === 'ok') { window.__waveStorageChanged(); return; }
   toast(r === 'wrong' ? 'Please choose the Wave folder inside Downloads, then tap “Use this folder”.' : 'Without folder access, Android may hide your saved data after a reinstall. Music and everything else keep working.', 6000);
   if (autoRec && autoRec.state === 'pending') { autoRec.skipped = true; finishPending(); }
-  if (setPage === 'backup' && $('#settingsDlg').open) renderSettings();
+  rerenderBackup();
 };
-window.__waveStorageChanged = () => { if (autoRec) { if (autoRec.state === 'pending' || autoRec.skipped || autoRec.fail) autoRecover(true); else autoSync(true); } };
+window.__waveStorageChanged = () => { bkDirty(); if (autoRec) { if (autoRec.state === 'pending' || autoRec.skipped || autoRec.fail) autoRecover(true); else autoSync(true); } };
 
 const waitLibrary = ms => new Promise(res => {
   if (!NATIVE || tracks.length) return res();
   const t0 = Date.now(), iv = setInterval(() => { if (tracks.length || Date.now() - t0 > ms) { clearInterval(iv); res(); } }, 300);
 });
-const storageStatus = () => { try { const b = bridge('storageStatus'); return b ? JSON.parse(b.storageStatus()) : {}; } catch (e) { return {}; } };
 const hasUserData = () => { try { const v = JSON.parse(localStorage.getItem(LS_KEY) || 'null'); return !!v && ((v.playlists || []).length + (v.liked || []).length + (v.recent || []).length + Object.keys(v.plays || {}).length > 0); } catch (e) { return false; } };
 
 /* Looks for the newest recovery package that passes every check. */
-function findPackage() {
-  const b = bridge('autoList'); if (!b) return { raw: null, found: 0 };
-  let list = []; try { list = JSON.parse(b.autoList() || '[]'); } catch (e) {}
+async function findPackage() {
+  const list = (await bkLoadIndex(true)).items.filter(x => x.src === 'auto');
   let firstValid = null;
   for (const e of list) {                                    // newest first
-    let t = ''; try { t = b.autoRead(e.name); } catch (e2) {}
-    if (!t) continue;
-    const v = validateBackup(t); if (!v.ok) continue;
-    const st = (v.bk.storage || {})['wave.v8'] || {};
-    const filled = ((st.playlists || []).length + (st.liked || []).length + (st.recent || []).length + Object.keys(st.plays || {}).length) > 0;
-    if (filled) return { raw: t, found: list.length, name: e.name };   // an empty package written by a fresh start never beats real data
-    if (!firstValid) firstValid = { raw: t, found: list.length, name: e.name };
+    const r = await bkCheckEntry(e); if (r.status !== 'valid') continue;
+    if (r.filled) return { raw: await bkRead(e), found: list.length, name: e.name };   // an empty package written by a fresh start never beats real data
+    if (!firstValid) firstValid = e;
   }
-  return firstValid || { raw: null, found: list.length };
+  return firstValid ? { raw: await bkRead(firstValid), found: list.length, name: firstValid.name } : { raw: null, found: list.length };
 }
 /* user: the person asked for it from the Backup page; otherwise this is the automatic check after (re)installing. */
 const waitPermission = ms => new Promise(res => {
@@ -9302,21 +9670,21 @@ const waitPermission = ms => new Promise(res => {
 async function autoRecover(user) {
   if (autoRecBusy || !NATIVE) return; autoRecBusy = true;
   try {
+    if (!user && autoRec.state === 'pending' && !hasUserData() && !autoRec.seen) { await showWelcome(); return; }          // first start or reset data: the person chooses
+    if (wlBooting()) hideWelcome();
     if (!user) { await waitPermission(45000); await waitLibrary(6000); }
-    if (!user && autoRec.state === 'pending' && !hasUserData()) { await showWelcome(); return; }          // first start or reset data: the person chooses
-    const pk = findPackage();
-    if (pk.raw) {
+    const pk = await findPackage();
+    if (pk.raw && !(!user && autoRec.seen)) {
       if (user && hasUserData()) await runRestore(pk.raw, { label: 'auto-recover', confirm: true, safety: true });
       else await runRestore(pk.raw, { label: 'auto-recover', auto: true });
       return;
     }
-    const st = storageStatus();
-    if (pk.found) {                       // packages exist but none can be used: nothing is changed, the person decides
+    const st = (await bkLoadIndex()).status;
+    if (user ? pk.found : false) {        // packages exist but none can be used: nothing is changed, the person decides
       autoRec.fail = 'damaged'; autoRec.skipped = true; saveAutoRec();
       const pick = await confirmDialog({ title: 'Saved data could not be read', text: 'Wave found saved data from before, but it is damaged and cannot be used. Nothing was changed or deleted. You can choose a Wave data file yourself, or start fresh.', ok: 'Choose a file', cancel: 'Start fresh', calm: true });
       if (autoRec.state === 'pending') { autoRec.state = 'off'; saveAutoRec(); }
       if (pick) { const pb = bridge('pickRecoveryFile'); if (pb) pb.pickRecoveryFile(); }
-      else if (!user) { await protectCard(); }
       return;
     }
     if (user) {
@@ -9329,10 +9697,8 @@ async function autoRecover(user) {
       if (pick) { const pb = bridge('pickRecoveryFile'); if (pb) pb.pickRecoveryFile(); }
       return;
     }
-    // a fresh start: nothing was found
-    if (st.folderExists !== false && st.needs === 'folder') { autoRec.skipped = true; autoRec.hidden = true; saveAutoRec(); }
-    await protectCard();
-  } finally { autoRecBusy = false; if (setPage === 'backup' && $('#settingsDlg').open) renderSettings(); }
+    await protectCard();           // the person already chose "Start fresh"; only the protection question is left
+  } finally { autoRecBusy = false; rerenderBackup(); }
 }
 /* The in-app setup card. "Enable" starts the real thing: first save, then the result is shown inside Wave. */
 async function protectCard() {
@@ -9341,17 +9707,17 @@ async function protectCard() {
   else { autoRec.state = 'off'; autoRec.waiting = false; saveAutoRec(); toast('You can turn on Automatic Protection later in Backup & Restore.', 4200); }
 }
 async function enableProtection() {
-  autoRec = Object.assign(autoRec || { v: 1 }, { state: 'on', enabled: true, waiting: false, err: '' }); saveAutoRec();
-  const r = autoSync(true);
+  autoRec = Object.assign(autoRec || { v: 1 }, { state: 'on', enabled: true, waiting: false, err: '', fails: 0 }); saveAutoRec();
+  const r = await autoSync(true);
   if (r === 'ok' || r === 'same') {
-    const st = storageStatus();
+    const st = (await bkLoadIndex(true)).status;
     const note = st.reinstallSafe === false ? '\n\nThis phone did not accept the extra copy that survives reinstalling. If you ever reinstall, use Backup & Restore › Find previous data.' : '';
     await confirmDialog({ title: 'Automatic Protection Enabled', text: 'Your Wave data is being saved automatically.' + note, ok: 'Done', calm: true, single: true, badge: 'check' });
     if (autoRec.hidden) toast('Wave also found an older Wave folder it cannot read by itself. See Backup & Restore › Find previous data.', 7000);
   } else {
     await confirmDialog({ title: 'Could not enable protection', text: (r === 'nospace' ? 'There is not enough free storage on this phone. Nothing was deleted.' : r === 'denied' ? 'Wave needs storage access on this Android version.' : 'The first save failed.') + ' Your data is safe in Wave. You can try again with Save Now.', ok: 'Close', calm: true, single: true });
   }
-  if (setPage === 'backup' && $('#settingsDlg').open) renderSettings();
+  rerenderBackup();
 }
 function finishPending() { autoRec.state = 'on'; autoRec.waiting = false; saveAutoRec(); autoChanged(); }
 window.__waveRecoveryPicked = async ok => {
@@ -9361,14 +9727,15 @@ window.__waveRecoveryPicked = async ok => {
   await runRestore(raw, { label: 'picked-file', confirm: had, safety: had });
 };
 function autoInit() {
-  if (!NATIVE || !bridge('autoWrite')) return;
-  autoRec = readAutoRec();
+  autoRec = NATIVE && bridge('autoWrite') ? readAutoRec() : null;
+  if (!NATIVE || !bridge('autoWrite')) { if (wlBooting()) hideWelcome(); return; }
   if (!autoRec) {
     autoRec = { v: 1, state: hasUserData() ? 'on' : 'pending', enabled: hasUserData() };      // a phone that already has Wave data (an update) starts saving at once
     saveAutoRec();
   }
-  if (autoRec.state === 'pending') { setTimeout(() => autoRecover(false), 900); return; }
-  setTimeout(() => autoSync(!autoRec.last || !!autoRec.dirty), 8000);
+  if (autoRec.state === 'pending') { setTimeout(() => autoRecover(false), autoRec.seen || hasUserData() ? 900 : 0); return; }
+  if (wlBooting()) hideWelcome();
+  setTimeout(() => { if (autoOn() && (!autoRec.last || autoRec.dirty || Date.now() - autoRec.last > AUTO_ACTIVITY)) autoSync(false); }, 8000);
 }
 /* "Save Now": a real save through the same path as the automatic one. States: idle -> saving -> done | error. */
 let saveUi = { s: 'idle', msg: '' };
@@ -9378,23 +9745,21 @@ function saveBtnHTML() {
   return `<button class="save-btn" type="button" data-act="bk-auto-now" data-s="${u.s}" ${u.s === 'saving' ? 'disabled aria-busy="true"' : ''}>${icon}<span>${lab}</span></button>${u.s === 'error' ? `<p class="save-msg" role="alert">${esc(u.msg)}</p>` : ''}`;
 }
 let saveDoneTimer = 0;
-function runSaveNow() {
+async function runSaveNow() {
   if (saveUi.s === 'saving') return;                                   // one save at a time
   if (autoRec && autoRec.state === 'off') { enableProtection(); return; }
   if (autoRec && autoRec.state !== 'on') { toast('Automatic preservation starts once recovery is finished.'); return; }
   clearTimeout(saveDoneTimer);
   saveUi = { s: 'saving', msg: '' }; renderSettings();
-  setTimeout(() => {                                                  // let the spinner paint first; the save below is the real one
-    const t0 = Date.now();
-    const r = autoSync(!!(autoRec && (autoRec.err || !autoRec.last)));   // already saved and unchanged: no extra file is written
-    setTimeout(() => {
-      if (r === 'ok' || r === 'same') {
-        saveUi = { s: 'done', msg: '' };
-        saveDoneTimer = setTimeout(() => { if (saveUi.s === 'done') { saveUi = { s: 'idle', msg: '' }; renderSettings(); } }, 1800);
-      } else saveUi = { s: 'error', msg: r === 'nospace' ? 'Not enough storage on this phone. Nothing was deleted.' : r === 'denied' ? 'Wave needs storage access first.' : r === 'skip' ? 'Wave is busy right now. Try again in a moment.' : 'The save failed. Your earlier saved data is untouched.' };
-      renderSettings();
-    }, Math.max(0, 650 - (Date.now() - t0)));
-  }, 60);
+  await paint();
+  const t0 = Date.now(), r = await autoSync(true);       // already saved and unchanged: no extra file is written
+  setTimeout(() => {
+    if (r === 'ok' || r === 'same') {
+      saveUi = { s: 'done', msg: '' };
+      saveDoneTimer = setTimeout(() => { if (saveUi.s === 'done') { saveUi = { s: 'idle', msg: '' }; renderSettings(); } }, 1800);
+    } else saveUi = { s: 'error', msg: r === 'nospace' ? 'Not enough storage on this phone. Nothing was deleted.' : r === 'denied' ? 'Wave needs storage access first.' : r === 'skip' ? 'Wave is busy right now. Try again in a moment.' : 'The save failed. Your earlier saved data is untouched.' };
+    renderSettings();
+  }, Math.max(0, 650 - (Date.now() - t0)));
 }
 const autoStatusInfo = () => {
   if (!autoRec) return { ok: false, label: 'Off' };
@@ -9403,8 +9768,7 @@ const autoStatusInfo = () => {
   if (autoRec.err === 'denied') return { ok: false, label: 'Needs storage access', fix: 'perm' };
   if (autoRec.err === 'nospace') return { ok: false, label: 'Not enough storage', fix: 'retry' };
   if (autoRec.err) return { ok: false, label: 'Last save failed', fix: 'retry' };
-  const st = storageStatus();
-  if (st.reinstallSafe === false && autoRec.last) return { ok: false, label: 'On · not reinstall-safe', fix: 'none' };
+  if (bkIdx && bkIdx.status.reinstallSafe === false && autoRec.last) return { ok: false, label: 'On · not reinstall-safe', fix: 'none' };
   return { ok: true, label: 'On' };
 };
 function whenText(ms) {
@@ -9414,15 +9778,46 @@ function whenText(ms) {
   return `${d.getDate()} ${MONTHS[d.getMonth()]}${d.getFullYear() !== n.getFullYear() ? ' ' + d.getFullYear() : ''}, ${t}`;
 }
 
+/* ----- the Backup page ----- */
+const bkShownDefault = { manual: 6, safety: 3, auto: 3 };
+let bkShown = Object.assign({}, bkShownDefault);
 function bkRowHTML(x) {
-  const t = bkTitle(x), ver = x.av ? ` · Wave ${esc(x.av)}` : '', man = x.src !== 'auto';
-  return `<div class="set-row bk-row"><span class="sr-text"><b class="trunc" dir="auto">${esc(t)}</b><small>${esc(fmtSize(x.size || 0))}${ver}${x.name.includes('before-restore') ? ' · safety copy' : ''}</small></span><button class="icon-btn" data-act="bk-menu" aria-haspopup="menu" aria-label="Options for ${esc(t)}">${ico('more')}</button><div class="bk-pop" role="menu" hidden><button role="menuitem" data-act="${man ? 'bk-restore' : 'bk-preview'}" data-src="${x.src}" data-name="${esc(x.name)}">${ico('list')}Preview &amp; restore</button>${man ? `<button role="menuitem" class="danger" data-act="bk-delete" data-name="${esc(x.name)}" data-title="${esc(t)}">${ico('trash')}Delete</button>` : ''}</div></div>`;
+  const t = bkTitle(x), man = x.src !== 'auto', k = esc(bkKey(x));
+  return `<div class="set-row bk-row" data-key="${k}"><button type="button" class="bk-open" data-act="bk-preview" data-key="${k}"><b class="trunc" dir="auto">${esc(t)}</b><small>${esc([x.av ? 'Wave ' + x.av : '', BK_TYPE[x.type]].filter(Boolean).join(' · '))} ${bkBadge(bkKnown(x))}</small></button><button class="icon-btn" data-act="bk-menu" aria-haspopup="menu" aria-label="Options for ${esc(t)}">${ico('more')}</button><div class="bk-pop" role="menu" hidden><button role="menuitem" data-act="${man ? 'bk-restore' : 'bk-preview'}" data-key="${k}">${ico('list')}Preview &amp; restore</button>${man ? `<button role="menuitem" class="danger" data-act="bk-delete" data-key="${k}">${ico('trash')}Delete</button>` : ''}</div></div>`;
 }
 const bkTitle = x => {
   const d = x.created ? new Date(x.created) : new Date(x.modified), n = x.name || '';
   const kind = x.src === 'auto' ? 'Automatic copy' : n.includes('before-restore') ? 'Safety copy' : n.includes('before-fresh') ? 'Kept before starting fresh' : 'Wave Backup';
   return isNaN(d) ? kind : `${kind} — ${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}, ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
 };
+function bkSectionHTML(title, type, items) {
+  const all = items.filter(x => x.type === type), n = bkShown[type];
+  if (!all.length) return type === 'manual' ? `<p class="set-title bk-sub">${title}</p><div class="set-card pad"><p class="note" style="margin:0">No backups yet.</p></div>` : '';
+  return `<p class="set-title bk-sub">${title} <span class="bk-n">${all.length}</span></p><div class="set-card">${all.slice(0, n).map(bkRowHTML).join('')}${all.length > n ? `<button type="button" class="set-row bk-showmore" data-act="bk-showmore" data-v="${type}">Show ${Math.min(20, all.length - n)} more (${all.length - n} hidden)</button>` : ''}</div>`;
+}
+function backupPageHTML() {
+  if (!bkIdx || bkIdxStale) bkLoadIndex().then(() => { if (!bkIdxStale) rerenderBackup(); });    // draws what it has now, fills in when the list arrives
+  const items = bkIdx ? bkIdx.items : null, sd = bkIdx ? bkIdx.status : {}, as = autoStatusInfo(), canFind = autoRec && (autoRec.skipped || autoRec.fail);
+  const clean = items ? bkCleanCandidates(items).length : 0, count = src => items ? items.filter(x => x.src === src).length : '…';
+  return `<section class="set-group"><p class="set-title">Automatic data preservation</p><div class="set-card">
+    ${infoRow('Status', `<span class="${as.ok ? 'bk-ok' : 'bk-warn'}">${as.label}</span>`)}
+    ${infoRow('Last saved', whenText(autoRec && autoRec.last))}
+    ${as.fix === 'enable' ? `<button class="set-row" data-act="bk-enable">${ico('upload')}<span class="sr-text"><b>Enable Automatic Protection</b><small>Keeps your data safe even if you reinstall Wave</small></span></button>` : ''}
+    ${as.fix === 'perm' ? `<button class="set-row" data-act="bk-perm">${ico('upload')}<span class="sr-text"><b>Allow storage access</b><small>Needed to keep your data safe on this phone</small></span></button>` : ''}
+    ${infoRow('Saved copies found', count('auto'))}${infoRow('Manual backups found', count('manual'))}
+    ${sd.error ? infoRow('Last problem', esc(sd.error)) : ''}
+    ${canFind ? `<button class="set-row" data-act="bk-find">${ico('list')}<span class="sr-text"><b>Find previous data</b><small>Look for data saved before Wave was reinstalled</small></span></button>` : ''}
+    <div class="save-wrap">${saveBtnHTML()}</div>
+  </div><p class="note bk-foot">Wave keeps your latest data in the Downloads/Wave folder on your phone and saves it again when your playlists, likes or settings change. It stays there if you uninstall Wave, and Wave offers to bring it back after you install it again. Please don’t delete that folder.${sd.folder ? ` It is ${esc(sd.folder)}.` : ''}</p></section>
+  <section class="set-group">
+  <button class="btn primary bk-create" data-act="bk-create" type="button" ${bkMaking ? 'disabled' : ''}>${ico('plus')}${bkMaking ? 'Saving…' : 'Create backup'}</button>
+  ${!items ? `<div class="bk-skel" role="status" aria-label="Loading backups"><i></i><i></i><i></i></div>` : `
+  ${items.length ? `<button class="set-row bk-latest" data-act="bk-latest">${ico('upload')}<span class="sr-text"><b>Restore latest backup</b><small>Look inside the newest usable version, then restore it</small></span></button>` : ''}
+  ${bkSectionHTML('Your backups', 'manual', items)}${bkSectionHTML('Safety copies', 'safety', items)}${bkSectionHTML('Automatic copies', 'auto', items)}
+  ${clean ? `<button class="set-row bk-clean" data-act="bk-clean">${ico('trash')}<span class="sr-text"><b>Clean up older copies</b><small>See what would be removed first. Your own backups are never included.</small></span></button>` : ''}`}
+  ${canFind ? `<p class="note bk-foot">Backups made before a reinstall show up here after “Find previous data” above.</p>` : ''}
+  <p class="note bk-foot">Backups you make are kept until you delete them. Your music files are not included.</p></section>`;
+}
 
 /* ----- settings pages ----- */
 const SET_PAGES = {
@@ -9432,6 +9827,7 @@ const SET_PAGES = {
 const navRow = k => `<button class="set-row set-nav" data-act="set-page" data-v="${k}">${ico(SET_PAGES[k][1])}<span class="sr-text"><b>${SET_PAGES[k][0]}</b></span>${ico('chevron-left', 'chev')}</button>`;
 const infoRow = (l, v) => `<div class="set-row"><span class="sr-text"><b>${l}</b></span><span class="sr-val">${v}</span></div>`;
 function setNav(page) {
+  if (page === 'backup' && setPage !== 'backup') bkDirty();
   setPage = page; setAnim = true; renderSettings();
   const body = $('#settingsBody'); body.scrollTop = 0;
 }
@@ -9492,29 +9888,7 @@ function renderSettings() {
     <button class="set-row" data-act="cache-clear">${ico('trash')}<span class="sr-text"><b>Clear cover cache</b><small>Covers are read from your songs again when needed. Your music and playlists are not touched.</small></span></button>
   </div></section>` : ''}`;
   } else if (setPage === 'backup') {
-    const can = !!bridge('backupWrite');
-    if (!can) h = `<section class="set-group"><p class="note">Backups are available in the Wave app on your phone.</p></section>`;
-    else {
-      const list = bkList();
-      const as = autoStatusInfo(), sd = storageStatus(), canFind = autoRec && (autoRec.skipped || autoRec.fail);
-      h = `<section class="set-group"><p class="set-title">Automatic data preservation</p><div class="set-card">
-    ${infoRow('Status', `<span class="${as.ok ? 'bk-ok' : 'bk-warn'}">${as.label}</span>`)}
-    ${infoRow('Last saved', whenText(autoRec && autoRec.last))}
-    ${as.fix === 'enable' ? `<button class="set-row" data-act="bk-enable">${ico('upload')}<span class="sr-text"><b>Enable Automatic Protection</b><small>Keeps your data safe even if you reinstall Wave</small></span></button>` : ''}
-    ${as.fix === 'perm' ? `<button class="set-row" data-act="bk-perm">${ico('upload')}<span class="sr-text"><b>Allow storage access</b><small>Needed to keep your data safe on this phone</small></span></button>` : ''}
-    ${infoRow('Saved copies found', (sd.auto >= 0 ? sd.auto : '?'))}${infoRow('Manual backups found', (sd.backups >= 0 ? sd.backups : '?'))}
-    ${sd.error ? infoRow('Last problem', esc(sd.error)) : ''}
-    ${canFind ? `<button class="set-row" data-act="bk-find">${ico('list')}<span class="sr-text"><b>Find previous data</b><small>Look for data saved before Wave was reinstalled</small></span></button>` : ''}
-    <div class="save-wrap">${saveBtnHTML()}</div>
-  </div><p class="note bk-foot">Wave keeps your latest data in the Downloads/Wave folder on your phone and saves it again whenever something changes. It stays there if you uninstall Wave, and Wave brings it back by itself after you install it again. Please don’t delete that folder.${sd.folder ? ` It is ${esc(sd.folder)}.` : ''}</p></section>
-  <section class="set-group"><p class="set-title">Your backups</p>
-  <button class="btn primary bk-create" data-act="bk-create" type="button">${ico('plus')}Create backup</button>
-  ${bkAll().length ? `<button class="set-row bk-latest" data-act="bk-latest">${ico('upload')}<span class="sr-text"><b>Restore latest backup</b><small>Look inside the newest usable version, then restore it</small></span></button>` : ''}
-  ${list.length ? `<div class="set-card">${list.map(x => bkRowHTML(Object.assign({ src: 'manual' }, x))).join('')}</div>` : `<div class="set-card pad"><p class="note" style="margin:0">No backups yet.</p></div>`}
-  ${(() => { const au = bkAll().filter(x => x.src === 'auto'); return au.length ? `<p class="set-title bk-sub">Automatic copies</p><div class="set-card">${au.map(bkRowHTML).join('')}</div>` : ''; })()}
-  ${canFind ? `<p class="note bk-foot">Backups made before a reinstall show up here after “Find previous data” above.</p>` : ''}
-  <p class="note bk-foot">Separate saved versions you can restore whenever you like. Your music files are not included. Wave keeps the latest ${BK_KEEP}; they are not affected by the automatic copy above.</p></section>`;
-    }
+    h = bridge('backupWrite') ? backupPageHTML() : `<section class="set-group"><p class="note">Backups are available in the Wave app on your phone.</p></section>`;
   } else if (setPage === 'notifications') {
     const nb = bridge('notificationsAllowed'); let on = false; if (nb) { try { on = !!nb.notificationsAllowed(); } catch (e) {} }
     h = `<section class="set-group"><div class="set-card">
@@ -9528,6 +9902,7 @@ function renderSettings() {
   setAnim = false;
   const k = $('#knownIn'); if (typed && k) k.value = typed;
   body.scrollTop = keepY;
+  if (setPage === 'backup') bkWatch(body);
 }
 function addKnownFromBox() {
   const box = $('#knownIn');
@@ -9667,6 +10042,8 @@ $('#settingsDone').onclick = () => $('#settingsDlg').close();
 $('#settingsBack').onclick = () => setNav('home');
 $('#settingsBody').addEventListener('click', e => { if (!e.target.closest('.bk-pop, [data-act=bk-menu]')) $$('.bk-pop').forEach(p => { p.hidden = true; }); });
 $('#settingsDlg').addEventListener('cancel', e => { if (setPage !== 'home' && !$('#confirmDlg').open) { e.preventDefault(); setNav('home'); } });
+$('#bkProgress').addEventListener('cancel', e => { e.preventDefault(); progressCancel(); });
+$('#settingsDlg').addEventListener('close', () => { bkShown = Object.assign({}, bkShownDefault); });
 $('#settingsBody').addEventListener('input', e => { if (e.target.id === 'setName') { theme.name = e.target.value.slice(0, 24); saveTheme(); if (view.name === 'home') renderView(); } });
 
 /* ---------- start ---------- */
@@ -9698,6 +10075,8 @@ window.__waveCtl = c => {
 };
 window.__waveSeek = s => seekTo(s);
 window.__waveBack = () => {
+  if ($('#bkProgress').open) { progressCancel(); return true; }
+  if (wl && !document.querySelector('dialog[open]')) { if (wl.screen === 'detail' || wl.screen === 'list') { wlSet(wl.screen === 'detail' ? 'list' : 'main', true); return true; } return false; }
   if (!$('#menu').hidden) { closeMenu(); return true; }
   if ($('#settingsDlg').open && !$('#confirmDlg').open && setPage !== 'home') { setNav('home'); return true; }
   const d = Array.from(document.querySelectorAll('dialog[open]')).pop(); if (d) { d.close(); return true; }

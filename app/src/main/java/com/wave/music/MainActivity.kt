@@ -1,5 +1,8 @@
 package com.wave.music
 
+import org.json.JSONObject
+import java.util.concurrent.ExecutorService
+import java.util.concurrent.Executors
 import android.Manifest
 import android.annotation.SuppressLint
 import android.content.ClipData
@@ -346,6 +349,29 @@ class MainActivity : AppCompatActivity() {
 
         // ---- backups (private storage inside Wave) ----
         private fun bctx(): Context? = appContext ?: current?.applicationContext
+
+        /** One background thread for all backup file work (shared by every screen instance, so two operations never overlap). */
+        private companion object { val io: ExecutorService = Executors.newSingleThreadExecutor() }
+
+        /** op: index | read | write | autoWrite | delete | deleteMany. The answer arrives as window.__waveAsync(id, text or null). */
+        @JavascriptInterface
+        fun bkAsync(op: String, a: String, b: String, id: String) {
+            io.execute {
+                val res: String? = try {
+                    when (op) {
+                        "index" -> bctx()?.let { BackupStore.index(it) }
+                        "read" -> if (a == "auto") autoRead(b) else backupRead(b)
+                        "write" -> backupWrite(a, b)
+                        "autoWrite" -> autoWrite(b)
+                        "delete" -> if (a == "auto") bctx()?.let { SharedStore.delete(it, SharedStore.AUTO, b).toString() } else backupDelete(b).toString()
+                        "deleteMany" -> bctx()?.let { BackupStore.deleteMany(it, a) }
+                        else -> null
+                    }
+                } catch (e: Throwable) { null }          // includes running out of memory on a huge file: the page is told it failed
+                val act = current ?: return@execute
+                act.runOnUiThread { act.js("window.__waveAsync && window.__waveAsync(" + JSONObject.quote(id) + "," + (if (res == null) "null" else JSONObject.quote(res)) + ")") }
+            }
+        }
 
         @JavascriptInterface
         fun backupList(): String { val c = bctx() ?: return "[]"; return BackupStore.list(c) }

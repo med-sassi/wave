@@ -1,0 +1,36 @@
+WAVE 3.17.2 — WELCOME EXPERIENCE REBUILD & PERFORMANCE OPTIMIZATION
+
+CAUSES OF THE LAG
+- Every backup call from the page to Android was synchronous, so the screen froze while files were listed, read or written.
+- Listing opened every backup file and ran several storage queries; the Backup page listed more than once per draw.
+- The 3.17.1 Welcome read, parsed and hashed every backup before showing.
+- The auto-save timer was never reset, so each trip to the background wrote another copy.
+- Playback position, queue and play counts were part of the checksum, so "nothing changed" was never detected.
+- Each restore wrote another safety copy; refused deletions were retried every time.
+- Artist-name matching at startup was slow on a large library.
+- DATA LOSS BUG: in 3.17.1, "Create backup" silently deleted manual backups beyond the newest 10.
+
+FIXES
+- Backup list/read/write/delete run on one background thread (bkAsync); checking and hashing run in a web worker.
+- A header index (bk_index.json) avoids reopening unchanged files. It is rebuildable; the files remain the source of truth.
+- Rows are drawn in small pages and validated only when visible; results are cached.
+- One backup operation at a time; unchanged data is not saved again.
+- Faster artist-name matching (same results in a 200,000-pair comparison).
+
+WELCOME
+- Decided before Home draws. Normal launches go straight to Home.
+- Screens: latest backup (Restore latest), version list, details, first-time setup, Start fresh.
+- Start fresh deletes nothing and keeps a copy first.
+
+BACKUP CREATION AND RETENTION
+- No automatic pruning of manual or safety backups. Existing backups are not touched.
+- Automatic copies: only those made from now on are pruned (newest 3 kept).
+- "Clean up older copies" is optional: preview, then confirm. Keeps all manual and before-fresh copies, the newest 3 usable automatic and 5 usable safety copies, and damaged files newer than those.
+
+RESTORE
+- Validate, preview, confirm, safety copy, apply all-or-nothing, verify, reload. Progress shown; cancel is available before data is changed.
+
+LIMITATIONS
+- Tested in a desktop browser with a simulated Android bridge only. Kotlin was NOT compiled. No emulator or device test.
+- Startup music scan is still synchronous. Building and applying a backup still run on the main thread.
+- Memory use was not measured.

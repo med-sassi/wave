@@ -150,7 +150,7 @@ object SharedStore {
     @Volatile var lastError: String = ""
     fun folder(): String = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), ROOT).path
 
-    fun status(ctx: Context): String {
+    fun status(ctx: Context, withCounts: Boolean = true): String {
         val o = JSONObject()
         o.put("sdk", Build.VERSION.SDK_INT)
         o.put("canWrite", canWrite(ctx))
@@ -167,8 +167,10 @@ object SharedStore {
         o.put("folder", folder())
         o.put("folderExists", try { File(folder()).exists() } catch (e: Exception) { true })
         o.put("release", Build.VERSION.RELEASE ?: "")
-        o.put("auto", try { list(ctx, AUTO).size } catch (e: Exception) { -1 })
-        o.put("backups", try { list(ctx, BACKUPS).size } catch (e: Exception) { -1 })
+        if (withCounts) {                       // counting means listing the folders again; the index call already has the lists
+            o.put("auto", try { list(ctx, AUTO).size } catch (e: Exception) { -1 })
+            o.put("backups", try { list(ctx, BACKUPS).size } catch (e: Exception) { -1 })
+        }
         o.put("audioRead", canReadAudio(ctx))
         val ac = audioEntries(ctx, AUTO).size
         o.put("audioCopies", ac)
@@ -361,9 +363,11 @@ object SharedStore {
     }
 
     /** Removes every copy Wave is allowed to remove. False when Android refuses all of them (files made by an older installation). */
-    fun delete(ctx: Context, sub: String, name: String): Boolean {
+    fun delete(ctx: Context, sub: String, name: String): Boolean = deleteEntries(ctx, listAll(ctx, sub).filter { it.name == name })
+
+    private fun deleteEntries(ctx: Context, entries: List<Entry>): Boolean {
         var any = false
-        for (e in listAll(ctx, sub).filter { it.name == name }) {
+        for (e in entries) {
             try {
                 if (e.doc && e.uri != null) { DocumentsContract.deleteDocument(ctx.contentResolver, e.uri); any = true }
                 else if (e.uri != null) { if (ctx.contentResolver.delete(e.uri, null, null) > 0) any = true }
@@ -373,15 +377,63 @@ object SharedStore {
         return any
     }
 
-    /** Header fields read from the start of a file: formatVersion, appVersion, created. */
-    fun head(ctx: Context, e: Entry): JSONObject {
+    /** Deletes several files with one listing of the folder. Returns the names that could not be removed. */
+    fun deleteMany(ctx: Context, sub: String, names: Set<String>): Set<String> {
+        val byName = listAll(ctx, sub).filter { it.name in names }.groupBy { it.name }
+        return names.filter { n -> !deleteEntries(ctx, byName[n] ?: emptyList()) }.toSet()
+    }
+
+    // ---- header cache: a backup file is opened once for the list, then only again if its name, size or date changes ----
+    private const val INDEX_FILE = "bk_index.json"
+    private val indexLock = Any()
+    private var index: JSONObject? = null
+    private var indexChanged = false
+
+    private fun loadIndex(ctx: Context): JSONObject = index ?: run {
+        val o = try { JSONObject(File(ctx.filesDir, INDEX_FILE).readText()) } catch (e: Exception) { JSONObject() }   // missing or damaged: rebuilt
+        index = o; o
+    }
+
+    /** Writes the cache only if something new was read. Entries of files that are gone are dropped when it grows large. */
+    fun saveIndex(ctx: Context) {
+        synchronized(indexLock) {
+            if (!indexChanged) return
+            try {
+                var o = loadIndex(ctx)
+                if (o.length() > 600) { o = JSONObject(); index = o }
+                val tmp = File(ctx.filesDir, "$INDEX_FILE.tmp")
+                tmp.writeText(o.toString()); tmp.renameTo(File(ctx.filesDir, INDEX_FILE))
+                indexChanged = false
+            } catch (e: Exception) { }
+        }
+    }
+
+    /** Header fields read from the start of a file (formatVersion, appVersion, created, sig) and whether the file looks complete. */
+    fun head(ctx: Context, sub: String, e: Entry): JSONObject {
+        val key = sub + "|" + e.name + "|" + e.size + "|" + e.modified
+        synchronized(indexLock) { loadIndex(ctx).optJSONObject(key)?.let { return JSONObject(it.toString()) } }
         val o = JSONObject()
         try {
             val s = (if (e.uri != null) ctx.contentResolver.openInputStream(e.uri) else e.file?.inputStream()) ?: return o
-            val text = s.bufferedReader(Charsets.UTF_8).use { r -> val b = CharArray(700); val n = r.read(b); if (n > 0) String(b, 0, n) else "" }
-            Regex("\"formatVersion\"\\s*:\\s*(\\d+)").find(text)?.let { o.put("fv", it.groupValues[1].toInt()) }
-            Regex("\"appVersion\"\\s*:\\s*\"([^\"]*)\"").find(text)?.let { o.put("av", it.groupValues[1]) }
-            Regex("\"created\"\\s*:\\s*\"([^\"]*)\"").find(text)?.let { o.put("created", it.groupValues[1]) }
+            s.use { input ->
+                val buf = ByteArray(700)
+                var n = 0
+                while (n < buf.size) { val r = input.read(buf, n, buf.size - n); if (r < 0) break; n += r }
+                val text = String(buf, 0, n, Charsets.UTF_8)
+                Regex("\"formatVersion\"\\s*:\\s*(\\d+)").find(text)?.let { o.put("fv", it.groupValues[1].toInt()) }
+                Regex("\"appVersion\"\\s*:\\s*\"([^\"]*)\"").find(text)?.let { o.put("av", it.groupValues[1]) }
+                Regex("\"created\"\\s*:\\s*\"([^\"]*)\"").find(text)?.let { o.put("created", it.groupValues[1]) }
+                Regex("\"sig\"\\s*:\\s*\"([0-9a-f.]+)\"").find(text)?.let { o.put("sg", it.groupValues[1]) }
+                // a complete backup ends with "}": look at the last bytes without reading the middle
+                var last = if (n > 0) String(buf, maxOf(0, n - 16), minOf(16, n), Charsets.UTF_8) else ""
+                if (e.size > n) {
+                    var left = e.size - n - 16
+                    while (left > 0) { val k = input.skip(left); if (k <= 0) break; left -= k }
+                    last = String(input.readBytes(), Charsets.UTF_8)
+                }
+                o.put("ok", last.trimEnd().endsWith("}"))
+            }
+            synchronized(indexLock) { loadIndex(ctx).put(key, JSONObject(o.toString())); indexChanged = true }
         } catch (ex: Exception) { }
         return o
     }
@@ -389,10 +441,11 @@ object SharedStore {
     fun listJson(ctx: Context, sub: String, newest: (Entry) -> Long): JSONArray {
         val out = JSONArray()
         for (e in list(ctx, sub).sortedWith(compareByDescending<Entry> { newest(it) }.thenByDescending { it.name })) {
-            val o = head(ctx, e)
+            val o = head(ctx, sub, e)
             o.put("name", e.name); o.put("size", e.size); o.put("modified", e.modified)
             out.put(o)
         }
+        saveIndex(ctx)
         return out
     }
 
@@ -400,13 +453,28 @@ object SharedStore {
     private val AUTO_TS = Regex("^WaveData_(\\d+)\\.json$")
     fun autoStamp(e: Entry): Long = AUTO_TS.find(e.name)?.groupValues?.get(1)?.toLongOrNull() ?: e.modified
 
+    /**
+     * Retention applies to copies written from this version on: the three newest are kept. Older copies that were already on
+     * the phone are never removed here; the person can clean those up from the Backup page, with a preview.
+     */
+    private const val KEY_RETAIN = "retain_from"
+    private const val KEY_UNDELETABLE = "undeletable_auto"
+
     fun autoWrite(ctx: Context, json: String): String {
+        val prefs = ctx.getSharedPreferences(PREF, Context.MODE_PRIVATE)
+        var since = prefs.getLong(KEY_RETAIN, 0L)
+        if (since == 0L) { since = System.currentTimeMillis(); prefs.edit().putLong(KEY_RETAIN, since).apply() }
         val bytes = json.toByteArray(Charsets.UTF_8)
         val r = write(ctx, AUTO, "WaveData_" + System.currentTimeMillis() + ".json", bytes)
         if (r != "ok") return r
-        // the new package is complete: only now may old generations go (keep the 3 newest)
+        // the new package is complete: only now may old generations go
         try {
-            list(ctx, AUTO).filter { AUTO_TS.matches(it.name) }.sortedByDescending { autoStamp(it) }.drop(3).forEach { delete(ctx, AUTO, it.name) }
+            val refused = prefs.getStringSet(KEY_UNDELETABLE, emptySet())?.toHashSet() ?: hashSetOf()
+            val byName = listAll(ctx, AUTO).filter { AUTO_TS.matches(it.name) && autoStamp(it) >= since }.groupBy { it.name }
+            byName.keys.sortedByDescending { n -> autoStamp(byName.getValue(n).first()) }.drop(3).filter { it !in refused }.forEach {
+                if (!deleteEntries(ctx, byName.getValue(it))) refused.add(it)      // Android said no: do not ask again on every save
+            }
+            prefs.edit().putStringSet(KEY_UNDELETABLE, refused).apply()
         } catch (e: Exception) { }
         return "ok"
     }
