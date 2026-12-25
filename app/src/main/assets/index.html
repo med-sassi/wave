@@ -2634,7 +2634,7 @@ dialog.alp-dlg::after,dialog.alp-dlg::before{display:none!important;content:none
 #welcome.welcome{position:fixed;inset:0;z-index:9000;display:block;box-shadow:none;backdrop-filter:none;padding:0;border:0;border-radius:0;text-align:left;background:radial-gradient(120% 55% at 50% -8%,color-mix(in srgb,var(--acc) 13%,transparent),transparent 62%),#0b0c0f;overflow:hidden}
 #welcome.welcome[hidden]{display:none}
 html.wl-boot #welcome.welcome[hidden]{display:block}
-html.wl-boot body>*:not(.welcome):not(dialog):not(.toast):not(svg){visibility:hidden}
+html.wl-boot body>*:not(.welcome):not(#intro):not(dialog):not(.toast):not(svg){visibility:hidden}
 .wl-in{display:flex;flex-direction:column;height:100%;max-width:440px;margin:0 auto;padding:calc(16px + env(safe-area-inset-top)) 22px calc(16px + env(safe-area-inset-bottom));overflow-y:auto}
 .wl-in.fwd{animation:wlIn .24s cubic-bezier(.2,.8,.2,1)}.wl-in.back{animation:wlBack .24s cubic-bezier(.2,.8,.2,1)}
 @keyframes wlIn{from{opacity:0;transform:translateX(18px)}}@keyframes wlBack{from{opacity:0;transform:translateX(-18px)}}
@@ -2684,6 +2684,46 @@ body.wl-on{overflow:hidden}
 .bkp-h{margin:14px 0 2px;font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
 .bkp-err{margin:14px 0 4px;color:#ff9d8f;font-size:14px;line-height:1.4}.bkp-note{margin:10px 0 0;color:var(--muted);font-size:13px}
 .bk-latest{margin:0 0 10px}.bk-sub{margin-top:18px}
+/* Launch intro: transform/opacity only, so it stays smooth while the app loads. It hides itself even if a script stalls. */
+#intro{position:fixed;inset:0;z-index:10000;overflow:hidden;background:#0C0C0E;animation:introOut .42s ease 2.45s forwards}
+#intro .in-stage{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px;animation:introZoom .5s cubic-bezier(.55,0,.9,.4) 2.4s forwards}
+#intro .in-mark{position:relative;width:128px;height:128px}
+#intro .in-ring{position:absolute;inset:0;border-radius:50%;border:2px solid #2ee087;opacity:0;animation:introRing 1s cubic-bezier(.15,.6,.3,1) forwards}
+#intro .in-ring:nth-child(1){animation-delay:.3s}
+#intro .in-ring:nth-child(2){animation-delay:.92s}
+#intro .in-ring:nth-child(3){animation-delay:1.42s}
+#intro .in-beat{position:absolute;inset:0;animation:introBeat .5s ease-out .9s 3}
+#intro .in-tile{position:absolute;inset:0;border-radius:38.4px;background:linear-gradient(135deg,#5df08c,#12b8a0);animation:introTile .72s cubic-bezier(.2,.9,.3,1.3) both}
+#intro .in-tile i{position:absolute;width:10.88px;border-radius:5.5px;background:#06121a;animation:introPop .34s cubic-bezier(.2,.9,.3,1.5) both,introDance .5s ease-in-out 3}
+#intro .in-tile i:nth-child(1){left:29.76px;top:52.16px;height:23.68px;animation-delay:.42s,.82s}
+#intro .in-tile i:nth-child(2){left:48.96px;top:32.96px;height:62.08px;animation-delay:.5s,.91s}
+#intro .in-tile i:nth-child(3){left:68.16px;top:45.76px;height:39.68px;animation-delay:.58s,1s}
+#intro .in-tile i:nth-child(4){left:87.36px;top:52.16px;height:23.68px;animation-delay:.66s,1.09s}
+#intro .in-word{display:flex;font-size:40px;line-height:1.1;font-weight:800;letter-spacing:-.04em;color:#f4f4f6}
+#intro .in-word span{animation:introLetter .5s cubic-bezier(.2,.9,.3,1.4) both}
+#intro .in-word span:nth-child(1){animation-delay:1s}
+#intro .in-word span:nth-child(2){animation-delay:1.08s}
+#intro .in-word span:nth-child(3){animation-delay:1.16s}
+#intro .in-word span:nth-child(4){animation-delay:1.24s}
+#intro .in-word span:nth-child(5){color:#2ee087;animation:introDot .55s cubic-bezier(.3,.7,.4,1) 1.42s both}
+#intro .in-sea{position:absolute;left:0;right:0;bottom:0;height:150px;animation:introSea .8s cubic-bezier(.2,.8,.3,1) .55s both}
+#intro .in-sea svg{position:absolute;left:0;bottom:0;width:200%;height:100%;fill:none;stroke:#2ee087;stroke-width:2.5;animation:introFlow 2.4s linear .55s both}
+#intro .in-sea svg+svg{stroke:#12b8a0;opacity:.45;animation-name:introFlowBack}
+#intro.skip{animation:introFade .14s ease forwards}
+@keyframes introTile{from{opacity:0;transform:scale(0) rotate(-135deg);border-radius:64px}60%{opacity:1}}
+@keyframes introPop{from{opacity:0;transform:translateY(-46px) scaleY(.2)}}
+@keyframes introDance{25%{transform:scaleY(1.45)}55%{transform:scaleY(.55)}80%{transform:scaleY(1.15)}}
+@keyframes introBeat{30%{transform:scale(1.09)}}
+@keyframes introRing{0%{opacity:.7;transform:scale(.7)}100%{opacity:0;transform:scale(2.9)}}
+@keyframes introLetter{from{opacity:0;transform:translateY(26px) scale(.6)}}
+@keyframes introDot{0%{opacity:0;transform:translateY(-70px)}55%{opacity:1;transform:translateY(0)}75%{transform:translateY(-12px)}100%{transform:translateY(0)}}
+@keyframes introSea{from{opacity:0;transform:translateY(80px)}}
+@keyframes introFlow{to{transform:translateX(-50%)}}
+@keyframes introFlowBack{from{transform:translateX(-50%)}to{transform:translateX(0)}}
+@keyframes introZoom{to{transform:scale(2.4);opacity:0}}
+@keyframes introOut{to{opacity:0;visibility:hidden}}
+@keyframes introFade{to{opacity:0;visibility:hidden}}
+@media (prefers-reduced-motion:reduce){#intro{display:none}}
 </style>
 <script>
 /* Decided before anything is drawn: a first start shows the Welcome screen, never a glimpse of Home. */
@@ -2697,6 +2737,16 @@ try {
 </script>
 </head>
 <body>
+<div id="intro" aria-hidden="true"><div class="in-sea"><svg viewBox="0 0 800 150" preserveAspectRatio="none"><path d="M0 82 q50 -70 100 0 q50 70 100 0 q50 -70 100 0 q50 70 100 0 q50 -70 100 0 q50 70 100 0 q50 -70 100 0 q50 70 100 0" vector-effect="non-scaling-stroke"/></svg><svg viewBox="0 0 800 150" preserveAspectRatio="none"><path d="M0 100 q50 -54 100 0 q50 54 100 0 q50 -54 100 0 q50 54 100 0 q50 -54 100 0 q50 54 100 0 q50 -54 100 0 q50 54 100 0" vector-effect="non-scaling-stroke"/></svg></div><div class="in-stage"><div class="in-mark"><span class="in-ring"></span><span class="in-ring"></span><span class="in-ring"></span><div class="in-beat"><div class="in-tile"><i></i><i></i><i></i><i></i></div></div></div><div class="in-word"><span>w</span><span>a</span><span>v</span><span>e</span><span>.</span></div></div></div>
+<script>
+/* Plays once per app launch (not again when Wave reloads after a restore). Tap to skip. */
+(function () {
+  var el = document.getElementById('intro');
+  try { if (sessionStorage.getItem('wave.intro')) { el.remove(); return; } sessionStorage.setItem('wave.intro', '1'); } catch (e) {}
+  el.addEventListener('click', function () { el.classList.add('skip'); });
+  el.addEventListener('animationend', function (e) { if (e.target === el) el.remove(); });
+})();
+</script>
 <div id="welcome" class="welcome" hidden><div class="wl-in"><div class="wl-mid"><div class="wl-mark"><svg class="logo" aria-hidden="true"><use href="#i-logo"/></svg></div></div></div></div>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
   <defs>
@@ -8901,7 +8951,7 @@ $('#artistsDlg').addEventListener('close', () => { previewStop(true); save(true)
 
 /* ---------- settings ---------- */
 /* ===================== Wave 3.13: settings pages, backups, unavailable songs ===================== */
-const WAVE_VERSION = '3.17.2', BK_FORMAT = 1, MISSING_KEY = 'wave.missing';
+const WAVE_VERSION = '3.17.3', BK_FORMAT = 1, MISSING_KEY = 'wave.missing';
 const LOCAL_ID = /^a\d+$/;
 let setPage = 'home', setAnim = false, bkBusy = '';
 const bridge = fn => { try { return NATIVE && WaveNative[fn] ? WaveNative : null; } catch (e) { return null; } };

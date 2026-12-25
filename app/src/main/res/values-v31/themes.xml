@@ -1,0 +1,11 @@
+<resources>
+    <!-- Android 12+: keep the system splash plain dark, so only Wave's own animated intro shows the logo. -->
+    <style name="Theme.Wave" parent="Theme.AppCompat.NoActionBar">
+        <item name="android:windowBackground">@color/wave_bg</item>
+        <item name="android:statusBarColor">@color/wave_bg</item>
+        <item name="android:navigationBarColor">@color/wave_bg</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowSplashScreenBackground">@color/wave_bg</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@android:color/transparent</item>
+    </style>
+</resources>

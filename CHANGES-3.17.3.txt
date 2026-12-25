@@ -1,0 +1,5 @@
+WAVE 3.17.3 — LAUNCH INTRO
+- Animated logo on app launch (about 2.9 s): the tile spins in, bars drop and dance to three beats with ripple rings, "wave." arrives letter by letter over flowing waves, then it zooms into the app.
+- Tap to skip. Not replayed when Wave reloads after a restore. Off when the system asks for reduced motion.
+- Android 12+: the system splash is now plain dark, so the logo is not shown twice (res/values-v31/themes.xml).
+- Tested in a desktop browser only. Not tested on a device; the Android build was not compiled here.
