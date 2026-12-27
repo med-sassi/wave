@@ -1,0 +1,5 @@
+WAVE 3.17.6 — LIGHTER TAB SWITCHING
+- Removed the blur behind the tab bar, and (outside Glass mode) behind the mini-player and bottom bar. They are solid, so it should look the same.
+- Home sections now swap instantly; only the tab highlight slides.
+- Removed the deferred layout of lower Home sections added in 3.17.5.
+- Based on reading the code. The effect on a phone has not been measured.

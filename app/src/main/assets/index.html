@@ -2690,7 +2690,12 @@ body.wl-on{overflow:hidden}
 #boot.out{animation:none;opacity:0;transition:opacity .18s ease;pointer-events:none}
 @keyframes bootGone{to{visibility:hidden}}
 .home-body .a-card,.home-body .a-row,.home-body .pl-card{animation:none}
-.home-body>.sec:nth-child(n+4){content-visibility:auto;contain-intrinsic-size:auto 260px}   /* sections below the screen wait until scrolled to */
+/* 3.17.6: these bars are solid, so a blur behind them is invisible work on every frame. Glass mode keeps its blur. */
+.hn-in{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+body:not(.glass) .dock,body:not(.glass) .tabbar,body:not(.glass) .sidebar{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+.hn-ind{transition:transform .2s cubic-bezier(.3,.8,.25,1)!important}   /* slide only: animating its width re-lays out every frame */
+.home-body.hb-in{animation:none}
+@media(prefers-reduced-motion:reduce){.hn-ind{transition:none!important}}
 /* Launch intro: transform/opacity only, so it stays smooth while the app loads. It hides itself even if a script stalls. */
 #intro{position:fixed;inset:0;z-index:10000;overflow:hidden;background:#0C0C0E;animation:introOut .42s ease 2.45s forwards}
 #intro .in-stage{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px;animation:introZoom .5s cubic-bezier(.55,0,.9,.4) 2.4s forwards}
@@ -7090,7 +7095,6 @@ function homeSwitch(v) {                                              // switch 
   const c = kept[v];
   if (c && c.rev === stateRev) { body.replaceChildren(...c.nodes); arState.shown = c.ar; alState.n = c.al; }
   else body.innerHTML = homeBodyHTML();
-  if (!reduceMotion && body.animate) body.animate([{ opacity: .35, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 170, easing: 'cubic-bezier(.2,.8,.25,1)' });   // no forced layout
   const barTop = bar.offsetTop, y = tabScroll[v];
   window.scrollTo(0, y != null ? y : Math.min(window.scrollY, Math.max(0, barTop - 8)));
   markCurrent(); syncLikes(); watchMoreRows(); watchArMore(); watchAlMore();
@@ -8997,7 +9001,7 @@ $('#artistsDlg').addEventListener('close', () => { previewStop(true); save(true)
 
 /* ---------- settings ---------- */
 /* ===================== Wave 3.13: settings pages, backups, unavailable songs ===================== */
-const WAVE_VERSION = '3.17.5', BK_FORMAT = 1, MISSING_KEY = 'wave.missing';
+const WAVE_VERSION = '3.17.6', BK_FORMAT = 1, MISSING_KEY = 'wave.missing';
 const LOCAL_ID = /^a\d+$/;
 let setPage = 'home', setAnim = false, bkBusy = '';
 const bridge = fn => { try { return NATIVE && WaveNative[fn] ? WaveNative : null; } catch (e) { return null; } };
