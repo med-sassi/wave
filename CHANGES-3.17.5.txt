@@ -1,0 +1,17 @@
+WAVE 3.17.5 — SMOOTHER STARTUP AND HOME TABS
+
+FOUND (from a screen recording and a browser profile with a 4x slower CPU)
+- Startup showed a half-built screen for over a second.
+- Home was drawn twice (the second time when the artist list arrived).
+- Every Home tab tap rebuilt the whole section and forced an extra layout.
+
+CHANGES
+- The logo covers startup until Home is ready; Home is drawn once.
+- Visited tabs are kept and put back (rebuilt after any change). Playlists, Albums and Artists are prepared while the screen is idle.
+- Cheaper tab animation; lower Home sections are laid out only when scrolled to.
+- The Android window shows the logo before the page loads (res/drawable/boot_bg.xml). Replaces the 3.17.3 transparent system splash.
+
+LIMITATIONS
+- Total startup work is about the same; it is hidden, not removed.
+- First visit to a tab can still take a moment on a large library.
+- Browser simulation only. Kotlin/XML not compiled, not tested on a phone.

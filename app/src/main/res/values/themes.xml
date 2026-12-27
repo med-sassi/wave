@@ -1,6 +1,6 @@
 <resources>
     <style name="Theme.Wave" parent="Theme.AppCompat.NoActionBar">
-        <item name="android:windowBackground">@color/wave_bg</item>
+        <item name="android:windowBackground">@drawable/boot_bg</item>
         <item name="android:statusBarColor">@color/wave_bg</item>
         <item name="android:navigationBarColor">@color/wave_bg</item>
         <item name="android:windowLightStatusBar">false</item>

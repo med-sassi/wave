@@ -2634,7 +2634,7 @@ dialog.alp-dlg::after,dialog.alp-dlg::before{display:none!important;content:none
 #welcome.welcome{position:fixed;inset:0;z-index:9000;display:block;box-shadow:none;backdrop-filter:none;padding:0;border:0;border-radius:0;text-align:left;background:radial-gradient(120% 55% at 50% -8%,color-mix(in srgb,var(--acc) 13%,transparent),transparent 62%),#0b0c0f;overflow:hidden}
 #welcome.welcome[hidden]{display:none}
 html.wl-boot #welcome.welcome[hidden]{display:block}
-html.wl-boot body>*:not(.welcome):not(#intro):not(dialog):not(.toast):not(svg){visibility:hidden}
+html.wl-boot body>*:not(.welcome):not(#intro):not(#boot):not(dialog):not(.toast):not(svg){visibility:hidden}
 .wl-in{display:flex;flex-direction:column;height:100%;max-width:440px;margin:0 auto;padding:calc(16px + env(safe-area-inset-top)) 22px calc(16px + env(safe-area-inset-bottom));overflow-y:auto}
 .wl-in.fwd{animation:wlIn .24s cubic-bezier(.2,.8,.2,1)}.wl-in.back{animation:wlBack .24s cubic-bezier(.2,.8,.2,1)}
 @keyframes wlIn{from{opacity:0;transform:translateX(18px)}}@keyframes wlBack{from{opacity:0;transform:translateX(-18px)}}
@@ -2684,6 +2684,13 @@ body.wl-on{overflow:hidden}
 .bkp-h{margin:14px 0 2px;font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
 .bkp-err{margin:14px 0 4px;color:#ff9d8f;font-size:14px;line-height:1.4}.bkp-note{margin:10px 0 0;color:var(--muted);font-size:13px}
 .bk-latest{margin:0 0 10px}.bk-sub{margin-top:18px}
+/* 3.17.5 */
+#boot{position:fixed;inset:0;z-index:9990;display:grid;place-items:center;background:#0C0C0E;animation:bootGone 0s 6s forwards}   /* never stays stuck */
+#boot svg{width:96px;height:96px}
+#boot.out{animation:none;opacity:0;transition:opacity .18s ease;pointer-events:none}
+@keyframes bootGone{to{visibility:hidden}}
+.home-body .a-card,.home-body .a-row,.home-body .pl-card{animation:none}
+.home-body>.sec:nth-child(n+4){content-visibility:auto;contain-intrinsic-size:auto 260px}   /* sections below the screen wait until scrolled to */
 /* Launch intro: transform/opacity only, so it stays smooth while the app loads. It hides itself even if a script stalls. */
 #intro{position:fixed;inset:0;z-index:10000;overflow:hidden;background:#0C0C0E;animation:introOut .42s ease 2.45s forwards}
 #intro .in-stage{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px;animation:introZoom .5s cubic-bezier(.55,0,.9,.4) 2.4s forwards}
@@ -2712,7 +2719,7 @@ body.wl-on{overflow:hidden}
 #intro.skip{animation:introFade .14s ease forwards}
 #intro:not(.go),#intro:not(.go) *{animation-play-state:paused!important}
 #intro .in-tile,#intro .in-tile i,#intro .in-ring,#intro .in-beat,#intro .in-word span,#intro .in-sea svg,#intro .in-stage{will-change:transform,opacity}
-html.intro-on body>*:not(#intro){visibility:hidden!important}   /* nothing else is painted while it plays */
+html.intro-on body>*:not(#intro):not(#boot){visibility:hidden!important}   /* nothing else is painted while it plays */
 @keyframes introTile{from{opacity:0;transform:scale(0) rotate(-135deg)}60%{opacity:1}}
 @keyframes introPop{from{opacity:0;transform:translateY(-46px) scaleY(.2)}}
 @keyframes introDance{25%{transform:scaleY(1.45)}55%{transform:scaleY(.55)}80%{transform:scaleY(1.15)}}
@@ -2740,6 +2747,7 @@ try {
 </script>
 </head>
 <body>
+<div id="boot" aria-hidden="true"><svg viewBox="0 0 40 40"><use href="#i-logo"/></svg></div>
 <div id="intro" aria-hidden="true"><div class="in-sea"><svg viewBox="0 0 800 150" preserveAspectRatio="none"><path d="M0 82 q50 -70 100 0 q50 70 100 0 q50 -70 100 0 q50 70 100 0 q50 -70 100 0 q50 70 100 0 q50 -70 100 0 q50 70 100 0" vector-effect="non-scaling-stroke"/></svg><svg viewBox="0 0 800 150" preserveAspectRatio="none"><path d="M0 100 q50 -54 100 0 q50 54 100 0 q50 -54 100 0 q50 54 100 0 q50 -54 100 0 q50 54 100 0 q50 -54 100 0 q50 54 100 0" vector-effect="non-scaling-stroke"/></svg></div><div class="in-stage"><div class="in-mark"><span class="in-ring"></span><span class="in-ring"></span><span class="in-ring"></span><div class="in-beat"><div class="in-tile"><i></i><i></i><i></i><i></i></div></div></div><div class="in-word"><span>w</span><span>a</span><span>v</span><span>e</span><span>.</span></div></div></div>
 <script>
 /* Plays once: the first time Wave is opened after installing. It starts only when startup work is done. Tap to skip. */
@@ -3148,7 +3156,9 @@ const idb = {
 /* ---------- saved settings ---------- */
 let saveTimer = null;
 let saveWarned = false, saveLocked = false;      // saveLocked: a restore is writing the data, nothing else may overwrite it
+let stateRev = 0;                                             // bumped on every change, so a kept screen is never shown stale
 function save(now) {
+  stateRev++;
   if (!dbOk || saveLocked) return;
   clearTimeout(saveTimer);
   const run = () => {
@@ -5225,11 +5235,12 @@ function reconcileCatalog() {
   if (ch) saveCAT();
 }
 let arCache = null;
+let homeDrawn = false;
 function loadCatalog() {
   return fetch('artists.json', { cache: 'no-cache' }).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
     .then(j => { ingestCatalog(j); reconcileCatalog(); })
     .catch(e => { DB.error = String(e && e.message || e); })
-    .then(() => { arCache = null; if (onArtistsScreen() || view.name === 'home') renderView(); });   // Home shows favorite artists, which need the catalog
+    .then(() => { arCache = null; if (homeDrawn && (onArtistsScreen() || view.name === 'home')) renderView(); });   // Home shows favorite artists, which need the catalog
 }
 const onArtistsScreen = () => (view.name === 'home' && homeTab === 'artists') || (view.name === 'library' && libTab === 'artists') || view.name === 'artist' || view.name === 'album';
 const FIELDS = ['name', 'aliases', 'country', 'region', 'subregion', 'genres', 'type', 'status', 'start', 'bio'];
@@ -7048,19 +7059,42 @@ function hnavSync(smooth) {                                           // slide t
 }
 let hsBusy = 0;
 window.addEventListener('scroll', () => { const n = $('#hnav'); if (n) n.classList.toggle('stuck', n.getBoundingClientRect().top <= 1 && window.scrollY > 4); }, { passive: true });
+const paneCache = new WeakMap();                              // #homeBody → sections already built (a full render makes a new body)
+/* Builds the heavier sections ahead of time, one at a time, only while the screen is not being touched. */
+let touchedAt = 0, warmTimer = 0;
+['pointerdown', 'touchmove', 'scroll'].forEach(n => window.addEventListener(n, () => { touchedAt = Date.now(); }, { passive: true, capture: true }));
+function warmSoon(ms) {
+  clearTimeout(warmTimer);
+  warmTimer = setTimeout(() => {
+    const body = $('#homeBody'); if (view.name !== 'home' || !body || document.hidden) return;
+    if (Date.now() - touchedAt < 900) { warmSoon(900); return; }
+    let kept = paneCache.get(body); if (!kept) paneCache.set(body, kept = {});
+    const v = ['playlists', 'albums', 'artists'].find(k => k !== homeTab && HOME_TABS.some(x => x[0] === k) && !(kept[k] && kept[k].rev === stateRev));
+    if (!v) return;
+    const box = document.createElement('div');
+    box.innerHTML = v === 'playlists' ? playlistsView() : v === 'albums' ? albumsView() : artistsView();
+    kept[v] = { rev: stateRev, nodes: [...box.childNodes], ar: arState.shown, al: alState.n };
+    warmSoon(350);
+  }, ms);
+}
 function homeSwitch(v) {                                              // switch section without rebuilding the header, the nav bar or the mini-player
   if (v === homeTab || !HOME_TABS.some(x => x[0] === v)) return;
   const body = $('#homeBody'), bar = $('#hnav');
   if (view.name !== 'home' || !body || !bar) { homeTab = v; renderView(true); return; }
   tabScroll[homeTab] = window.scrollY; selStop();
+  let kept = paneCache.get(body); if (!kept) paneCache.set(body, kept = {});
+  kept[homeTab] = { rev: stateRev, nodes: [...body.childNodes], ar: arState.shown, al: alState.n };
   homeTab = v;
   $$('#hnav .hn').forEach(b => { const on = b.dataset.v === v; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
   hnavSync(true);
-  body.innerHTML = homeBodyHTML();
-  body.classList.remove('hb-in'); void body.offsetWidth; body.classList.add('hb-in');
+  const c = kept[v];
+  if (c && c.rev === stateRev) { body.replaceChildren(...c.nodes); arState.shown = c.ar; alState.n = c.al; }
+  else body.innerHTML = homeBodyHTML();
+  if (!reduceMotion && body.animate) body.animate([{ opacity: .35, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 170, easing: 'cubic-bezier(.2,.8,.25,1)' });   // no forced layout
   const barTop = bar.offsetTop, y = tabScroll[v];
   window.scrollTo(0, y != null ? y : Math.min(window.scrollY, Math.max(0, barTop - 8)));
   markCurrent(); syncLikes(); watchMoreRows(); watchArMore(); watchAlMore();
+  warmSoon(1200);
 }
 function songsPage(title, ids, key, empty) {
   if (!ids.length) return `<div class="empty"><h3>${empty[0]}</h3><p>${empty[1]}</p></div>`;
@@ -8963,7 +8997,7 @@ $('#artistsDlg').addEventListener('close', () => { previewStop(true); save(true)
 
 /* ---------- settings ---------- */
 /* ===================== Wave 3.13: settings pages, backups, unavailable songs ===================== */
-const WAVE_VERSION = '3.17.4', BK_FORMAT = 1, MISSING_KEY = 'wave.missing';
+const WAVE_VERSION = '3.17.5', BK_FORMAT = 1, MISSING_KEY = 'wave.missing';
 const LOCAL_ID = /^a\d+$/;
 let setPage = 'home', setAnim = false, bkBusy = '';
 const bridge = fn => { try { return NATIVE && WaveNative[fn] ? WaveNative : null; } catch (e) { return null; } };
@@ -10109,6 +10143,7 @@ $('#settingsDlg').addEventListener('close', () => { bkShown = Object.assign({}, 
 $('#settingsBody').addEventListener('input', e => { if (e.target.id === 'setName') { theme.name = e.target.value.slice(0, 24); saveTheme(); if (view.name === 'home') renderView(); } });
 
 /* ---------- start ---------- */
+function bootDone() { const b = document.getElementById('boot'); if (!b || b.classList.contains('out')) return; b.classList.add('out'); setTimeout(() => b.remove(), 220); }
 (async function init() {
   if (NATIVE) { dbOk = true; nativeScan(); loadSaved(); loadGhosts(); }
   else { try { await idb.open(); dbOk = true; } catch (e) { dbOk = false; } }
@@ -10116,10 +10151,15 @@ $('#settingsBody').addEventListener('input', e => { if (e.target.id === 'setName
     loadSaved();
     try { (await idb.all('covers')).forEach((blob, id) => { if (tmap.has(id)) covers.set(id, URL.createObjectURL(blob)); }); } catch (e) {}
   }
-  loadTheme(); syncKeepBg(); loadCatalog(); autoInit();
+  loadTheme(); syncKeepBg();
+  const catalog = loadCatalog(); autoInit();
   audio.volume = volume; setVolume.last = volume || 0.8;
   syncVolume(); syncModes();
+  await Promise.race([catalog, new Promise(r => setTimeout(r, 900))]);   // artists first, so Home is drawn once
+  homeDrawn = true;
   render(); updateMeta(); syncPlayState(); setupMediaSession(); updateSearchUI();
+  requestAnimationFrame(() => requestAnimationFrame(bootDone));
+  warmSoon(1800);
   try {
     const r = sessionStorage.getItem('wave.restored');
     if (r) { sessionStorage.removeItem('wave.restored'); const o = JSON.parse(r) || {}; setTimeout(() => toast(o.auto ? (o.missing ? `Your previous Wave data has been restored. ${plural(o.missing, 'song')} not on this phone yet.` : 'Your previous Wave data has been restored.') : (o.missing ? `Backup restored. ${plural(o.missing, 'song')} not on this phone yet.` : 'Backup restored'), 4800), 600); }

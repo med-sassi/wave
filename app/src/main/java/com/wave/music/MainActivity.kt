@@ -171,7 +171,7 @@ class MainActivity : AppCompatActivity() {
         }
         webRef = WeakReference(web)
         setContentView(web)
-        web.setBackgroundColor(0xFF0C0C0E.toInt())
+        web.setBackgroundColor(if (reuse) 0xFF0C0C0E.toInt() else 0)   // until the page is up, the logo behind shows
         web.isVerticalScrollBarEnabled = false
         web.isHorizontalScrollBarEnabled = false
         requestHighRefreshRate()                               // 90 / 120 Hz phones scroll at full speed
@@ -219,6 +219,8 @@ class MainActivity : AppCompatActivity() {
             }
 
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean = true
+
+            override fun onPageFinished(view: WebView, url: String) { view.setBackgroundColor(0xFF0C0C0E.toInt()) }
         }
         if (!reuse) web.loadUrl("https://$HOST/assets/index.html")
 
