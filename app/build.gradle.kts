@@ -11,8 +11,8 @@ android {
         applicationId = "com.wave.music"
         minSdk = 26
         targetSdk = 34
-        versionCode = 62
-        versionName = "3.17.6"
+        versionCode = 63
+        versionName = "3.18"
     }
     // Same signing key on every build, so a new APK installs over the old one.
     signingConfigs {
@@ -37,4 +37,5 @@ dependencies {
     implementation("androidx.core:core-ktx:1.13.1")
     implementation("androidx.appcompat:appcompat:1.7.0")
     implementation("androidx.webkit:webkit:1.11.0")
+    implementation("com.google.android.gms:play-services-nearby:19.3.0")   // Wave Nearby
 }

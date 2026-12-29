@@ -301,6 +301,31 @@ body.playing .np-art .art{transform:none}
   .np-viz{width:min(78vw,380px)}
 }
 
+/* ---------- Wave Nearby ---------- */
+.nb-foot{flex:none;display:flex;gap:10px;padding:10px 20px calc(env(safe-area-inset-bottom,0px) + 16px)}
+.nb-foot:empty{display:none}
+.nb-foot .btn{flex:1;height:50px;border-radius:16px;font-size:15px}
+.nb-mid{display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;padding:36px 4px 10px}
+.nb-mid h4{font-size:19px;font-weight:800;margin:0;max-width:100%;overflow-wrap:anywhere}
+.nb-mid p{color:var(--muted);font-size:14px;margin:0;line-height:1.5;max-width:36ch;overflow-wrap:anywhere}
+.nb-ring{width:72px;height:72px;border-radius:50%;display:grid;place-items:center;border:2px solid color-mix(in srgb,var(--acc) 45%,transparent);color:var(--acc)}
+.nb-ring svg{width:30px;height:30px}
+.nb-ring .spin{width:26px;height:26px}
+.nb-code{font-size:34px;font-weight:800;letter-spacing:.18em;font-variant-numeric:tabular-nums;padding:6px 0 2px}
+.nb-list{display:flex;flex-direction:column;margin:18px 0 0}
+.nb-row{display:flex;align-items:center;gap:12px;width:100%;min-height:58px;padding:9px 0;border-top:1px solid var(--line);text-align:left;color:inherit}
+.nb-row>svg{flex:none;width:20px;height:20px;color:var(--muted)}
+.nb-row .nb-t{flex:1;min-width:0}.nb-row b,.nb-row small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nb-row b{font-size:14.5px}.nb-row small{color:var(--muted);font-size:12.5px;margin-top:2px}
+.nb-row .nb-r{flex:none;color:var(--muted);font-size:12.5px;text-align:right}
+.nb-sum{background:rgba(255,255,255,.05);border-radius:16px;padding:14px 16px;font-size:14px;line-height:1.6;margin-top:4px}
+.nb-sum small{display:block;color:var(--muted);font-size:13px}
+.nb-warn{color:#ff9d9a}
+.nb-label{font-size:13px;color:var(--muted);font-weight:700;margin:22px 0 2px}
+.nb-pct{font-size:44px;font-weight:800;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.nb-bar{width:100%;height:8px;border-radius:8px;background:rgba(255,255,255,.1);overflow:hidden;margin:6px 0}
+.nb-bar i{display:block;height:100%;background:var(--acc);transform-origin:left;transition:transform .25s linear}
+
 /* dialogs */
 dialog{border:1px solid var(--line);border-radius:22px;background:var(--surface);color:var(--text);padding:0;width:min(440px,calc(100vw - 28px));max-height:min(84dvh,680px);box-shadow:0 30px 100px rgba(0,0,0,.65);overflow:hidden}
 dialog[open]{display:flex;flex-direction:column}
@@ -2214,6 +2239,9 @@ button.al-by:active{opacity:.7}
 .sel-bar[hidden]{display:none}
 .sel-bar .sb-n{font-size:13.5px;color:var(--muted);white-space:nowrap;margin-right:4px}.sel-bar .sb-n b{color:var(--text)}
 .sel-bar .ab{height:38px;padding:0 12px}
+.sel-bar .ab,.sel-bar .icon-btn{flex:none}
+.sel-bar .ab.icon{width:38px;padding:0}
+@media (max-width:460px){.sel-bar{gap:5px;padding-left:12px}.sel-bar .sb-n span{display:none}.sel-bar .sb-n{margin-right:0}.sel-bar .ab{padding:0 9px;gap:5px}.sel-bar .ab.icon{width:36px;padding:0}}
 body.sel-mode .lib-songs .track{position:relative;cursor:pointer}
 body.sel-mode .lib-songs .track .more,body.sel-mode .lib-songs .track .like{visibility:hidden}
 body.sel-mode .lib-songs .track::after{content:"";position:absolute;right:12px;top:50%;width:22px;height:22px;margin-top:-11px;border-radius:50%;border:2px solid rgba(255,255,255,.3)}
@@ -2993,6 +3021,14 @@ try {
 
 <dialog id="bkPrevDlg" class="bkp-dlg"><div class="dlg" id="bkPrevRoot"></div></dialog>
 <dialog id="bkProgress" class="bkg"><div class="dlg"><span class="spin" aria-hidden="true"></span><p id="bkProgText" role="status"></p><button type="button" class="btn" id="bkProgCancel" data-act="bkg-cancel">Cancel</button></div></dialog>
+<dialog id="nbDlg" class="alp-dlg nb-dlg" aria-label="Wave Nearby">
+  <div class="dlg alp">
+    <div class="alp-top"><button class="icon-btn" type="button" data-act="nb-back" aria-label="Back"><svg class="i"><use href="#i-chevron-left"/></svg></button><h3 id="nbTitle">Wave Nearby</h3><span class="alp-sp"></span></div>
+    <div class="alp-body" id="nbBody"></div>
+    <div class="nb-foot" id="nbFoot"></div>
+  </div>
+</dialog>
+
 <dialog id="confirmDlg">
   <form class="dlg" method="dialog" id="confirmForm">
     <div id="confirmBadge" class="prot-badge" hidden></div>
@@ -7054,7 +7090,10 @@ function homeBodyHTML() {
   h += section('Your songs', rows(all, 'all', 8), all.length > 8 ? `<button class="link-btn" data-act="see-all">See all ${all.length}</button>` : '');
   return h;
 }
-const tabScroll = {};
+function toTop() {                                            // a newly chosen section always starts at its top
+  window.scrollTo(0, 0);
+  requestAnimationFrame(() => window.scrollTo(0, 0));          // also stops a fling that was still running
+}
 function hnavSync(smooth) {                                           // slide the underline to the active tab and keep that tab in view
   const bar = $('#hnIn'), on = bar && bar.querySelector('.hn.on'), ind = $('#hnInd'); if (!on || !ind) return;
   ind.style.transition = smooth ? '' : 'none';
@@ -7086,7 +7125,7 @@ function homeSwitch(v) {                                              // switch 
   if (v === homeTab || !HOME_TABS.some(x => x[0] === v)) return;
   const body = $('#homeBody'), bar = $('#hnav');
   if (view.name !== 'home' || !body || !bar) { homeTab = v; renderView(true); return; }
-  tabScroll[homeTab] = window.scrollY; selStop();
+  selStop();
   let kept = paneCache.get(body); if (!kept) paneCache.set(body, kept = {});
   kept[homeTab] = { rev: stateRev, nodes: [...body.childNodes], ar: arState.shown, al: alState.n };
   homeTab = v;
@@ -7095,8 +7134,7 @@ function homeSwitch(v) {                                              // switch 
   const c = kept[v];
   if (c && c.rev === stateRev) { body.replaceChildren(...c.nodes); arState.shown = c.ar; alState.n = c.al; }
   else body.innerHTML = homeBodyHTML();
-  const barTop = bar.offsetTop, y = tabScroll[v];
-  window.scrollTo(0, y != null ? y : Math.min(window.scrollY, Math.max(0, barTop - 8)));
+  toTop();
   markCurrent(); syncLikes(); watchMoreRows(); watchArMore(); watchAlMore();
   warmSoon(1200);
 }
@@ -7554,6 +7592,7 @@ function albumMenu(entId, anchor) {
     { label: 'Edit album', icon: 'edit', run: () => openAlbumEditor(e.id, null) },
     { label: 'Change artwork', icon: 'camera', run: () => { coverMode = 'alq:' + e.id; $('#coverInput').click(); } },
     { label: 'Album information', icon: 'info', run: () => alInfo(e) }];
+  if (nbHas()) items.push({ label: 'Send with Wave Nearby', icon: 'upload', run: () => nbSend(e.ids.slice(), [{ type: e.custom ? 'playlist' : 'album', name: e.title, ids: e.ids }]) });
   if (e.custom) items.push({ label: 'Delete album', icon: 'trash', danger: true, run: async () => { if (await alDeleteById(e.raw.id)) { if (view.name === 'album' && view.id === e.id) goBack(); else render(); } } });
   else items.push({ label: 'Hide from Albums', icon: 'close', danger: true, run: () => alHide(e) });
   const head = `<div class="m-head"><span class="mh-art">${albumArt(e)}</span><span class="mh-t"><b class="trunc" dir="auto">${esc(e.title)}</b><small class="trunc" dir="auto">${esc([e.artist, plural(e.ids.length, 'song')].filter(Boolean).join(' · '))}</small></span></div>`;
@@ -7568,6 +7607,7 @@ function playlistQuickMenu(id, anchor) {
     { label: 'Shuffle', icon: 'shuffle', run: () => playList('pl:' + p.id, true) },
     { label: 'Open playlist', icon: 'list', run: () => go('playlist', p.id) },
     { label: 'Delete playlist', icon: 'trash', danger: true, run: () => playlistDelete(p) }];
+  if (nbHas() && ids.length) items.splice(3, 0, { label: 'Send with Wave Nearby', icon: 'upload', run: () => nbSend(ids, [{ type: 'playlist', name: p.name, ids }]) });
   const head = `<div class="m-head"><span class="mh-art">${plArt(p)}</span><span class="mh-t"><b class="trunc" dir="auto">${esc(p.name)}</b><small class="trunc">Playlist · ${plural(ids.length, 'song')}</small></span></div>`;
   openMenu(anchor, items, p.name, head);
 }
@@ -7603,7 +7643,7 @@ function selStop() { if (!selMode.on) return; selMode.on = false; selMode.ids.cl
 function selPaint() {
   const b = $('#selBar'); if (!b) return; const n = selMode.ids.size;
   b.hidden = !selMode.on;
-  b.innerHTML = `<span class="sb-n"><b>${n}</b> selected</span><button class="ab" data-act="sel-playlist" ${n ? '' : 'disabled'}>${ico('playlist-add')}Playlist</button><button class="ab" data-act="sel-album" ${n ? '' : 'disabled'}>${ico('music')}Album</button><button class="ab" data-act="sel-all">${n && n >= listIds('all').length ? 'None' : 'All'}</button><button class="icon-btn" data-act="sel-cancel" aria-label="Cancel selection">${ico('close')}</button>`;
+  b.innerHTML = `<span class="sb-n" aria-label="${n} selected"><b>${n}</b><span> selected</span></span><button class="ab" data-act="sel-playlist" ${n ? '' : 'disabled'}>${ico('playlist-add')}Playlist</button><button class="ab" data-act="sel-album" ${n ? '' : 'disabled'}>${ico('music')}Album</button>${nbHas() ? `<button class="ab icon" data-act="sel-send" aria-label="Send with Wave Nearby" title="Send with Wave Nearby" ${n ? '' : 'disabled'}>${ico('share')}</button>` : ''}<button class="ab" data-act="sel-all">${n && n >= listIds('all').length ? 'None' : 'All'}</button><button class="icon-btn" data-act="sel-cancel" aria-label="Cancel selection">${ico('close')}</button>`;
   markPicked();
 }
 function markPicked() { if (!selMode.on) return; $$('.lib-songs .track').forEach(r => r.classList.toggle('is-picked', selMode.ids.has(r.dataset.id))); }
@@ -8065,6 +8105,7 @@ function trackMenu(id, anchor, listKey, withPlay) {
   if (listKey && listKey.startsWith('pl:')) items.push({ label: 'Remove from this playlist', icon: 'close', run: () => { const p = playlists.find(x => x.id === listKey.slice(3)); if (p) { p.ids = p.ids.filter(x => x !== id); save(); render(); toast(`Removed from ${p.name}`); } } });
   if (!NATIVE) items.push({ label: 'Remove from library', icon: 'trash', danger: true, run: async () => { if (await confirmDialog({ title: 'Remove this song?', text: `“${t.name}” will be deleted from your library and all playlists. The original file on your device isn’t touched.`, ok: 'Remove' })) { removeTrack(id); toast('Song removed'); } } });
   if (NATIVE && t.native && !t.missing) items.push({ label: 'Share song', icon: 'share', run: () => shareTrack(id) });
+  if (nbHas() && t.native && !t.missing) items.push({ label: 'Send with Wave Nearby', icon: 'upload', run: () => nbSend([id]) });
   if (NATIVE && !t.missing) items.push({ label: 'Hide from Wave', icon: 'trash', danger: true, run: () => hideTrack(id) });
   if (NATIVE && t.native && !t.missing) items.push({ label: 'Delete from phone', icon: 'trash', danger: true, run: () => deleteFromPhone(id) });
   openMenu(anchor, items, t.name);
@@ -8090,6 +8131,7 @@ function playlistMenu(plId, anchor) {
   const items = [];
   if (p.ids.length > 1) items.push({ label: 'Reorder songs', icon: 'grip', run: () => { here(); plEdit = true; plRm = false; plInfo = false; editFresh = true; colReset(); colFilter.sort = 'order'; renderView(); editFresh = false; } });
   if (p.ids.length) items.push({ label: 'Remove songs', icon: 'close', run: () => { here(); plRm = true; plEdit = false; plInfo = false; renderView(); } });
+  if (nbHas() && p.ids.length) items.push({ label: 'Send with Wave Nearby', icon: 'upload', run: () => nbSend(p.ids, [{ type: 'playlist', name: p.name, ids: p.ids }]) });
   items.push({ label: 'Delete playlist', icon: 'trash', danger: true, run: () => playlistDelete(p) });
   openMenu(anchor, items);
 }
@@ -8101,7 +8143,7 @@ async function editPlaylist(p) {
 }
 
 /* ---------- dialogs ---------- */
-$$('dialog').forEach(d => d.addEventListener('click', e => { if (e.target === d) d.close(); }));
+$$('dialog').forEach(d => d.addEventListener('click', e => { if (e.target === d && d.id !== 'nbDlg') d.close(); }));   // Nearby asks before it closes
 let coverMode = null, formCover = null;
 function paintCoverPick() {
   const btn = $('#coverPick');
@@ -8312,6 +8354,7 @@ function ctl(k) {
   }
 }
 function act(a, el) {
+  if (a.startsWith('nb-')) { nbAct(a, el); return; }
   const row = el.closest('.track');
   switch (a) {
     case 'back': goBack(); break;
@@ -8389,6 +8432,7 @@ function act(a, el) {
     case 'sp-pv-more': spPvN += 25; spPreview(); break;
     case 'settings': setPage = 'home'; setAnim = false; renderSettings(); $('#settingsDlg').showModal(); break;
     case 'set-page': setNav(el.dataset.v); break;
+    case 'sel-send': { const ids = selIds(); if (ids.length) { selStop(); nbSend(ids); } break; }
     case 'bk-create': {
       if (bkMaking || bkBusy) break;
       const made = createBackupAsync(); renderSettings();
@@ -8554,7 +8598,7 @@ function act(a, el) {
     case 'set-keepbg': theme.keepBg = el.dataset.v === '1'; saveTheme(); syncKeepBg(); renderSettings(); toast(theme.keepBg ? 'Music keeps playing when you close the app' : 'Closing the app stops the music'); break;
     case 'set-smart': theme.smart = el.dataset.v === '1'; saveTheme(); fixLibrary(tracks); reindex(); renderSettings(); render(); toast(theme.smart ? 'Smart artists is on' : 'Smart artists is off'); break;
     case 'sort': sortMode = el.dataset.v; save(); renderView(); break;
-    case 'tab': libTab = el.dataset.v; if (el.dataset.go) go(el.dataset.go); else renderView(true); break;
+    case 'tab': { const moved = libTab !== el.dataset.v; libTab = el.dataset.v; if (el.dataset.go) go(el.dataset.go); else { renderView(true); if (moved) toTop(); } break; }
     case 'pick-cover': coverMode = 'pl:' + el.dataset.id; $('#coverInput').click(); break;
     case 'grant': try { WaveNative.requestPermission(); } catch (e) {} break;
     case 'rescan': window.__waveSync(true); toast('Library updated'); break;
@@ -9001,7 +9045,7 @@ $('#artistsDlg').addEventListener('close', () => { previewStop(true); save(true)
 
 /* ---------- settings ---------- */
 /* ===================== Wave 3.13: settings pages, backups, unavailable songs ===================== */
-const WAVE_VERSION = '3.17.6', BK_FORMAT = 1, MISSING_KEY = 'wave.missing';
+const WAVE_VERSION = '3.18', BK_FORMAT = 1, MISSING_KEY = 'wave.missing';
 const LOCAL_ID = /^a\d+$/;
 let setPage = 'home', setAnim = false, bkBusy = '';
 const bridge = fn => { try { return NATIVE && WaveNative[fn] ? WaveNative : null; } catch (e) { return null; } };
@@ -9942,7 +9986,7 @@ function renderSettings() {
     h = `<section class="set-group"><p class="set-title">Playback</p><div class="set-card">${NATIVE ? navRow('audio') : ''}${navRow('library')}</div></section>
   <section class="set-group"><p class="set-title">Personalization</p><div class="set-card">${navRow('taste')}${navRow('appearance')}</div></section>
   <section class="set-group"><p class="set-title">Data &amp; storage</p><div class="set-card">${navRow('storage')}${navRow('backup')}</div></section>
-  <section class="set-group"><p class="set-title">Other</p><div class="set-card">${NATIVE ? navRow('notifications') : ''}${navRow('about')}</div></section>`;
+  <section class="set-group"><p class="set-title">Other</p><div class="set-card">${nbHas() ? `<button class="set-row set-nav" data-act="nb-open">${ico('share')}<span class="sr-text"><b>Wave Nearby</b><small>Send and receive music offline</small></span>${ico('chevron-left', 'chev')}</button>` : ''}${NATIVE ? navRow('notifications') : ''}${navRow('about')}</div></section>`;
   } else if (setPage === 'taste') {
     h = tastePageHTML();
   } else if (setPage === 'appearance') {
@@ -10171,6 +10215,161 @@ function bootDone() { const b = document.getElementById('boot'); if (!b || b.cla
 })();
 
 /* hooks used by the Android app */
+/* ---------- Wave Nearby: send songs to another Wave phone without internet ----------
+   The Android side owns the radios, the files and every check; the page only shows its state and passes on what you tap. */
+const NB_KEY = 'wave.nearby.history';
+const nbHas = () => NATIVE && !!window.WaveNearby;
+let nbS = { phase: 'home' }, nbDrawn = '', nbDoneKey = '';
+const nbSize = n => { n = Math.max(0, +n || 0); if (n < 1024 * 1024) return Math.max(n ? 1 : 0, Math.round(n / 1024)) + ' KB'; if (n < 1024 ** 3) return (n / 1048576).toFixed(n < 10485760 ? 1 : 0) + ' MB'; return (n / 1073741824).toFixed(2) + ' GB'; };
+const nbHistory = () => { try { const a = JSON.parse(localStorage.getItem(NB_KEY)); return Array.isArray(a) ? a.filter(x => x && typeof x === 'object') : []; } catch (e) { return []; } };
+const nbBusy = () => ['connecting', 'connected', 'preparing', 'offered', 'checking', 'review', 'transfer', 'confirm'].includes(nbS.phase);
+function nbShow() { const d = $('#nbDlg'); if (!d.open) d.showModal(); }
+function nbOpen() { if (!nbHas()) return; if (!$('#nbDlg').open) nbS = { phase: 'home' }; nbDrawn = ''; nbPaint(); nbShow(); }
+function nbSend(ids, groups) {
+  if (!nbHas()) return;
+  const mid = i => { const t = T(i); return t && t.native && !t.missing ? t.mid : null; };
+  let list = [...new Set(ids.map(mid).filter(x => x != null))];
+  if (!list.length) { toast('None of these songs are files on this phone'); return; }
+  if (list.length > 1000) { list = list.slice(0, 1000); toast('Only the first 1000 songs will be sent'); }
+  const keep = new Set(list);
+  const g = (groups || []).map(x => ({ type: x.type, name: x.name, ids: x.ids.map(mid).filter(m => keep.has(m)) })).filter(x => x.ids.length);
+  nbS = { phase: 'starting', role: 'send' }; nbDrawn = ''; nbPaint(); nbShow();
+  WaveNearby.send(JSON.stringify(list), JSON.stringify(g));
+}
+function nbReceive() { if (!nbHas()) return; nbS = { phase: 'starting', role: 'receive' }; nbDrawn = ''; nbPaint(); nbShow(); WaveNearby.receive(); }
+function nbPickSongs() { $$('dialog[open]').forEach(d => d.close()); libTab = 'songs'; go('library'); selStart(); toast('Select songs, then tap Send'); }
+function nbShut() { $('#nbDlg').close(); nbS = { phase: 'home' }; nbDrawn = ''; if (nbHas()) WaveNearby.close(); if ($('#settingsDlg').open) renderSettings(); }
+async function nbBack() {
+  if (!nbBusy()) { nbShut(); return; }
+  if (nbS.phase === 'confirm') { nbShut(); return; }                  // closing refuses the request
+  if (nbS.phase === 'review') { if (await confirmDialog({ title: 'Decline these songs?', text: 'Nothing will be received.', ok: 'Decline' }) && nbS.phase === 'review') WaveNearby.answer(false); return; }
+  if (await confirmDialog({ title: 'Stop sharing?', text: nbS.phase === 'transfer' ? 'Songs already saved stay on the phone. The one in progress is thrown away.' : 'The connection will be closed.', ok: 'Stop' }) && nbBusy()) WaveNearby.cancel();
+}
+function nbRecord(r) {                       // history, library and playlists, once per finished session
+  if (!r || !r.key || r.key === nbDoneKey) return;
+  nbDoneKey = r.key;
+  const h = nbHistory();
+  if (h.some(x => x.key === r.key)) return;
+  const ids = (Array.isArray(r.ids) ? r.ids : []).map(m => 'a' + m);
+  r.made = [];
+  if (r.role === 'receive' && ids.length) {
+    window.__waveSync(true);
+    (Array.isArray(r.groups) ? r.groups : []).forEach(g => {
+      if (g.type !== 'playlist') return;                       // albums come from the songs' own tags
+      const list = [...new Set((g.ids || []).map(m => 'a' + m))]; if (!list.length) return;
+      const base = String(g.name || '').trim().slice(0, 80) || 'Received playlist';
+      let name = base; for (let n = 2; playlists.some(p => p.name === name); n++) name = `${base} (${n})`;   // never touch an existing playlist
+      playlists.push({ id: 'pl-' + uid(), name, ids: list, cover: null, acc: null }); r.made.push(name);
+    });
+    if (r.made.length) { save(true); renderSidebar(); }
+    render();
+  }
+  if (r.peer) {                                               // a session that never reached another phone isn't history
+    h.unshift({ key: r.key, t: Date.now(), role: r.role, peer: String(r.peer).slice(0, 40), status: r.status, total: +r.total || 0, ok: +r.ok || 0, skipped: +r.skipped || 0, bytes: +r.bytes || 0, names: (r.names || []).slice(0, 30) });
+    try { localStorage.setItem(NB_KEY, JSON.stringify(h.slice(0, 50))); } catch (e) {}
+  }
+}
+window.__waveNearby = s => {
+  if (!s || typeof s !== 'object') return;
+  if (s.phase === 'done') nbRecord(s.result);
+  if (s.phase === 'idle') { if ($('#nbDlg').open && nbS.phase !== 'home' && nbS.phase !== 'starting') { nbS = { phase: 'home' }; nbDrawn = ''; nbPaint(); } return; }
+  if (s.phase === 'done' && s.result) s.result.made = nbS.phase === 'done' && nbS.result ? nbS.result.made : s.result.made;
+  if (!$('#nbDlg').open) return;                               // a late message after the screen was closed
+  nbS = s; nbPaint();
+};
+const nbMid = (icon, title, text, extra = '') => `<div class="nb-mid"><span class="nb-ring">${icon === 'spin' ? '<span class="spin" aria-hidden="true"></span>' : ico(icon)}</span><h4 dir="auto">${title}</h4>${text ? `<p dir="auto">${text}</p>` : ''}${extra}</div>`;
+const nbRow = (icon, b, small, right = '') => `<div class="nb-row">${ico(icon)}<span class="nb-t"><b dir="auto">${b}</b><small dir="auto">${small}</small></span>${right ? `<span class="nb-r">${right}</span>` : ''}</div>`;
+const nbBtn = (act, label, cls = '', off = false) => `<button type="button" class="btn ${cls}" data-act="${act}" ${off ? 'disabled' : ''}>${label}</button>`;
+function nbHistoryHTML() {
+  const h = nbHistory(); if (!h.length) return '';
+  const word = { completed: 'Completed', failed: 'Failed', cancelled: 'Cancelled' };
+  return `<p class="nb-label">Transfer history</p><div class="nb-list">${h.map(x => nbRow(x.role === 'send' ? 'upload' : 'download',
+    `${x.role === 'send' ? 'To' : 'From'} ${esc(x.peer)}`, `${esc(word[x.status] || 'Failed')} · ${+x.ok || 0} of ${plural(+x.total || 0, 'song')} · ${nbSize(x.bytes)}`, new Date(+x.t || 0).toLocaleDateString())).join('')}</div>
+    <div class="nb-mid" style="padding-top:14px">${nbBtn('nb-clear', 'Clear history', 'small')}</div>`;
+}
+function nbView(s) {                                          // → [title, body, buttons]
+  const peer = esc(s.peer || 'the other phone'), code = s.code ? `<div class="nb-code">${esc(s.code)}</div>` : '';
+  const stop = nbBtn('nb-back', 'Cancel');
+  switch (s.phase) {
+    case 'home': return ['Wave Nearby', nbMid('upload', 'Share music phone to phone', 'No internet needed. Both phones need Wave open, with Bluetooth and Wi-Fi on.')
+      + nbHistoryHTML(), nbBtn('nb-pick', 'Send songs') + nbBtn('nb-receive', 'Receive music', 'primary')];
+    case 'starting': return ['Wave Nearby', nbMid('spin', 'Starting…', ''), stop];
+    case 'blocked': {
+      const m = { permission: ['Permission needed', 'Wave needs the Nearby devices permission (on older Android, Location) to find the other phone.', NATIVE ? nbBtn('nb-settings', 'Open app settings', 'primary') : ''],
+        services: ['Not available on this phone', 'Wave Nearby needs Google Play services, which is missing or out of date here.', ''],
+        music: ['Music access needed', 'Allow Wave to read your music first, then try again.', nbBtn('nb-grant', 'Allow access', 'primary')] }[s.problem] || ['Can’t start', 'Please try again.', ''];
+      return ['Wave Nearby', nbMid('info', m[0], m[1]), nbBtn('nb-back', 'Close') + m[2]];
+    }
+    case 'searching': { const d = Array.isArray(s.devices) ? s.devices : [];
+      return ['Send music', nbMid('spin', 'Looking for phones…', 'On the other phone open Wave, then Settings → Wave Nearby → Receive music.')
+        + `<div class="nb-list">${d.map(x => `<button type="button" class="nb-row" data-act="nb-connect" data-id="${esc(x.id)}">${ico('download')}<span class="nb-t"><b dir="auto">${esc(x.name || 'Phone')}</b><small>Tap to connect · ${plural(+s.total || 0, 'song')}</small></span>${ico('chev-right')}</button>`).join('')}</div>`, stop];
+    }
+    case 'waiting': return ['Receive music', nbMid('download', 'Ready to receive', 'This phone is visible to nearby Wave phones until you leave this screen. Nothing arrives without your approval.'), nbBtn('nb-back', 'Stop')];
+    case 'confirm': return ['Receive music', nbMid('user', `${peer} wants to send you music`, 'Connect only if you know this person and both phones show this code.', code), nbBtn('nb-decline', 'Decline') + nbBtn('nb-approve', 'Connect', 'primary')];
+    case 'connecting': return ['Wave Nearby', nbMid('spin', `Connecting to ${peer}…`, s.role === 'send' ? 'Waiting for approval. The other phone should show the same code.' : '', code), stop];
+    case 'connected': return ['Receive music', nbMid('spin', `Connected to ${peer}`, 'Waiting for the song list…'), stop];
+    case 'preparing': return ['Send music', nbMid('spin', 'Checking your songs…', `${Math.min((+s.index || 0) + 1, +s.total || 0)} of ${+s.total || 0}`), stop];
+    case 'offered': return ['Send music', nbMid('spin', `Waiting for ${peer} to accept`, `${plural(+s.total || 0, 'song')} · ${nbSize(s.totalBytes)}`, code), stop];
+    case 'checking': return ['Receive music', nbMid('spin', 'Checking what you already have…', ''), stop];
+    case 'review': {
+      const f = Array.isArray(s.files) ? s.files : [], fresh = f.filter(x => !x.have), bytes = fresh.reduce((a, x) => a + (+x.size || 0), 0);
+      const short = fresh.length > 0 && +s.free < +s.need, have = f.length - fresh.length;
+      const groups = (s.groups || []).map(g => nbRow(g.type === 'playlist' ? 'list' : 'music', esc(g.name), `${g.type === 'playlist' ? 'Playlist' : 'Album'} · ${plural(+g.count || 0, 'song')}`)).join('');
+      return ['Receive music', `<div class="nb-sum"><b dir="auto">${peer}</b> wants to send ${plural(f.length, 'song')} · ${nbSize(f.reduce((a, x) => a + (+x.size || 0), 0))}
+        <small>${have ? `${have} already on this phone, so ${have === 1 ? 'it' : 'they'} won’t be copied. ` : ''}${nbSize(bytes)} to receive · ${nbSize(s.free)} free</small>
+        ${short ? `<small class="nb-warn">Not enough storage. About ${nbSize(s.need)} of free space is needed.</small>` : ''}</div>
+        ${groups ? `<p class="nb-label">Albums and playlists</p><div class="nb-list">${groups}</div>` : ''}
+        <p class="nb-label">Songs</p><div class="nb-list">${f.map(x => nbRow('music', esc(x.title || x.name), esc([x.artist, x.name].filter(Boolean).join(' · ')), nbSize(x.size) + (x.have ? '<br>On this phone' : ''))).join('')}</div>`,
+        nbBtn('nb-reject', 'Decline') + nbBtn('nb-accept', 'Accept', 'primary', short)];
+    }
+    case 'transfer': return [s.role === 'send' ? 'Sending' : 'Receiving', `<div class="nb-mid"><div class="nb-pct" id="nbPct"></div><div class="nb-bar" role="progressbar" aria-label="Overall progress" aria-valuemin="0" aria-valuemax="100" id="nbBar"><i id="nbFill"></i></div>
+      <h4 id="nbCount"></h4><p dir="auto" id="nbCur"></p><p id="nbRate"></p><p>Keep Wave open on both phones.</p></div>`, stop];
+    case 'done': {
+      const r = s.result || {}, got = r.role === 'receive';
+      const title = r.status === 'completed' ? (got ? 'Music received' : 'Music sent') : r.status === 'cancelled' ? 'Cancelled' : 'Transfer failed';
+      const lines = [r.ok ? `${plural(+r.ok, 'song')} ${got ? 'saved' : 'sent'} · ${nbSize(r.bytes)}` : '', r.skipped ? `${plural(+r.skipped, 'song')} already ${got ? 'on this phone' : 'there'}` : '',
+        got && r.ok ? 'Saved in Music / Wave Nearby' : '', (r.made || []).length ? `New ${r.made.length === 1 ? 'playlist' : 'playlists'}: ${r.made.map(esc).join(', ')}` : ''].filter(Boolean);
+      const bad = (r.failed || []).map(n => nbRow('close', esc(n), 'Did not arrive intact and was not saved')).join('');
+      return ['Wave Nearby', nbMid(r.status === 'completed' ? 'check' : 'info', title, esc(r.message || ''), lines.map(l => `<p dir="auto">${l}</p>`).join('')) + (bad ? `<div class="nb-list">${bad}</div>` : ''), nbBtn('nb-back', 'Done', 'primary')];
+    }
+  }
+  return ['Wave Nearby', '', nbBtn('nb-back', 'Close')];
+}
+function nbPaint() {
+  const s = nbS;
+  const sig = s.phase === 'transfer' ? 'transfer' + s.role : s.phase === 'home' ? '' : JSON.stringify(s);
+  if (!sig || sig !== nbDrawn) {                                 // progress updates only move the numbers, so Cancel stays put
+    const [title, body, foot] = nbView(s), el = $('#nbBody'), y = nbDrawn.startsWith('{"phase":"' + s.phase + '"') ? el.scrollTop : 0;
+    $('#nbTitle').textContent = title; el.innerHTML = body; $('#nbFoot').innerHTML = foot; el.scrollTop = y; nbDrawn = sig;
+  }
+  if (s.phase !== 'transfer') return;
+  const total = +s.totalBytes || 0, moved = Math.min(+s.moved || 0, total), p = total ? moved / total : 0, left = total - moved;
+  $('#nbPct').textContent = Math.floor(p * 100) + '%';
+  $('#nbBar').setAttribute('aria-valuenow', Math.floor(p * 100));
+  $('#nbFill').style.transform = `scaleX(${p})`;
+  $('#nbCount').textContent = `${+s.done || 0} of ${plural(+s.total || 0, 'song')} done`;
+  $('#nbCur').textContent = s.current || '';
+  $('#nbRate').textContent = `${s.speed ? nbSize(s.speed) + '/s · ' : ''}${nbSize(left)} remaining`;
+}
+function nbAct(a, el) {
+  switch (a) {
+    case 'nb-open': nbOpen(); break;
+    case 'nb-back': nbBack(); break;
+    case 'nb-receive': nbReceive(); break;
+    case 'nb-pick': nbPickSongs(); break;
+    case 'nb-connect': WaveNearby.connect(el.dataset.id); break;
+    case 'nb-approve': WaveNearby.approve(true); break;
+    case 'nb-decline': WaveNearby.approve(false); break;
+    case 'nb-accept': el.disabled = true; WaveNearby.answer(true); break;
+    case 'nb-reject': WaveNearby.answer(false); break;
+    case 'nb-settings': WaveNearby.settings(); break;
+    case 'nb-grant': try { WaveNative.requestPermission(); } catch (e) {} nbShut(); break;
+    case 'nb-clear': confirmDialog({ title: 'Clear transfer history?', text: 'Your songs are not touched.', ok: 'Clear' }).then(ok => { if (ok) { try { localStorage.removeItem(NB_KEY); } catch (e) {} nbDrawn = ''; nbPaint(); } }); break;
+  }
+}
+$('#nbDlg').addEventListener('cancel', e => { e.preventDefault(); nbBack(); });          // Escape key
+$('#nbDlg').addEventListener('close', () => { if (!$('#nbDlg').open && nbS.phase !== 'home') { nbShow(); nbBack(); } });   // closed some other way: ask properly
+
 window.__waveSync = force => { if (!NATIVE) return; if (nativeScan(!!force)) { relinkGhosts(); render(); updateMeta(); } };
 window.__waveCtl = c => {
   if (c === 'play') { if (!playing) togglePlay(); }
@@ -10184,6 +10383,7 @@ window.__waveBack = () => {
   if ($('#bkProgress').open) { progressCancel(); return true; }
   if (wl && !document.querySelector('dialog[open]')) { if (wl.screen === 'detail' || wl.screen === 'list') { wlSet(wl.screen === 'detail' ? 'list' : 'main', true); return true; } return false; }
   if (!$('#menu').hidden) { closeMenu(); return true; }
+  if ($('#nbDlg').open && !$('#confirmDlg').open) { nbBack(); return true; }
   if ($('#settingsDlg').open && !$('#confirmDlg').open && setPage !== 'home') { setNav('home'); return true; }
   const d = Array.from(document.querySelectorAll('dialog[open]')).pop(); if (d) { d.close(); return true; }
   if (npOpen) { closeNp(); return true; }

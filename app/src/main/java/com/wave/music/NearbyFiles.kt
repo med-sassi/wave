@@ -1,0 +1,216 @@
+package com.wave.music
+
+import android.content.ContentUris
+import android.content.ContentValues
+import android.content.Context
+import android.media.MediaScannerConnection
+import android.net.Uri
+import android.os.Build
+import android.os.Environment
+import android.os.StatFs
+import android.provider.MediaStore
+import java.io.File
+import java.io.InputStream
+import java.security.MessageDigest
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+
+/** One song offered or received through Wave Nearby. */
+data class NearbySong(
+    val name: String,      // file name, already made safe
+    val size: Long,
+    val sha: String,       // SHA-256 of the whole file
+    val title: String,
+    val artist: String,
+    val mediaId: Long      // sender: the song to read. Receiver: not used.
+)
+
+/** File work for Wave Nearby: reading the sender's songs, checking and saving received ones. Call off the main thread. */
+object NearbyFiles {
+    const val FOLDER = "Wave Nearby"
+    const val MAX_FILES = 1000
+    const val MAX_FILE_BYTES = 1024L * 1024L * 1024L
+    private const val SPARE_BYTES = 100L * 1024L * 1024L
+
+    private val MIME = mapOf(
+        "mp3" to "audio/mpeg", "m4a" to "audio/mp4", "aac" to "audio/aac", "flac" to "audio/flac",
+        "ogg" to "audio/ogg", "opus" to "audio/ogg", "wav" to "audio/x-wav"
+    )
+
+    fun extension(name: String): String = name.substringAfterLast('.', "").lowercase()
+
+    fun supported(name: String): Boolean = MIME.containsKey(extension(name))
+
+    /** A name from another phone is never trusted: no folders, no control characters, bounded length. */
+    fun safeName(raw: String): String {
+        val last = raw.replace('\\', '/').substringAfterLast('/')
+        val clean = last.map { if (it.code < 32 || it.code == 127 || "\\/:*?\"<>|".indexOf(it) >= 0) '_' else it }
+            .joinToString("").trim().trimStart('.')
+        val ext = extension(clean)
+        var stem = if (ext.isEmpty()) clean else clean.dropLast(ext.length + 1)
+        // Android limits a file name to 255 bytes; Arabic and other scripts use several bytes per letter.
+        while (stem.toByteArray(Charsets.UTF_8).size > 180) stem = stem.dropLast(1)
+        if (stem.isNotEmpty() && Character.isHighSurrogate(stem.last())) stem = stem.dropLast(1)
+        if (stem.isBlank()) stem = "song"
+        return if (ext.isEmpty()) stem else "$stem.$ext"
+    }
+
+    fun hex(bytes: ByteArray): String = bytes.joinToString("") { "%02x".format(it) }
+
+    fun sha256(input: InputStream): Pair<String, Long> {
+        val md = MessageDigest.getInstance("SHA-256")
+        val buf = ByteArray(64 * 1024)
+        var total = 0L
+        while (true) {
+            val n = input.read(buf)
+            if (n < 0) break
+            md.update(buf, 0, n)
+            total += n
+        }
+        return Pair(hex(md.digest()), total)
+    }
+
+    fun songUri(mediaId: Long): Uri = ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, mediaId)
+
+    /** Reads name, tags and checksum of one of this phone's songs. Null if it cannot be read or is not a supported format. */
+    fun describe(ctx: Context, mediaId: Long): NearbySong? = try {
+        var name = ""
+        var title = ""
+        var artist = ""
+        ctx.contentResolver.query(
+            songUri(mediaId),
+            arrayOf(MediaStore.Audio.Media.DISPLAY_NAME, MediaStore.Audio.Media.TITLE, MediaStore.Audio.Media.ARTIST),
+            null, null, null
+        )?.use { c ->
+            if (c.moveToFirst()) {
+                name = c.getString(0) ?: ""
+                title = c.getString(1) ?: ""
+                artist = c.getString(2)?.takeIf { it != "<unknown>" } ?: ""
+            }
+        }
+        val safe = safeName(name)
+        if (name.isEmpty() || !supported(safe)) null else {
+            ctx.contentResolver.openInputStream(songUri(mediaId))?.use { s ->
+                val (sha, size) = sha256(s)
+                if (size <= 0 || size > MAX_FILE_BYTES) null
+                else NearbySong(safe, size, sha, title.take(200), artist.take(200), mediaId)
+            }
+        }
+    } catch (e: Exception) { null }
+
+    /** The id of a song already on this phone with exactly the same contents, or null. */
+    fun findIdentical(ctx: Context, song: NearbySong): Long? {
+        try {
+            val ids = ArrayList<Long>()
+            ctx.contentResolver.query(
+                MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, arrayOf(MediaStore.Audio.Media._ID),
+                "${MediaStore.Audio.Media.SIZE} = ?", arrayOf(song.size.toString()), null
+            )?.use { c -> while (c.moveToNext() && ids.size < 8) ids.add(c.getLong(0)) }
+            for (id in ids) {
+                val same = try {
+                    ctx.contentResolver.openInputStream(songUri(id))?.use { sha256(it).first == song.sha } ?: false
+                } catch (e: Exception) { false }
+                if (same) return id
+            }
+        } catch (e: Exception) { }
+        return null
+    }
+
+    fun freeBytes(): Long = try {
+        StatFs(Environment.getExternalStorageDirectory().path).availableBytes
+    } catch (e: Exception) { 0L }
+
+    /** Each file exists twice for a moment (checked copy, then library copy), so the largest one is counted twice. */
+    fun bytesNeeded(songs: List<NearbySong>): Long =
+        songs.sumOf { it.size } + (songs.maxOfOrNull { it.size } ?: 0L) + SPARE_BYTES
+
+    /** Looks at the first bytes, so something that only has an audio file name is refused. */
+    fun looksLikeAudio(file: File, name: String): Boolean {
+        val h = ByteArray(12)
+        val n = file.inputStream().use { it.read(h) }
+        if (n < 12) return false
+        fun at(off: Int, s: String) = s.indices.all { h[off + it] == s[it].code.toByte() }
+        val frame = h[0] == 0xFF.toByte() && (h[1].toInt() and 0xE0) == 0xE0
+        return when (extension(name)) {
+            "mp3", "aac" -> at(0, "ID3") || frame
+            "m4a" -> at(4, "ftyp")
+            "flac" -> at(0, "fLaC") || at(0, "ID3")
+            "ogg", "opus" -> at(0, "OggS")
+            "wav" -> at(0, "RIFF") && at(8, "WAVE")
+            else -> false
+        }
+    }
+
+    private fun numbered(name: String, n: Int): String {
+        if (n <= 1) return name
+        val ext = extension(name)
+        return "${name.dropLast(ext.length + 1)} ($n).$ext"
+    }
+
+    /**
+     * Copies an already verified file into Music/Wave Nearby and returns its library id.
+     * Existing files are never overwritten. A half-written copy is removed.
+     */
+    fun publish(ctx: Context, temp: File, name: String): Long =
+        if (Build.VERSION.SDK_INT >= 29) publishScoped(ctx, temp, name) else publishLegacy(ctx, temp, name)
+
+    /** Takes back a file Wave itself has just saved. */
+    fun remove(ctx: Context, id: Long) {
+        try {
+            ctx.contentResolver.delete(ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, id), null, null)
+        } catch (e: Exception) { }
+    }
+
+    private fun publishScoped(ctx: Context, temp: File, name: String): Long {
+        val dir = "${Environment.DIRECTORY_MUSIC}/$FOLDER/"
+        val taken = HashSet<String>()
+        ctx.contentResolver.query(
+            MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, arrayOf(MediaStore.Audio.Media.DISPLAY_NAME),
+            "${MediaStore.MediaColumns.RELATIVE_PATH} = ?", arrayOf(dir), null
+        )?.use { c -> while (c.moveToNext()) taken.add((c.getString(0) ?: "").lowercase()) }
+        var n = 1
+        while (numbered(name, n).lowercase() in taken) n++
+        val values = ContentValues().apply {
+            put(MediaStore.MediaColumns.DISPLAY_NAME, numbered(name, n))
+            put(MediaStore.MediaColumns.MIME_TYPE, MIME[extension(name)])
+            put(MediaStore.MediaColumns.RELATIVE_PATH, dir)
+            put(MediaStore.MediaColumns.IS_PENDING, 1)     // invisible to every app until complete
+        }
+        val collection = MediaStore.Audio.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
+        val uri = ctx.contentResolver.insert(collection, values) ?: throw IllegalStateException("Android refused to create the file")
+        try {
+            (ctx.contentResolver.openOutputStream(uri) ?: throw IllegalStateException("The file could not be opened"))
+                .use { out -> temp.inputStream().use { it.copyTo(out) } }
+            val done = ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) }
+            ctx.contentResolver.update(uri, done, null, null)
+        } catch (e: Exception) {
+            ctx.contentResolver.delete(uri, null, null)
+            throw e
+        }
+        return ContentUris.parseId(uri)
+    }
+
+    @Suppress("DEPRECATION")
+    private fun publishLegacy(ctx: Context, temp: File, name: String): Long {
+        val dir = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MUSIC), FOLDER)
+        if (!dir.isDirectory && !dir.mkdirs()) throw IllegalStateException("The music folder could not be created")
+        var n = 1
+        while (File(dir, numbered(name, n)).exists()) n++
+        val target = File(dir, numbered(name, n))
+        val part = File(dir, target.name + ".part")
+        try {
+            temp.copyTo(part, overwrite = true)
+            if (!part.renameTo(target)) throw IllegalStateException("The file could not be saved")
+        } finally {
+            part.delete()
+        }
+        val latch = CountDownLatch(1)
+        var id = -1L
+        MediaScannerConnection.scanFile(ctx, arrayOf(target.absolutePath), arrayOf(MIME[extension(name)])) { _, uri ->
+            if (uri != null) id = try { ContentUris.parseId(uri) } catch (e: Exception) { -1L }
+            latch.countDown()
+        }
+        latch.await(20, TimeUnit.SECONDS)
+        return id
+    }
+}

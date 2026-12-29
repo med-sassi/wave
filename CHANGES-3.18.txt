@@ -1,0 +1,100 @@
+WAVE 3.18 - WAVE NEARBY & NAVIGATION IMPROVEMENT
+versionName 3.18, versionCode 63
+
+============================================================
+IMPLEMENTATION SUMMARY
+============================================================
+Navigation
+- Switching to another top tab (All / Music / Playlists / Albums / Artists)
+  now starts that section at the top. The Library tabs do the same.
+  Tapping inside the current tab does not move you. Tab content is still
+  cached, so nothing extra is rebuilt.
+
+Wave Nearby (new)
+- Send one song (song menu), several (Select, then the share button),
+  an album or a playlist (their menus). Also: Settings > Wave Nearby.
+- Receive: Settings > Wave Nearby > Receive music.
+- The receiver approves the connection (same code on both phones), then
+  reviews names and sizes and approves the transfer.
+- Progress, current file, count, speed, remaining data, Cancel.
+- Songs already on the phone (identical contents) are not copied again.
+- Received playlists become NEW playlists; existing ones are not changed.
+- Transfer history (last 50) with a Clear button.
+
+============================================================
+TECHNICAL ARCHITECTURE
+============================================================
+- Google Nearby Connections (play-services-nearby 19.3.0), strategy
+  P2P_POINT_TO_POINT. It handles BLE / Bluetooth discovery and moves to a
+  faster local link (such as Wi-Fi) when the phones can. No server, no cloud.
+  Chosen over hand-written BLE + Wi-Fi Direct, which behaves very
+  differently between phone makers.
+- Nearby.kt: session, protocol, approvals, progress, timeouts.
+- NearbyFiles.kt: file names, SHA-256, duplicate detection, safe saving.
+- Songs travel as STREAM payloads, control messages as small BYTES frames.
+- Each file is written to Wave's private cache, then checked for size,
+  SHA-256 and audio file signature. Only then is it saved to
+  Music/Wave Nearby (hidden with IS_PENDING until complete on Android 10+).
+  Existing files are never overwritten; a number is added to the name.
+- Files are copied byte for byte, so embedded tags and artwork are kept.
+  The sender's files are only read.
+- Peer input is treated as untrusted: names are cleaned, only mp3, m4a,
+  aac, flac, ogg, opus and wav are accepted, at most 1000 files per session
+  and 1 GB per file, and text is escaped on screen.
+
+============================================================
+REQUIRED ANDROID PERMISSIONS (asked when you first use Nearby)
+============================================================
+- All versions: ACCESS_WIFI_STATE, CHANGE_WIFI_STATE (no prompt)
+- Android 11 and lower: BLUETOOTH, BLUETOOTH_ADMIN (no prompt)
+- Android 12L and lower: location
+- Android 12 and higher: BLUETOOTH_ADVERTISE, CONNECT, SCAN
+- Android 13 and higher: NEARBY_WIFI_DEVICES
+- Music access (already used by Wave); Android 8-9 also storage write.
+
+============================================================
+SUPPORTED ANDROID VERSIONS
+============================================================
+Android 8.0 (API 26) and higher, with Google Play services.
+
+============================================================
+KNOWN LIMITATIONS
+============================================================
+- Phones without Google Play services cannot use Nearby.
+- Both phones must keep Wave open. The screen stays on during a session.
+- An interrupted transfer is not resumed. Songs already verified stay;
+  send again and they are skipped as duplicates.
+- Edits made inside Wave (renamed titles, custom covers) are not sent,
+  only what is stored in the audio file.
+- Albums are grouped from the file tags. A custom Wave album arrives as
+  a playlist.
+- Very short songs may be hidden by "Shortest song to show".
+
+============================================================
+TESTING RESULTS
+============================================================
+NOT DONE: no test on a physical phone or emulator, no two-device test,
+no Gradle / APK build.
+
+Done:
+- Browser simulation with a stand-in for the Android side: 61/61 checks
+  (tab scroll on every tab, fast switching, send menus, approval screens,
+  storage warning, progress, cancel, history, playlist creation, unsafe
+  device names).
+- Kotlin compile check (kotlinc 1.9.24) of the Nearby code against
+  Android API 23 plus hand-written stand-ins for Google's library.
+  This is not a real build.
+- A separate code review found 5 problems in the transfer code (one could
+  have let a dishonest sender save a damaged file). All were fixed and the
+  code compiles; the fixes have not been run.
+- Older suites: 285/286 web checks and the 75 checks of the 3.14 suite
+  pass. The one failure (Recently played) expects older behaviour and
+  failed the same way before this version.
+
+TEST ON TWO PHONES (still to do)
+1. Discover, connect, codes match, approve.   2. One song.
+3. Several songs.   4. Album.   5. Playlist.   6. A large file.
+7. Cancel while "Connecting", and during a transfer, on each phone.
+8. Walk out of range during a transfer.   9. Send the same songs twice.
+10. Receiver nearly out of storage.   11. Play received songs.
+12. Aeroplane mode with Bluetooth and Wi-Fi turned back on.

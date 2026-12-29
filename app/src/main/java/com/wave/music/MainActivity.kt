@@ -17,6 +17,8 @@ import android.os.Bundle
 import android.provider.MediaStore
 import android.provider.Settings
 import android.view.ViewGroup
+import android.view.WindowManager
+import org.json.JSONArray
 import android.webkit.JavascriptInterface
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
@@ -119,6 +121,72 @@ class MainActivity : AppCompatActivity() {
     // Music access and notifications are asked for separately: refusing notifications never affects the library or playback.
     private val permissionLauncher =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { syncLibrary(); askNotificationPermission() }
+    // Wave Nearby: Bluetooth / Wi-Fi permissions are asked only when the person opens Send or Receive.
+    private var nearbyAfterPermission: (() -> Unit)? = null
+    private val nearbyPermissionLauncher =
+        registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+            val next = nearbyAfterPermission
+            nearbyAfterPermission = null
+            if (nearbyPermitted()) next?.invoke() else nearbyMessage("permission")
+        }
+
+    private fun nearbyPermitted(): Boolean =
+        Nearby.permissions().all { ContextCompat.checkSelfPermission(this, it) == PackageManager.PERMISSION_GRANTED }
+
+    private fun nearbyMessage(problem: String) = js("window.__waveNearby && window.__waveNearby({phase:'blocked',problem:'$problem'})")
+
+    private fun withNearby(action: () -> Unit) {
+        if (!Nearby.available(this)) { nearbyMessage("services"); return }
+        if (!hasAudioPermission()) { nearbyMessage("music"); return }
+        if (nearbyPermitted()) { action(); return }
+        nearbyAfterPermission = action
+        nearbyPermissionLauncher.launch(Nearby.permissions())
+    }
+
+    private fun attachNearby() {
+        Nearby.emit = { json -> js("window.__waveNearby && window.__waveNearby($json)") }
+        Nearby.keepAwake = { on ->
+            if (on) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        }
+    }
+
+    /** What the page may ask of Wave Nearby. Song ids are MediaStore ids, so only songs in the library can be sent. */
+    class NearbyBridge {
+        private fun onUi(block: MainActivity.() -> Unit) { current?.let { a -> a.runOnUiThread { a.block() } } }
+
+        @JavascriptInterface
+        fun send(idsJson: String, groupsJson: String) = onUi {
+            val a = try { JSONArray(idsJson) } catch (e: Exception) { JSONArray() }
+            val ids = LongArray(a.length()) { a.optLong(it) }
+            val groups = try { JSONArray(groupsJson) } catch (e: Exception) { JSONArray() }
+            if (ids.isNotEmpty()) withNearby { Nearby.startSending(this, ids, groups) }
+        }
+
+        @JavascriptInterface
+        fun receive() = onUi { withNearby { Nearby.startReceiving(this) } }
+
+        @JavascriptInterface
+        fun connect(id: String) = onUi { Nearby.connect(id) }
+
+        @JavascriptInterface
+        fun approve(yes: Boolean) = onUi { Nearby.approveConnection(yes) }
+
+        @JavascriptInterface
+        fun answer(yes: Boolean) = onUi { Nearby.answerOffer(yes) }
+
+        @JavascriptInterface
+        fun cancel() = onUi { Nearby.cancel() }
+
+        @JavascriptInterface
+        fun close() = onUi { Nearby.stop() }
+
+        @JavascriptInterface
+        fun settings() = onUi {
+            startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
+        }
+    }
+
     private val notificationLauncher =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { /* denied is fine: music still plays */ }
 
@@ -170,6 +238,7 @@ class MainActivity : AppCompatActivity() {
             web = WebView(ctx)
         }
         webRef = WeakReference(web)
+        attachNearby()
         setContentView(web)
         web.setBackgroundColor(if (reuse) 0xFF0C0C0E.toInt() else 0)   // until the page is up, the logo behind shows
         web.isVerticalScrollBarEnabled = false
@@ -189,6 +258,7 @@ class MainActivity : AppCompatActivity() {
         if (!reuse) {
             bridge = Bridge()
             web.addJavascriptInterface(bridge!!, "WaveNative")
+            web.addJavascriptInterface(NearbyBridge(), "WaveNearby")
         }
         // lets the page open the picture chooser (playlist pictures)
         web.webChromeClient = object : WebChromeClient() {
@@ -258,8 +328,18 @@ class MainActivity : AppCompatActivity() {
         syncLibrary() // pick up songs added while the app was in the background
     }
 
+    override fun onStop() {
+        super.onStop()
+        if (!isChangingConfigurations) Nearby.onBackground()
+    }
+
     override fun onDestroy() {
-        if (current === this) current = null
+        if (current === this) {
+            Nearby.stop()
+            Nearby.emit = {}
+            Nearby.keepAwake = {}
+            current = null
+        }
         if (keepBg && PlaybackService.isPlaying()) {
             // keep the page (and the music) running; it is re-attached when the app is opened again
             (web.parent as? ViewGroup)?.removeView(web)
