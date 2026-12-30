@@ -1,5 +1,10 @@
 package com.wave.music
 
+import java.io.ByteArrayOutputStream
+import android.util.Base64
+import android.media.MediaMetadataRetriever
+import android.graphics.BitmapFactory
+import android.graphics.Bitmap
 import android.content.ContentUris
 import android.content.ContentValues
 import android.content.Context
@@ -22,13 +27,16 @@ data class NearbySong(
     val sha: String,       // SHA-256 of the whole file
     val title: String,
     val artist: String,
-    val mediaId: Long      // sender: the song to read. Receiver: not used.
+    val mediaId: Long,     // sender: the song to read. Receiver: not used.
+    val art: String = ""   // small cover as base64 JPEG, for the approval screen only
 )
 
 /** File work for Wave Nearby: reading the sender's songs, checking and saving received ones. Call off the main thread. */
 object NearbyFiles {
     const val FOLDER = "Wave Nearby"
     const val MAX_FILES = 1000
+    const val MAX_ART = 60                    // covers sent along with a song list
+    private const val MAX_ART_CHARS = 24_000
     const val MAX_FILE_BYTES = 1024L * 1024L * 1024L
     private const val SPARE_BYTES = 100L * 1024L * 1024L
 
@@ -73,7 +81,7 @@ object NearbyFiles {
     fun songUri(mediaId: Long): Uri = ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, mediaId)
 
     /** Reads name, tags and checksum of one of this phone's songs. Null if it cannot be read or is not a supported format. */
-    fun describe(ctx: Context, mediaId: Long): NearbySong? = try {
+    fun describe(ctx: Context, mediaId: Long, withArt: Boolean = false): NearbySong? = try {
         var name = ""
         var title = ""
         var artist = ""
@@ -93,10 +101,40 @@ object NearbyFiles {
             ctx.contentResolver.openInputStream(songUri(mediaId))?.use { s ->
                 val (sha, size) = sha256(s)
                 if (size <= 0 || size > MAX_FILE_BYTES) null
-                else NearbySong(safe, size, sha, title.take(200), artist.take(200), mediaId)
+                else NearbySong(safe, size, sha, title.take(200), artist.take(200), mediaId,
+                    if (withArt) thumbnail(ctx, mediaId) else "")
             }
         }
     } catch (e: Exception) { null }
+
+    /** The song's embedded cover, shrunk to 96 px. Empty if it has none. */
+    private fun thumbnail(ctx: Context, mediaId: Long): String {
+        val reader = MediaMetadataRetriever()
+        return try {
+            reader.setDataSource(ctx, songUri(mediaId))
+            val raw = reader.embeddedPicture
+            if (raw == null) "" else {
+                val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                BitmapFactory.decodeByteArray(raw, 0, raw.size, bounds)
+                var sample = 1
+                while (maxOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= 96) sample *= 2
+                val picture = BitmapFactory.decodeByteArray(raw, 0, raw.size, BitmapFactory.Options().apply { inSampleSize = sample })
+                if (picture == null) "" else {
+                    val out = ByteArrayOutputStream()
+                    Bitmap.createScaledBitmap(picture, 96, 96, true).compress(Bitmap.CompressFormat.JPEG, 70, out)
+                    cleanArt(Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP))
+                }
+            }
+        } catch (e: Throwable) {          // a broken or huge picture must not stop the transfer
+            ""
+        } finally {
+            try { reader.release() } catch (e: Exception) { }
+        }
+    }
+
+    /** Only a short, well formed base64 JPEG is ever shown. */
+    fun cleanArt(art: String): String =
+        if (art.length <= MAX_ART_CHARS && art.startsWith("/9j/") && art.all { it.isLetterOrDigit() || it == '+' || it == '/' || it == '=' }) art else ""
 
     /** The id of a song already on this phone with exactly the same contents, or null. */
     fun findIdentical(ctx: Context, song: NearbySong): Long? {

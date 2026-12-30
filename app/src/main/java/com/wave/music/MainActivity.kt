@@ -170,9 +170,6 @@ class MainActivity : AppCompatActivity() {
         fun connect(id: String) = onUi { Nearby.connect(id) }
 
         @JavascriptInterface
-        fun approve(yes: Boolean) = onUi { Nearby.approveConnection(yes) }
-
-        @JavascriptInterface
         fun answer(yes: Boolean) = onUi { Nearby.answerOffer(yes) }
 
         @JavascriptInterface
@@ -560,6 +557,31 @@ class MainActivity : AppCompatActivity() {
                         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                     }
                     a.startActivity(Intent.createChooser(send, "Share song"))
+                } catch (e: Exception) { }
+            }
+        }
+
+        /** Share several song files at once with another app. */
+        @JavascriptInterface
+        fun shareSongs(idsJson: String) {
+            val a = current ?: return
+            a.runOnUiThread {
+                try {
+                    val ids = JSONArray(idsJson)
+                    val uris = ArrayList<Uri>()
+                    for (i in 0 until minOf(ids.length(), 100)) {
+                        uris.add(ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, ids.getLong(i)))
+                    }
+                    if (uris.isEmpty()) return@runOnUiThread
+                    val send = Intent(Intent.ACTION_SEND_MULTIPLE).apply {
+                        type = "audio/*"
+                        putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris)
+                        clipData = ClipData.newRawUri("Songs", uris[0]).also { clip ->
+                            uris.drop(1).forEach { clip.addItem(ClipData.Item(it)) }
+                        }
+                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    }
+                    a.startActivity(Intent.createChooser(send, "Share songs"))
                 } catch (e: Exception) { }
             }
         }

@@ -159,7 +159,6 @@ object Nearby {
     /** The person closed the screen (or Wave is going away). */
     fun stop() {
         if (phase == "transfer") { cancel(); return }
-        if (phase == "confirm") peer?.let { client?.rejectConnection(it) }
         // after "done" the link closes by itself, so that the last message still reaches the other phone
         if (phase != "idle" && phase != "done") shutdown()
         phase = "idle"; role = ""; result = null
@@ -208,20 +207,6 @@ object Nearby {
             ?.addOnFailureListener { if (s == session) fail("Could not reach that phone. Keep both phones close and try again.") }
     }
 
-    /** Receiver: allow or refuse the connection request. */
-    fun approveConnection(yes: Boolean) {
-        val id = peer ?: return
-        if (role != "receive" || phase != "confirm") return
-        if (!yes) {
-            client?.rejectConnection(id)
-            restartReceiving()
-            return
-        }
-        phase = "connecting"
-        push(true)
-        client?.acceptConnection(id, payloads(session))
-    }
-
     private fun restartReceiving() {
         val ctx = app ?: return
         startReceiving(ctx)
@@ -252,7 +237,8 @@ object Nearby {
 
     fun cancel() {
         if (phase == "idle" || phase == "done") { stop(); return }
-        if (connected) send(JSONObject().put("t", "cancel"))
+        // "declined": the receiver said no before any file moved, so the sender can be told exactly that
+        if (connected) send(JSONObject().put("t", "cancel").put("declined", role == "receive" && phase != "transfer"))
         if (activePayload != 0L) client?.cancelPayload(activePayload)
         finish("cancelled", "Transfer cancelled.", 500)
     }
@@ -279,8 +265,11 @@ object Nearby {
                 if (role == "receive") {
                     if (phase != "waiting") { client?.rejectConnection(id); return }
                     peer = id; peerName = info.endpointName.take(40); code = info.authenticationDigits
-                    phase = "confirm"                      // nothing is accepted until the person taps Connect
+                    // Only the link is opened here, so that the song list can arrive. No file is accepted
+                    // until the person taps Accept on that list (see payloads and answerOffer).
+                    phase = "connecting"
                     push(true)
+                    client?.acceptConnection(id, payloads(s))
                 } else {
                     if (id != peer || phase != "connecting") { client?.rejectConnection(id); return }
                     code = info.authenticationDigits        // the sender already chose this phone
@@ -291,12 +280,12 @@ object Nearby {
 
             override fun onConnectionResult(id: String, resolution: ConnectionResolution) {
                 if (s != session || id != peer) return
-                if (phase != "connecting" && !(role == "receive" && phase == "confirm")) {   // cancelled meanwhile
+                if (phase != "connecting") {   // cancelled meanwhile
                     if (resolution.status.isSuccess) client?.stopAllEndpoints()
                     return
                 }
                 if (!resolution.status.isSuccess) {
-                    if (role == "receive") restartReceiving() else fail("The other phone did not accept the connection.")
+                    if (role == "receive") restartReceiving() else fail("The other phone declined or is no longer available.")
                     return
                 }
                 connected = true
@@ -309,7 +298,6 @@ object Nearby {
                 connected = false
                 when (phase) {
                     "done", "idle" -> { }
-                    "confirm" -> restartReceiving()
                     else -> fail("The connection to the other phone was lost.")
                 }
             }
@@ -330,7 +318,7 @@ object Nearby {
             val position = HashMap<Long, Int>()
             for ((n, id) in ids.withIndex()) {
                 if (s != session) return@execute
-                NearbyFiles.describe(ctx, id)?.let { position[id] = list.size; list.add(it) }
+                NearbyFiles.describe(ctx, id, list.size < NearbyFiles.MAX_ART)?.let { position[id] = list.size; list.add(it) }
                 main.post { if (s == session) { index = n + 1; push(false) } }
             }
             main.post {
@@ -360,7 +348,7 @@ object Nearby {
 
     private fun sendOffer(list: List<NearbySong>, g: JSONArray) {
         val files = JSONArray()
-        for (f in list) files.put(JSONObject().put("name", f.name).put("size", f.size).put("sha", f.sha).put("title", f.title).put("artist", f.artist))
+        for (f in list) files.put(JSONObject().put("name", f.name).put("size", f.size).put("sha", f.sha).put("title", f.title).put("artist", f.artist).put("art", f.art))
         val bytes = JSONObject().put("files", files).put("groups", g).toString().toByteArray(Charsets.UTF_8)
         val parts = (bytes.size + CHUNK - 1) / CHUNK
         val id = peer ?: return
@@ -455,7 +443,7 @@ object Nearby {
         }
         val m = JSONObject(String(frame, 1, frame.size - 1, Charsets.UTF_8))
         when (m.optString("t")) {
-            "cancel" -> finish("cancelled", "The other phone cancelled the transfer.", 0)
+            "cancel" -> finish("cancelled", if (m.optBoolean("declined")) "The other phone declined." else "The other phone cancelled the transfer.", 0)
             "answer" -> if (role == "send" && phase == "offered") {
                 if (!m.optBoolean("ok")) { finish("cancelled", m.optString("reason", "The other phone declined.").take(200), 300); return }
                 val a = m.optJSONArray("skip") ?: JSONArray()
@@ -507,7 +495,8 @@ object Nearby {
                 val name = NearbyFiles.safeName(f.getString("name"))
                 val size = f.getLong("size")
                 require(NearbyFiles.supported(name) && size > 0 && size <= NearbyFiles.MAX_FILE_BYTES && sha.matches(f.getString("sha")))
-                list.add(NearbySong(name, size, f.getString("sha"), f.optString("title").take(200), f.optString("artist").take(200), 0))
+                list.add(NearbySong(name, size, f.getString("sha"), f.optString("title").take(200), f.optString("artist").take(200), 0,
+                    if (i < NearbyFiles.MAX_ART) NearbyFiles.cleanArt(f.optString("art")) else ""))
             }
             g = o.optJSONArray("groups") ?: JSONArray()
             require(g.length() <= 50)
@@ -683,12 +672,13 @@ object Nearby {
         val o = JSONObject().put("phase", phase).put("role", role).put("peer", peerName).put("code", code)
             .put("total", if (songs.isEmpty()) wanted.size else songs.size).put("totalBytes", totalBytes)
         if (error.isNotEmpty()) o.put("error", error)
+        app?.let { o.put("me", deviceName(it)) }
         when (phase) {
             "searching" -> o.put("devices", JSONArray(devices.map { JSONObject().put("id", it.key).put("name", it.value) }))
             "preparing" -> o.put("index", index)
             "review" -> {
                 o.put("files", JSONArray(songs.mapIndexed { i, f ->
-                    JSONObject().put("name", f.name).put("size", f.size).put("title", f.title).put("artist", f.artist).put("have", i in duplicates)
+                    JSONObject().put("name", f.name).put("size", f.size).put("title", f.title).put("artist", f.artist).put("have", i in duplicates).put("art", f.art)
                 }))
                 o.put("groups", JSONArray((0 until groups.length()).mapNotNull { k ->
                     groups.optJSONObject(k)?.let { JSONObject().put("type", it.optString("type")).put("name", it.optString("name").take(120)).put("count", it.optJSONArray("items")?.length() ?: 0) }

@@ -1,0 +1,71 @@
+WAVE 3.19 - WAVE NEARBY: USABILITY AND SHARING WORKFLOW
+versionName 3.19, versionCode 64
+
+NEW SHARING WORKFLOW
+- Long-press a song > Share > "Share File" (Android share list) or
+  "Wave Nearby". The other menu actions are unchanged.
+- The same Share entry is on albums, playlists, the Now Playing share
+  button and the selection bar. Several songs can be shared as files too
+  (up to 100 at once, an Android share limit Wave applies).
+
+SETTINGS > NEARBY
+- Send Music: your library with search, Select all, Clear, count, total
+  size and Continue.
+- Receive Music: status and the name other phones see.
+- Transfer History: sent, received, cancelled, failed; date, phone, count.
+- Discovery status: off except while Receive Music is open.
+Both ways of sending use the same single flow.
+
+DEVICE DISCOVERY
+- One phone found: after 2 seconds, "Send to NAME?". Nothing is sent
+  until you tap Send. If a second phone appears, you get the list.
+- Several phones: pick one, then confirm. Equal names are numbered.
+- None after 12 seconds: "No nearby Wave devices found" with Retry.
+- Refresh restarts discovery.
+
+RECEIVER APPROVAL
+- One screen: sender, code, title, artist, cover, format, size, number of
+  songs, total size. Accept or Reject.
+- Nothing is saved before Accept.
+- No answer after 45 seconds: the sender can keep waiting, cancel or
+  try again. The receiver may need to tap "Receive again".
+
+CHANGES TO THE TRANSFER ENGINE
+- CHANGE IN BEHAVIOUR: while Receive Music is open, the link to a sender
+  now opens automatically so the song list can arrive. In 3.18 you
+  approved the link first and the list second. No file is accepted or
+  saved without Accept. A stranger nearby could therefore show you a
+  request; you can reject it.
+- The song list now carries small covers (first 60 songs, 96 px).
+- A rejection is now reported to the sender as "declined".
+- Added: sharing several files to other apps.
+- File transfer, checksums, saving and duplicate handling are unchanged.
+- The protocol only gained optional fields, so 3.18 and 3.19 should be
+  able to talk to each other (not tested).
+
+TESTING RESULTS
+NOT DONE: no physical phone, emulator or two-device test, no APK build.
+Done:
+- Browser simulation with a stand-in for Android: 94/94 checks at 392 and
+  360 px wide, including a real long-press.
+- Kotlin compile check against Android API 23 plus stand-ins for Google's
+  library (not a real build). New Kotlin code has not been run.
+- Older suites: 285/286 and 75/75. The one failure (Recently played)
+  expects older behaviour and failed before 3.18 too.
+
+REMAINING LIMITATIONS
+- Needs Google Play services, Android 8.0 or higher.
+- Both phones must keep Wave open.
+- Interrupted transfers do not resume; sending again skips songs already
+  received.
+- Covers are shown only if embedded in the audio file.
+- Renamed titles and custom covers made in Wave are not sent.
+- A custom Wave album arrives as a playlist.
+
+TO CHECK ON TWO PHONES
+1. Long-press > Share > Share File.   2. ... > Wave Nearby.
+3. One receiver found.   4. Two receivers (needs three phones).
+5. No receiver.   6. Accept.   7. Reject.   8. One song.   9. Several.
+10. Settings > Nearby > Send Music.   11. Receive Music.
+12. Cancel.   13. Walk out of range.   14. Play received songs.
+15. Transfer History.
