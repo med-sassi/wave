@@ -456,7 +456,7 @@ object Nearby {
             }
             "ack" -> if (role == "send" && phase == "transfer" && m.optInt("i", -1) == index) {
                 val song = songs.getOrNull(index) ?: return
-                if (m.optBoolean("ok")) okCount++ else failed.add(song.name)
+                if (m.optBoolean("ok")) okCount++ else failed.add("${song.name}\n${m.optString("why").take(200)}")
                 doneBytes += song.size
                 sendNext(skipSet)
             }
@@ -563,15 +563,15 @@ object Nearby {
                         main.post { if (s == session && index == i) { currentBytes = got; push(false) } }
                     }
                 }
-                if (read != song.size) problem = "incomplete"
+                if (read != song.size) problem = "incomplete ($read of ${song.size} bytes arrived)"
                 else if (NearbyFiles.hex(md.digest()) != song.sha) problem = "damaged on the way"
-                else if (!NearbyFiles.looksLikeAudio(file, song.name)) problem = "not an audio file"
+                else if (!NearbyFiles.looksLikeAudio(file)) problem = "Wave did not recognise it as audio"
                 else if (s == session && !aborted) {
                     main.post { stillSaving(s, i, 0) }
                     id = NearbyFiles.publish(ctx, file, song.name)
                 }
             } catch (e: Exception) {
-                problem = if (NearbyFiles.freeBytes() < song.size) "no free storage" else (e.message ?: "could not be saved")
+                problem = if (NearbyFiles.freeBytes() < song.size) "no free storage" else "could not be saved: ${e.message ?: e.javaClass.simpleName}"
             } finally {
                 try { input.close() } catch (e: Exception) { }
                 temp?.delete()
@@ -584,11 +584,11 @@ object Nearby {
                 }
                 activeInput = null; reading = false
                 if (problem.isEmpty()) { okCount++; if (id >= 0) libraryIds[i] = id }
-                else failed.add("${song.name} ($problem)")
+                else failed.add("${song.name}\n${problem.take(200)}")      // name, then why
                 doneBytes += song.size; currentBytes = 0
                 lastProgress = System.currentTimeMillis()
                 push(true)
-                send(JSONObject().put("t", "ack").put("i", i).put("ok", problem.isEmpty()))
+                send(JSONObject().put("t", "ack").put("i", i).put("ok", problem.isEmpty()).put("why", problem.take(200)))
             }
         }.start()
     }

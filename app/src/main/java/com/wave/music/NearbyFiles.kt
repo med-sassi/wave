@@ -162,20 +162,40 @@ object NearbyFiles {
     fun bytesNeeded(songs: List<NearbySong>): Long =
         songs.sumOf { it.size } + (songs.maxOfOrNull { it.size } ?: 0L) + SPARE_BYTES
 
-    /** Looks at the first bytes, so something that only has an audio file name is refused. */
-    fun looksLikeAudio(file: File, name: String): Boolean {
-        val h = ByteArray(12)
-        val n = file.inputStream().use { it.read(h) }
-        if (n < 12) return false
-        fun at(off: Int, s: String) = s.indices.all { h[off + it] == s[it].code.toByte() }
-        val frame = h[0] == 0xFF.toByte() && (h[1].toInt() and 0xE0) == 0xE0
-        return when (extension(name)) {
-            "mp3", "aac" -> at(0, "ID3") || frame
-            "m4a" -> at(4, "ftyp")
-            "flac" -> at(0, "fLaC") || at(0, "ID3")
-            "ogg", "opus" -> at(0, "OggS")
-            "wav" -> at(0, "RIFF") && at(8, "WAVE")
-            else -> false
+    /**
+     * Is this really an audio file? The checksum already proves it is the sender's file, byte for byte, so this only
+     * has to keep out things that are not audio. The file name is not trusted to say which kind it is: downloaded
+     * songs are often, say, M4A files named ".mp3", and many MP3 files start with blank bytes.
+     */
+    fun looksLikeAudio(file: File): Boolean = hasAudioHeader(file) || hasAudioTrack(file)
+
+    fun hasAudioHeader(file: File): Boolean = file.inputStream().use { input ->
+        val h = ByteArray(4096)
+        var n = 0
+        while (n < h.size) {
+            val r = input.read(h, n, h.size - n)
+            if (r < 0) break
+            n += r
+        }
+        var start = 0
+        while (start < n && h[start] == 0.toByte()) start++          // padding before the first MP3 frame
+        fun at(off: Int, s: String) = off + s.length <= n && s.indices.all { h[off + it] == s[it].code.toByte() }
+        fun frame(off: Int) = off + 1 < n && h[off] == 0xFF.toByte() && (h[off + 1].toInt() and 0xE0) == 0xE0
+        at(start, "ID3") || frame(start) || at(4, "ftyp") || at(0, "fLaC") || at(0, "OggS") ||
+            (at(0, "RIFF") && at(8, "WAVE")) || at(0, "ADIF")
+    }
+
+    /** For anything with an unusual start: ask Android whether it can find sound in it. */
+    private fun hasAudioTrack(file: File): Boolean {
+        val reader = MediaMetadataRetriever()
+        return try {
+            reader.setDataSource(file.absolutePath)
+            reader.extractMetadata(MediaMetadataRetriever.METADATA_KEY_HAS_AUDIO) == "yes" &&
+                reader.extractMetadata(MediaMetadataRetriever.METADATA_KEY_HAS_VIDEO) != "yes"
+        } catch (e: Throwable) {
+            false
+        } finally {
+            try { reader.release() } catch (e: Exception) { }
         }
     }
 

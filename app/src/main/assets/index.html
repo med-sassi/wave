@@ -334,6 +334,7 @@ button.nb-row[aria-pressed="true"] .nb-check{background:var(--acc);border-color:
 .nb-search:focus{border-color:var(--acc)}
 .nb-cover{width:132px;height:132px;border-radius:26px;object-fit:cover}
 .nb-thumb{width:42px;height:42px;border-radius:9px;object-fit:cover;flex:none}
+.nb-row small .nb-why,.nb-row small.nb-why{display:block;white-space:normal;overflow-wrap:anywhere}
 .nb-bar i{display:block;height:100%;background:var(--acc);transform-origin:left;transition:transform .25s linear}
 
 /* dialogs */
@@ -9054,7 +9055,7 @@ $('#artistsDlg').addEventListener('close', () => { previewStop(true); save(true)
 
 /* ---------- settings ---------- */
 /* ===================== Wave 3.13: settings pages, backups, unavailable songs ===================== */
-const WAVE_VERSION = '3.19', BK_FORMAT = 1, MISSING_KEY = 'wave.missing';
+const WAVE_VERSION = '3.19.1', BK_FORMAT = 1, MISSING_KEY = 'wave.missing';
 const LOCAL_ID = /^a\d+$/;
 let setPage = 'home', setAnim = false, bkBusy = '';
 const bridge = fn => { try { return NATIVE && WaveNative[fn] ? WaveNative : null; } catch (e) { return null; } };
@@ -10319,6 +10320,7 @@ function nbRecord(r) {                       // history, library and playlists, 
   r.made = [];
   if (r.role === 'receive' && ids.length) {
     window.__waveSync(true);
+    [2000, 7000].forEach(ms => setTimeout(() => window.__waveSync(true), ms));   // some phones index a new file a moment later
     (Array.isArray(r.groups) ? r.groups : []).forEach(g => {
       if (g.type !== 'playlist') return;                       // albums come from the songs' own tags
       const list = [...new Set((g.ids || []).map(m => 'a' + m))]; if (!list.length) return;
@@ -10330,7 +10332,7 @@ function nbRecord(r) {                       // history, library and playlists, 
     render();
   }
   if (r.peer) {                                               // a session that never reached another phone isn't history
-    h.unshift({ key: r.key, t: Date.now(), role: r.role, peer: String(r.peer).slice(0, 40), status: r.status, total: +r.total || 0, ok: +r.ok || 0, skipped: +r.skipped || 0, bytes: +r.bytes || 0 });
+    h.unshift({ key: r.key, t: Date.now(), role: r.role, peer: String(r.peer).slice(0, 40), status: r.status, total: +r.total || 0, ok: +r.ok || 0, skipped: +r.skipped || 0, bytes: +r.bytes || 0, why: String((r.failed || [])[0] || r.message || '').split('\n').pop().slice(0, 200) });
     try { localStorage.setItem(NB_KEY, JSON.stringify(h.slice(0, 50))); } catch (e) {}
   }
 }
@@ -10355,7 +10357,7 @@ function nbHistoryHTML() {
   const h = nbHistory(); if (!h.length) return nbMid('clock', 'No transfers yet', 'Songs you send and receive will be listed here.');
   const word = x => x.status === 'completed' ? (x.role === 'send' ? 'Sent' : 'Received') : x.status === 'cancelled' ? 'Cancelled' : 'Failed';
   return `<div class="nb-list">${h.map(x => nbRow(x.role === 'send' ? 'upload' : 'download',
-    `${x.role === 'send' ? 'To' : 'From'} ${esc(x.peer)}`, `${word(x)} · ${+x.ok || 0} of ${plural(+x.total || 0, 'song')} · ${nbSize(x.bytes)}`, new Date(+x.t || 0).toLocaleDateString())).join('')}</div>`;
+    `${x.role === 'send' ? 'To' : 'From'} ${esc(x.peer)}`, `${word(x)} · ${+x.ok || 0} of ${plural(+x.total || 0, 'song')} · ${nbSize(x.bytes)}` + (x.status !== 'completed' && x.why ? `<br><span class="nb-why">${esc(x.why)}</span>` : ''), new Date(+x.t || 0).toLocaleDateString())).join('')}</div>`;
 }
 function nbTarget(s) {                                        // which phone the confirmation screen is about
   const d = Array.isArray(s.devices) ? s.devices : [];
@@ -10421,7 +10423,7 @@ function nbView(s) {                                          // → [title, bod
       const title = ok ? (got ? 'Music received' : 'Music sent') : !got && /declined/i.test(r.message || '') ? 'Declined' : r.status === 'cancelled' ? 'Cancelled' : 'Transfer failed';
       const lines = [r.ok ? `${plural(+r.ok, 'song')} ${got ? 'saved' : 'sent'} · ${nbSize(r.bytes)}` : '', r.skipped ? `${plural(+r.skipped, 'song')} already ${got ? 'on this phone' : 'there'}` : '',
         got && r.ok ? 'Saved in Music / Wave Nearby' : '', (r.made || []).length ? `New ${r.made.length === 1 ? 'playlist' : 'playlists'}: ${r.made.map(esc).join(', ')}` : ''].filter(Boolean);
-      const bad = (r.failed || []).map(n => nbRow('close', esc(n), 'Did not arrive intact and was not saved')).join('');
+      const bad = (r.failed || []).map(f => { const [n, why] = String(f).split('\n'); return `<div class="nb-row">${ico('close')}<span class="nb-t"><b dir="auto">${esc(n)}</b><small class="nb-why" dir="auto">${got ? 'Not saved' : 'Not saved on the other phone'}${why ? ': ' + esc(why) : ''}</small></span></div>`; }).join('');
       const again = got ? nbBtn('nb-receive', 'Receive again') : !ok && nbJob ? nbBtn('nb-again', 'Try again') : '';
       return ['Wave Nearby', nbMid(ok ? 'check' : 'info', title, esc(r.message || ''), lines.map(l => `<p dir="auto">${l}</p>`).join('')) + (bad ? `<div class="nb-list">${bad}</div>` : ''), again + nbBtn('nb-back', 'Done', 'primary')];
     }

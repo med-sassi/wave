@@ -1,0 +1,24 @@
+WAVE 3.19.1 - WAVE NEARBY: SONG NOT SAVED ON THE OTHER PHONE
+versionName 3.19.1, versionCode 65
+
+REPORTED
+Discovery and approval work, but the song does not arrive on the other phone.
+
+CHANGED
+- The audio check no longer depends on the file name. Before, an M4A file
+  named .mp3, or an MP3 starting with blank bytes, was thrown away.
+- If a song is not saved, both phones now show why, and Transfer History
+  keeps the reason.
+- The library is re-read again 2 and 7 seconds after receiving.
+
+NOT CONFIRMED
+The cause on your phones is not known yet. If it still fails, send a
+screenshot of the receiving phone's last screen (or Transfer History).
+
+TESTED
+- The new audio check, run on generated mp3, m4a, aac, wav, flac and ogg
+  files (accepted) and text and image files (rejected).
+- Kotlin compile check against stand-ins (not a real build).
+- Browser checks of the Nearby screens: 98/98 at 392 and 360 px.
+NOT TESTED: no APK build and no phone test of this version. The older
+non-Nearby test suites were not run again.
